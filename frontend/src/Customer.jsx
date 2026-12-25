@@ -5,7 +5,42 @@ import { notify, withFeedback } from './notifications.js';
 const Store = createContext(); const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(value / 100);
 function useStore() { return useContext(Store); }
 function StoreProvider({ children }) { const [cart, setCart] = useState({ items: [], subtotal: 0 }); const [user, setUser] = useState(null); const refresh = withFeedback(async () => setCart(await request('/cart'))); useEffect(() => { refresh(); request('/auth/me').then(x => setUser(x.user)).catch(() => {}); }, []); const add = withFeedback(async (productId, variantId) => { await request('/cart/items', { method: 'POST', body: { productId, variantId, quantity: 1 } }); await refresh(); }, 'Added to your bag.'); return <Store.Provider value={{ cart, refresh, add, user, setUser }}>{children}</Store.Provider>; }
-function Header() { const { cart, user, setUser } = useStore(); const [open, setOpen] = useState(false); const logout=withFeedback(async()=>{await request('/auth/logout',{method:'POST'});setUser(null)}, 'Signed out.'); return <><div className="notice">Whole spices, ground spices, and masalas <span>·</span> <Link to="/shop">Shop the pantry</Link></div><header><Link className="brand" to="/"><Leaf size={24}/><span>SPICE<br/><b>& STEM</b></span></Link><nav className={open ? 'open' : ''}><NavLink to="/shop">Shop spices</NavLink><a href="/#story" onClick={() => setOpen(false)}>Our story</a><a href="/#faq" onClick={() => setOpen(false)}>FAQs</a><NavLink to="/orders">Orders</NavLink></nav><div className="header-actions">{user?<button className="account" onClick={logout}>Sign out</button>:<Link className="account" to="/login">Sign in</Link>}<Link aria-label="View shopping bag" className="bag" to="/cart"><ShoppingBag size={20}/><i>{cart.items.reduce((n, x) => n + x.quantity, 0)}</i></Link><button className="menu" type="button" aria-expanded={open} aria-label="Toggle menu" onClick={() => setOpen(!open)}>{open ? <X/> : <Menu/>}</button></div></header></> }
+function Header() {
+  const { cart, user, setUser } = useStore();
+  const [open, setOpen] = useState(false);
+  const logout = withFeedback(async () => {
+    await request('/auth/logout', { method: 'POST' });
+    setUser(null);
+  }, 'Signed out.');
+  return <>
+    <div className="notice store-announcement">
+      <span>Small-batch spice essentials for everyday cooking</span>
+      <Link to="/shop">Explore the pantry <ArrowRight size={14} aria-hidden="true" /></Link>
+    </div>
+    <header className="store-header">
+      <Link className="brand" to="/" aria-label="Spice & Stem home">
+        <span className="brand-mark"><Leaf size={22} aria-hidden="true" /></span>
+        <span className="brand-name"><span>SPICE</span><b>& STEM</b></span>
+      </Link>
+      <nav id="store-navigation" aria-label="Main navigation" className={open ? 'open' : ''}>
+        <NavLink to="/shop">Shop spices</NavLink>
+        <a href="/#story" onClick={() => setOpen(false)}>Our story</a>
+        <a href="/#faq" onClick={() => setOpen(false)}>FAQs</a>
+        <NavLink to="/orders">Orders</NavLink>
+      </nav>
+      <div className="header-actions">
+        {user ? <button className="account" onClick={logout}>Sign out</button> : <Link className="account" to="/login">Sign in</Link>}
+        <Link aria-label="View shopping bag" className="bag" to="/cart">
+          <ShoppingBag size={20} aria-hidden="true" />
+          <i>{cart.items.reduce((n, x) => n + x.quantity, 0)}</i>
+        </Link>
+        <button className="menu" type="button" aria-controls="store-navigation" aria-expanded={open} aria-label="Toggle menu" onClick={() => setOpen(!open)}>
+          {open ? <X /> : <Menu />}
+        </button>
+      </div>
+    </header>
+  </>;
+}
 function ProductCard({ item }) { const variant = item.variants?.find(x => x.active && x.onHand - x.reserved - x.allocated > 0) || item.variants?.[0]; return <article className="product-card"><Link to={`/shop/${item.slug}`}><img src={item.images?.[0]?.url} alt={item.images?.[0]?.alt || item.name} loading="lazy"/><div className="tag-row">{item.bestseller && <span>Best seller</span>}{item.newArrival && <span>New</span>}</div><h3>{item.name}</h3><p>{item.shortDescription}</p><strong>From {variant ? money(variant.sellingPrice) : 'Unavailable'}</strong></Link></article> }
 function StorefrontHome() {
   const { add } = useStore();

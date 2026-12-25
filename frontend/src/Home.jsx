@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { BadgeCheck, FlaskConical, Leaf, Mail, MessageCircle, PackageCheck, Pause, Phone, Play, ShieldCheck, ShoppingBag, Truck } from 'lucide-react';
+import { BadgeCheck, ChevronLeft, ChevronRight, FlaskConical, Leaf, Mail, MessageCircle, PackageCheck, Phone, ShieldCheck, ShoppingBag, Truck } from 'lucide-react';
 import { request } from './api.js';
 import { homepageVisibility, publicLink } from './homepage.js';
 import { sampleCatalogue, sampleContact, sampleDocuments, sampleReviews } from './homepage-previews.js';
@@ -40,7 +40,6 @@ function PreviewBadge() {
 
 function Hero({ featured, showQuality, showProcess }) {
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
   const last = featured?.slug ? {
     label: featured.newArrival ? 'New to the pantry' : 'From the pantry',
     title: featured.name, copy: featured.shortDescription,
@@ -53,16 +52,11 @@ function Hero({ featured, showQuality, showProcess }) {
     ...(showQuality ? [{ label: 'Quality documents', title: 'Take a closer look.', copy: 'Find our laboratory reports and certificates when they’re available.', image: spiceImage, alt: 'A selection of ground spices', action: 'Explore quality documents', anchor: '#quality' }] : []),
     ...(last ? [last] : []),
   ];
-  useEffect(() => {
-    if (paused || entries.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-    const timer = window.setInterval(() => setIndex(current => (current + 1) % entries.length), 6500);
-    return () => window.clearInterval(timer);
-  }, [entries.length, paused]);
   const selected = Math.min(index, entries.length - 1);
   const slide = entries[selected];
   return <section className="hero" aria-label="Featured pantry picks">
     <div key={selected} className="hero-content">
-      <p className="eyebrow" aria-live={paused ? 'polite' : 'off'}>{slide.label} · {selected + 1}/{entries.length}</p>
+      <p className="eyebrow" aria-live="polite">{slide.label} · {selected + 1}/{entries.length}</p>
       <h1>{slide.title}</h1>
       <p className="hero-copy">{slide.copy}</p>
       <div className="flex flex-wrap items-center gap-2">
@@ -70,6 +64,12 @@ function Hero({ featured, showQuality, showProcess }) {
         <a className="button button-outline" href="#collections">Browse collections</a>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Featured slide controls">
+        {entries.length > 1 && <button
+          type="button"
+          className="hero-play grid size-11 place-items-center rounded-full"
+          aria-label="Show previous featured slide"
+          onClick={() => setIndex(position => (position - 1 + entries.length) % entries.length)}
+        ><ChevronLeft size={18} aria-hidden="true" /></button>}
         {entries.map((entry, position) => <button
           key={entry.label}
           type="button"
@@ -81,9 +81,9 @@ function Hero({ featured, showQuality, showProcess }) {
         {entries.length > 1 && <button
           type="button"
           className="hero-play grid size-11 place-items-center rounded-full"
-          aria-label={paused ? 'Resume featured slides' : 'Pause featured slides'}
-          onClick={() => setPaused(value => !value)}
-        >{paused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}</button>}
+          aria-label="Show next featured slide"
+          onClick={() => setIndex(position => (position + 1) % entries.length)}
+        ><ChevronRight size={18} aria-hidden="true" /></button>}
       </div>
     </div>
     <div className="hero-image"><img key={slide.image} src={slide.image} alt={slide.alt} fetchpriority={selected === 0 ? 'high' : 'auto'} /></div>
@@ -92,26 +92,40 @@ function Hero({ featured, showQuality, showProcess }) {
 
 function ProcessVideos({ processVideo }) {
   if (!processVideo && !sampleClips.length) return null;
-  return <section id="process" className="section scroll-mt-24" aria-labelledby="process-title">
+  return <section id="process" className="section process-section scroll-mt-24" aria-labelledby="process-title">
     <div className="section-head">
-      <h2 id="process-title">Watch the process.</h2>
-      {!processVideo && <span className="rounded-full bg-[color:var(--parchment)] px-3 py-1 text-xs font-semibold">AI samples · Development only</span>}
+      <div>
+        <p className="eyebrow">From seed to shelf</p>
+        <h2 id="process-title">A little care in every step.</h2>
+        <p className="max-w-2xl text-[color:var(--store-muted)]">See how the spices that bring your meals to life are selected, prepared, and packed.</p>
+      </div>
+      {!processVideo && <span className="process-sample rounded-full px-3 py-1 text-xs font-semibold">AI samples · Development only</span>}
     </div>
     {processVideo ?
-      <video className="aspect-video w-full max-w-4xl rounded-xl bg-black" controls playsInline preload="none" aria-label="Spice & Stem process video" src={processVideo} /> :
-      <div className="grid snap-x snap-mandatory auto-cols-[minmax(0,84%)] grid-flow-col gap-4 overflow-x-auto pb-3 md:mx-auto md:max-w-5xl md:grid-flow-row md:grid-cols-3 md:overflow-visible">
+      <div className="process-feature">
+        <div className="process-story">
+          <span className="process-mark"><Leaf size={22} aria-hidden="true" /></span>
+          <p className="eyebrow">Thoughtfully prepared</p>
+          <h3>Good flavour takes a little care.</h3>
+          <p>From choosing whole spices to preparing each blend, every step is focused on bringing more character to your kitchen.</p>
+        </div>
+        <video className="process-video" controls playsInline preload="none" aria-label="Spice & Stem process video" src={processVideo} />
+      </div> :
+      <div className="process-rail">
         {sampleClips.map(({ file, label }) => {
           const media = `${import.meta.env.BASE_URL}src/assets/process-samples/${file}`;
-          return <video
-            key={file}
-            className="aspect-[4/5] min-w-0 w-full snap-start rounded-xl bg-black object-cover"
-            aria-label={`Silent AI sample: ${label}`}
-            controls
-            playsInline
-            preload="none"
-            poster={`${media}.jpg`}
-            src={`${media}.mp4`}
-          />;
+          return <article className="process-card" key={file}>
+            <video
+              className="process-clip"
+              aria-label={`Silent AI sample: ${label}`}
+              controls
+              playsInline
+              preload="none"
+              poster={spiceImage}
+              src={`${media}.mp4`}
+            />
+            <h3>{label}</h3>
+          </article>;
         })}
       </div>}
   </section>;
@@ -119,7 +133,19 @@ function ProcessVideos({ processVideo }) {
 
 function Catalogue({ categories, products, ProductCard, add }) {
   const [category, setCategory] = useState('');
+  const rail = useRef(null);
   const visible = category ? products.filter(product => (product.category?._id ?? product.category) === category) : products;
+  const scrollProducts = direction => {
+    if (!rail.current) return;
+    rail.current.scrollBy({ left: direction * rail.current.clientWidth * 0.8, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  const sliderControls = <div className="product-slider-controls" aria-label="Product slider controls">
+    <span>Swipe to explore</span>
+    <div>
+      <button type="button" aria-label="Show previous products" onClick={() => scrollProducts(-1)}><ChevronLeft size={19} aria-hidden="true" /></button>
+      <button type="button" aria-label="Show more products" onClick={() => scrollProducts(1)}><ChevronRight size={19} aria-hidden="true" /></button>
+    </div>
+  </div>;
   return <section id="collections" className="section scroll-mt-24">
     <SectionHeading label="Explore the pantry" title="Find your next favourite.">
       <p className="max-w-2xl text-[color:var(--store-muted)]">Browse whole spices, ground spices, blends, and combinations from our catalogue.</p>
@@ -133,7 +159,9 @@ function Catalogue({ categories, products, ProductCard, add }) {
         className="min-h-11 rounded-full border border-[color:var(--leaf)] px-4 text-sm font-semibold text-[color:var(--leaf)] aria-pressed:bg-[color:var(--leaf)] aria-pressed:text-white"
       >{item.name}</button>)}
     </div>}
-    {visible.length > 0 ? <div className="products">
+    {visible.length > 0 ? <>
+      {sliderControls}
+      <div className="products product-rail" ref={rail}>
       {visible.slice(0, 8).map(item => {
         const variant = item.variants?.find(variant => variant.active && variant.onHand - variant.reserved - variant.allocated > 0);
         return <div key={item._id} className={`${card} flex flex-col gap-3`}>
@@ -143,15 +171,19 @@ function Catalogue({ categories, products, ProductCard, add }) {
           </button>}
         </div>;
       })}
-    </div> : import.meta.env.DEV && !category ? <div className="grid gap-4 sm:grid-cols-3" aria-label="Sample catalogue">
-      {sampleCatalogue.map(item => <article key={item.name} className={card}>
-        <div className="mb-4 grid aspect-[4/3] place-items-center rounded-lg bg-[color:var(--parchment)] text-[color:var(--leaf)]"><Leaf size={38} aria-hidden="true" /></div>
-        <PreviewBadge />
-        <h3 className="mt-3 font-semibold">{item.name}</h3>
-        <p className="text-sm text-[color:var(--store-muted)]">{item.description}</p>
-        <p className="mt-2 font-bold">{item.price}</p>
-      </article>)}
-    </div> : <p className={card}>There are no products to show in this collection.</p>}
+      </div>
+    </> : import.meta.env.DEV && !category ? <>
+      {sliderControls}
+      <div className="product-rail sample-product-rail" ref={rail} aria-label="Sample catalogue">
+        {sampleCatalogue.map(item => <article key={item.name} className={card}>
+          <div className="sample-product-art mb-4 grid aspect-[4/3] place-items-center rounded-lg text-[color:var(--leaf)]"><Leaf size={38} aria-hidden="true" /></div>
+          <PreviewBadge />
+          <h3 className="mt-3 font-semibold">{item.name}</h3>
+          <p className="text-sm text-[color:var(--store-muted)]">{item.description}</p>
+          <p className="mt-2 font-bold">{item.price}</p>
+        </article>)}
+      </div>
+    </> : <p className={card}>There are no products to show in this collection.</p>}
     <Link className="button button-outline mt-6" to={category ? `/shop?category=${encodeURIComponent(category)}` : '/shop'}>View full collection</Link>
   </section>;
 }
@@ -190,10 +222,14 @@ function Contact({ content }) {
 
   return <section id="contact" className="section scroll-mt-24" aria-labelledby="contact-title">
     <div className="rounded-2xl bg-[color:var(--parchment)] p-5 sm:p-8">
-      <h2 id="contact-title" className="mb-4 text-3xl sm:text-4xl">Contact us</h2>
+      <div className="contact-heading">
+        <p className="eyebrow">Here when you need us</p>
+        <h2 id="contact-title">A friendly voice is just a message away.</h2>
+        <p>Questions about an order or a spice? Pick the way that works best for you.</p>
+      </div>
       {channels.length ? <dl className="grid gap-3 md:grid-cols-3">
-        {channels.map(({ label, Icon, text, href, external }) => <div key={label} className={card}>
-          <dt className="flex items-center gap-2 font-semibold"><Icon size={18} className="shrink-0 text-[color:var(--leaf)]" aria-hidden="true" />{label}</dt>
+        {channels.map(({ label, Icon, text, href, external }) => <div key={label} className={`contact-card ${card}`}>
+          <dt className="flex items-center gap-2 font-semibold"><span className="contact-icon"><Icon size={19} className="shrink-0" aria-hidden="true" /></span>{label}</dt>
           <dd className="mt-1">{href ? <a
             href={href}
             target={external ? '_blank' : undefined}
@@ -251,10 +287,10 @@ export default function Home({ ProductCard, add }) {
       </div>
     </section>}
     <Contact content={data?.homeContent} />
-    {sections.showReviews && <section id="reviews" className="section scroll-mt-24">
+    {sections.showReviews && <section id="reviews" className="section testimonial-section scroll-mt-24">
       <SectionHeading label="From your kitchens" title="Customer reviews." />
       {sections.testimonials.length > 0 && <div className="grid gap-4 md:grid-cols-3">
-        {sections.testimonials.slice(0, 6).map(review => <figure className={card} key={review._id}>
+        {sections.testimonials.slice(0, 6).map(review => <figure className={`review-card ${card}`} key={review._id}>
           <blockquote className="break-words leading-relaxed">{review.content}</blockquote>
           <figcaption className="mt-3 font-semibold">{review.reviewerName}{Number.isFinite(review.rating) ? ` · ${review.rating}/5` : ''}</figcaption>
           <a className="text-link mt-2" href={publicLink(review.sourceUrl)} target="_blank" rel="noreferrer">View original review</a>
@@ -262,7 +298,7 @@ export default function Home({ ProductCard, add }) {
       </div>}
       {!sections.testimonials.length && (sections.reviewLinks.read || sections.reviewLinks.write) && <p>Read customer feedback or share your experience on our business profile.</p>}
       {import.meta.env.DEV && !sections.testimonials.length && <div className="mt-4 grid gap-4 md:grid-cols-3" aria-label="Sample review cards">
-        {sampleReviews.map(item => <article className={card} key={item.title}>
+        {sampleReviews.map(item => <article className={`review-card ${card}`} key={item.title}>
           <PreviewBadge />
           <h3 className="mb-2 mt-3 font-semibold">{item.title}</h3>
           <p className="text-[color:var(--store-muted)]">{item.description}</p>

@@ -1,0 +1,13 @@
+openapi: 3.0.3
+info: { title: Spice_store API, version: 1.0.0 }
+servers: [{ url: /api/v1 }]
+paths:
+  /health: { get: { summary: Health check, responses: { '200': { description: OK } } } }
+  /auth/register: { post: { summary: Register customer, responses: { '201': { description: Customer created } } } }
+  /auth/login: { post: { summary: Sign in customer or admin, responses: { '200': { description: Signed in } } } }
+  /products: { get: { summary: List published products, responses: { '200': { description: Catalogue } } } }
+  /orders/checkout: { post: { summary: Create COD order from server-calculated prices, responses: { '201': { description: Order placed } } } }
+  /admin/dashboard: { get: { summary: Admin metrics, responses: { '200': { description: Metrics } } } }
+components:
+  schemas:
+    Response: { type: object, properties: { success: { type: boolean }, data: { type: object } } }

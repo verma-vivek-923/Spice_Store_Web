@@ -147,6 +147,7 @@
   .customer-app footer small { @apply mt-5 block text-[color:var(--store-muted)]; }
 
   .admin-app .shell { @apply grid min-h-dvh grid-cols-1 lg:grid-cols-[14rem_minmax(0,1fr)]; }
+  .admin-auth-check { @apply grid min-h-dvh place-items-center px-4 text-sm font-semibold text-[#58655b]; }
   .admin-app .shell aside { @apply sticky top-0 hidden h-dvh min-w-0 flex-col overflow-y-auto bg-[color:var(--pine)] px-4 py-6 text-[#eaf0e7] lg:flex; }
   .admin-app .identity { @apply flex items-center gap-3 px-2 pb-8 text-xs tracking-widest; }
   .admin-app .identity b { @apply grid size-10 shrink-0 place-items-center rounded-full bg-[color:var(--amber)] font-[family-name:var(--display-font)] text-base text-[color:var(--pine)]; }
@@ -240,18 +241,33 @@
   }
   .customer-app .store-announcement {
     display: flex;
-    min-height: 2.5rem;
+    min-height: 2.05rem;
     align-items: center;
     justify-content: center;
     gap: .65rem;
+    padding: .15rem clamp(.5rem, 2.5vw, 1.5rem);
     background: linear-gradient(105deg, #f2ddb0, #eacb81);
     color: #473522;
-    font-size: .7rem;
+    font-size: .66rem;
     letter-spacing: .035em;
   }
-  .customer-app .store-announcement > span { color: #473522; }
-  .customer-app .store-announcement a { display: inline-flex; min-height: 2rem; align-items: center; gap: .3rem; color: #654719; font-weight: 700; text-decoration: none; }
+  .customer-app .store-announcement > span { min-width: 0; color: #473522; }
+  .customer-app .store-announcement a { display: inline-flex; min-height: 1.7rem; align-items: center; gap: .3rem; color: #654719; font-weight: 700; text-decoration: none; }
   .customer-app .store-announcement a:hover { color: var(--ink); }
+  .customer-app .announcement-dismiss {
+    display: grid;
+    width: 1.7rem;
+    height: 1.7rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid #65471935;
+    border-radius: 50%;
+    background: #ffffff70;
+    color: #473522;
+    cursor: pointer;
+    transition: background-color .18s ease, transform .18s ease;
+  }
+  .customer-app .announcement-dismiss:hover { background: white; transform: rotate(90deg); }
   .customer-app .store-header {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -655,9 +671,41 @@
   .customer-app .home-page #faq details[open] { border-color: #e9b19f; background: #fffdf7; transform: translateX(3px); }
   .customer-app .home-page .products + a { transition: transform .2s ease, color .2s ease; }
 
-  .toast-card { animation: toast-arrive .32s cubic-bezier(.2,.8,.25,1) both; box-shadow: 0 16px 42px #182b2326; }
-  .toast-card button { transition: background-color .2s ease, transform .2s ease; }
-  .toast-card button:hover { transform: rotate(90deg); }
+  .toast-card {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--toast-border);
+    border-inline-start: 4px solid var(--toast-accent);
+    border-radius: 1rem;
+    background: linear-gradient(135deg, var(--toast-surface), #fffdfb);
+    color: var(--ink);
+    box-shadow: 0 18px 45px #34282326;
+    animation: toast-arrive .46s cubic-bezier(.16, 1, .3, 1) both;
+    backdrop-filter: blur(14px);
+  }
+  .toast-card::before {
+    position: absolute;
+    inset: 0 0 auto 4px;
+    height: 2px;
+    background: linear-gradient(90deg, var(--toast-accent), transparent 70%);
+    content: "";
+    opacity: .55;
+  }
+  .toast-icon-wrap {
+    display: grid;
+    width: 2.6rem;
+    height: 2.6rem;
+    place-items: center;
+    border: 1px solid var(--toast-border);
+    border-radius: .85rem;
+    background: #ffffffb8;
+    color: var(--toast-accent);
+    box-shadow: inset 0 1px 0 #ffffffd9;
+    animation: toast-icon-arrive .42s cubic-bezier(.2, .8, .25, 1) .06s both;
+  }
+  .toast-card p { color: var(--store-muted); line-height: 1.45; }
+  .toast-dismiss { color: var(--store-muted); transition: background-color .18s ease, color .18s ease, transform .18s ease; }
+  .toast-dismiss:hover { background: #ffffffc7; color: var(--toast-accent); transform: rotate(90deg); }
 
   @keyframes spice-arrive {
     from { opacity: 0; transform: translateY(18px); }
@@ -668,11 +716,16 @@
     to { opacity: 1; }
   }
   @keyframes toast-arrive {
-    from { opacity: 0; transform: translateX(18px) scale(.98); }
-    to { opacity: 1; transform: translateX(0) scale(1); }
+    0% { opacity: 0; transform: translate3d(1.5rem, -.45rem, 0) scale(.96); }
+    70% { opacity: 1; transform: translate3d(-.2rem, 0, 0) scale(1.005); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  }
+  @keyframes toast-icon-arrive {
+    from { opacity: 0; transform: scale(.72) rotate(-10deg); }
+    to { opacity: 1; transform: scale(1) rotate(0); }
   }
   @media (max-width: 767px) {
-    .customer-app .store-announcement { gap: .35rem; font-size: .6rem; }
+    .customer-app .store-announcement { gap: .25rem; padding-inline: .55rem; font-size: .6rem; }
     .customer-app .store-header { display: flex; min-height: 4.4rem; gap: .5rem; }
     .customer-app .store-header .brand { min-width: 0; }
     .customer-app .brand-mark { width: 2.5rem; height: 2.5rem; }
@@ -739,7 +792,7 @@
     .customer-app .home-page .product-rail { grid-auto-columns: minmax(15rem, 48%); }
   }
   @media (max-width: 390px) {
-    .customer-app .store-announcement > span { max-width: 56%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .customer-app .store-announcement > span { max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .customer-app .store-header .brand { gap: .4rem; }
     .customer-app .brand-mark { width: 2.25rem; height: 2.25rem; }
     .customer-app .brand-name b { font-size: 1rem; }
@@ -757,7 +810,7 @@
     .customer-app .home-page .sample-product-rail { grid-auto-columns: minmax(17rem, 36%); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .customer-app *, .toast-card, .toast-card button {
+    .customer-app *, .toast-card, .toast-card * {
       animation-duration: .01ms !important;
       animation-iteration-count: 1 !important;
       scroll-behavior: auto !important;

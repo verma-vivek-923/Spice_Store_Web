@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Route, Routes, useNavigate } from 'react-router-dom';
+import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BarChart3, Boxes, ClipboardList, FileCheck2, FolderTree, LayoutDashboard, LogOut, Package, Settings, ShieldCheck, Tag, Truck, Plus, X } from 'lucide-react';
 import AdminLogin from './AdminLogin.jsx';
@@ -45,7 +45,9 @@ function SettingsPage(){const qc=useQueryClient(),{data,isPending,refetch}=useQu
 function Audit(){const{data}=useQuery({queryKey:['admin','audit'],queryFn:()=>api('/admin/audit-logs')});return <Page eyebrow="SYSTEM" title="Audit log"><section className="panel table">{data?.items.map(x=><div className="row" key={x._id}><span><b>{x.action}</b><small>{x.actor?.name||'System'} · {new Date(x.createdAt).toLocaleString()}</small></span><em>{x.entity}</em></div>)}</section></Page>}
 function App() {
   const [user, setUser] = useState(null);
+  const [authResolved, setAuthResolved] = useState(false);
   const nav = useNavigate();
+  const { pathname } = useLocation();
   const queryClient = useQueryClient();
   useEffect(() => {
     let active = true;
@@ -53,6 +55,8 @@ function App() {
       if (active && user?.role === 'ADMIN') setUser(user);
     }).catch(error => {
       if (active && error.status !== 401) notify('error', error.message);
+    }).finally(() => {
+      if (active) setAuthResolved(true);
     });
     return () => { active = false; };
   }, []);
@@ -67,6 +71,9 @@ function App() {
     queryClient.removeQueries({ queryKey: ['admin'] });
     nav('/admin/login');
   }, 'Signed out.');
-  return user ? <Shell user={user} onLogout={logout} /> : <AdminLogin onLogin={setUser} />;
+  if (!authResolved) return <main className="admin-auth-check" role="status">Checking administrator access…</main>;
+  if (!user) return pathname === '/admin/login' ? <AdminLogin onLogin={setUser} /> : <Navigate to="/admin/login" replace />;
+  if (pathname === '/admin/login') return <Navigate to="/admin" replace />;
+  return <Shell user={user} onLogout={logout} />;
 }
 export default App;

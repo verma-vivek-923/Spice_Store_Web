@@ -9,6 +9,7 @@ function Header() {
   const { cart, user, setUser } = useStore();
   const [open, setOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [announcementVisible, setAnnouncementVisible] = useState(true);
   const accountName = user?.name?.trim() || user?.email || 'Your account';
   const accountInitial = accountName.trim().charAt(0).toUpperCase();
   const logout = withFeedback(async () => {
@@ -16,10 +17,11 @@ function Header() {
     setUser(null);
   }, 'Signed out.');
   return <>
-    <div className="notice store-announcement">
+    {announcementVisible && <div className="notice store-announcement" role="region" aria-label="Store announcement">
       <span>Small-batch spice essentials for everyday cooking</span>
       <Link to="/shop">Explore the pantry <ArrowRight size={14} aria-hidden="true" /></Link>
-    </div>
+      <button type="button" className="announcement-dismiss" aria-label="Dismiss announcement" onClick={() => setAnnouncementVisible(false)}><X size={14} aria-hidden="true" /></button>
+    </div>}
     <header className="store-header">
       <Link className="brand" to="/" aria-label="Spice & Stem home">
         <span className="brand-mark"><Leaf size={22} aria-hidden="true" /></span>

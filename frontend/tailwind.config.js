@@ -1,1 +1,3 @@
-export default { content: ['./index.html', './src/**/*.{js,jsx}'], theme: { extend: { colors: { ink: '#1e2a20', leaf: '#36593d', saffron: '#d86928', cream: '#fffaf1', turmeric: '#efb42d' }, fontFamily: { display: ['Georgia', 'serif'] } } }, plugins: [] };
+export default {
+  content: { relative: true, files: ['./index.html', './src/**/*.{js,jsx}'] },
+};

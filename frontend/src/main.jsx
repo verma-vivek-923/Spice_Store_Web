@@ -7,6 +7,11 @@ import Admin from './Admin.jsx';
 import Toasts from './Toasts.jsx';
 import { notify } from './notifications.js';
 import './app.css';
+
+const Agentation = import.meta.env.DEV
+  ? React.lazy(() => import('agentation').then(({ Agentation }) => ({ default: Agentation })))
+  : null;
+
 const queryClient = new QueryClient({
   queryCache: new QueryCache({
     onError(error) {
@@ -19,8 +24,12 @@ const queryClient = new QueryClient({
 });
 function Application() {
   const { pathname } = useLocation();
-  return pathname === '/admin' || pathname.startsWith('/admin/')
-    ? <div className="admin-app min-h-dvh min-w-0 bg-[color:var(--paper)] text-[color:var(--pine)]"><Admin /></div>
-    : <div className="customer-app flex min-h-dvh min-w-0 flex-col bg-[color:var(--cream)] text-[color:var(--ink)]"><Customer /></div>;
+  const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
+  return <>
+    {isAdmin
+      ? <div className="admin-app min-h-dvh min-w-0 bg-[color:var(--paper)] text-[color:var(--pine)]"><Admin /></div>
+      : <div className="customer-app flex min-h-dvh min-w-0 flex-col bg-[color:var(--cream)] text-[color:var(--ink)]"><Customer /></div>}
+    {Agentation && <React.Suspense fallback={null}><Agentation /></React.Suspense>}
+  </>;
 }
 createRoot(document.getElementById('root')).render(<React.StrictMode><QueryClientProvider client={queryClient}><BrowserRouter><Application /><Toasts /></BrowserRouter></QueryClientProvider></React.StrictMode>);

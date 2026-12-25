@@ -26,4 +26,8 @@ The Vite development proxy forwards `/api` to port 5000. Frontend configuration 
 
 Use `npm run dev:frontend`, `npm run dev:backend`, `npm run build`, `npm test`, and `npm run lint` from the root. See `docs/openapi.yaml` for the API starter specification.
 
+In development, use the Agentation toolbar in the bottom-right corner of the storefront or admin to select components, add notes, and copy the audit feedback. The toolbar is excluded from production builds.
+
+The homepage fills empty sections with labeled samples in Vite development mode. Sample products, contact details, review cards, and document cards are display-only and are never saved or linked to checkout, messages, or downloads. Production builds show laboratory reports and certificates only when enabled in Admin → Settings and eligible published documents exist. Reviews appear when published testimonials or configured review links are available. Under **Admin → Settings → Homepage content**, add the public mobile number, WhatsApp number, and email for Contact Us. Enter both numbers with a leading `+` and country code, with no spaces. You can also set a direct HTTPS process video URL there.
+
 The original implementation has incomplete features and requires further integration and security testing before production. Online payment, guest tracking email, media uploads and several administrative workflows are not complete. No live services are activated by this project.

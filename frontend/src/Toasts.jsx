@@ -13,7 +13,7 @@ export default function Toasts() {
   return <div className="fixed inset-x-4 top-[max(1rem,env(safe-area-inset-top))] z-[1100] grid max-h-[calc(100dvh-2rem)] gap-2.5 overflow-y-auto overscroll-contain empty:hidden sm:left-auto sm:w-[26rem]" aria-label="Notifications">
     {items.map(({ id, type, message }) => {
       const { title, Icon, accent } = styles[type];
-      return <div key={id} className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 rounded-xl border border-[#d9ddd5] border-s-4 border-s-[color:var(--toast-accent)] bg-[#fffdf7] py-2 pl-3 pr-1 font-sans text-[#233129] shadow-md sm:gap-3 sm:py-3 sm:pl-4 ${accent}`}
+      return <div key={id} className={`toast-card grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 rounded-xl border border-[#d9ddd5] border-s-4 border-s-[color:var(--toast-accent)] bg-[#fffdf7] py-2 pl-3 pr-1 font-sans text-[#233129] shadow-md sm:gap-3 sm:py-3 sm:pl-4 ${accent}`}
         onMouseEnter={() => pauseNotification(id)} onMouseLeave={event => {
           if (!event.currentTarget.contains(document.activeElement)) resumeNotification(id);
         }}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { BadgeCheck, FlaskConical, Leaf, Mail, MessageCircle, PackageCheck, Phone, ShieldCheck, ShoppingBag, Truck } from 'lucide-react';
+import { BadgeCheck, FlaskConical, Leaf, Mail, MessageCircle, PackageCheck, Pause, Phone, Play, ShieldCheck, ShoppingBag, Truck } from 'lucide-react';
 import { request } from './api.js';
 import { homepageVisibility, publicLink } from './homepage.js';
 import { sampleCatalogue, sampleContact, sampleDocuments, sampleReviews } from './homepage-previews.js';
@@ -40,6 +40,7 @@ function PreviewBadge() {
 
 function Hero({ featured, showQuality, showProcess }) {
   const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
   const last = featured?.slug ? {
     label: featured.newArrival ? 'New to the pantry' : 'From the pantry',
     title: featured.name, copy: featured.shortDescription,
@@ -52,26 +53,37 @@ function Hero({ featured, showQuality, showProcess }) {
     ...(showQuality ? [{ label: 'Quality documents', title: 'Take a closer look.', copy: 'Find our laboratory reports and certificates when they’re available.', image: spiceImage, alt: 'A selection of ground spices', action: 'Explore quality documents', anchor: '#quality' }] : []),
     ...(last ? [last] : []),
   ];
+  useEffect(() => {
+    if (paused || entries.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const timer = window.setInterval(() => setIndex(current => (current + 1) % entries.length), 6500);
+    return () => window.clearInterval(timer);
+  }, [entries.length, paused]);
   const selected = Math.min(index, entries.length - 1);
   const slide = entries[selected];
   return <section className="hero" aria-label="Featured pantry picks">
-    <div>
-      <p className="eyebrow" aria-live="polite">{slide.label} · {selected + 1}/{entries.length}</p>
+    <div key={selected} className="hero-content">
+      <p className="eyebrow" aria-live={paused ? 'polite' : 'off'}>{slide.label} · {selected + 1}/{entries.length}</p>
       <h1>{slide.title}</h1>
       <p className="hero-copy">{slide.copy}</p>
       <div className="flex flex-wrap items-center gap-2">
         {slide.to ? <Link className="button saffron" to={slide.to}>{slide.action}</Link> : <a className="button saffron" href={slide.anchor}>{slide.action}</a>}
         <a className="button button-outline" href="#collections">Browse collections</a>
       </div>
-      <div className="mt-2 flex flex-wrap gap-2" aria-label="Featured slide controls">
+      <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Featured slide controls">
         {entries.map((entry, position) => <button
           key={entry.label}
           type="button"
-          className="grid size-11 place-items-center rounded-full"
+          className="hero-dot grid size-11 place-items-center rounded-full"
           aria-label={`Show featured slide ${position + 1}: ${entry.label}`}
           aria-pressed={selected === position}
           onClick={() => setIndex(position)}
         ><span className={selected === position ? 'size-3 rounded-full bg-[color:var(--leaf)]' : 'size-2.5 rounded-full border border-[color:var(--leaf)]'} /></button>)}
+        {entries.length > 1 && <button
+          type="button"
+          className="hero-play grid size-11 place-items-center rounded-full"
+          aria-label={paused ? 'Resume featured slides' : 'Pause featured slides'}
+          onClick={() => setPaused(value => !value)}
+        >{paused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}</button>}
       </div>
     </div>
     <div className="hero-image"><img key={slide.image} src={slide.image} alt={slide.alt} fetchpriority={selected === 0 ? 'high' : 'auto'} /></div>
@@ -211,7 +223,7 @@ export default function Home({ ProductCard, add }) {
   }, [hash, isPending]);
 
   if (!data && !preview) return <main className="loading">{isPending ? 'Loading the pantry…' : <button onClick={() => refetch()}>Retry loading storefront</button>}</main>;
-  return <main>
+  return <main className="home-page">
     <Hero featured={featuredProduct} showQuality={sections.showReports || sections.showCertificates} showProcess={Boolean(processVideo || sampleClips.length)} />
     <div className="border-y border-[color:var(--store-line)] bg-[color:var(--parchment)] px-[5%] py-4">
       <ul className="mx-auto grid max-w-[1120px] grid-cols-1 gap-3 text-sm font-semibold sm:grid-cols-3">

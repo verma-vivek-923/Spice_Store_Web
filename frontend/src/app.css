@@ -229,4 +229,117 @@
   .signin-input input { @apply w-full min-w-0 flex-1 py-3 text-base text-[color:var(--pine)] outline-none placeholder:text-[#606a62] focus-visible:outline-none; }
   .signin-reveal { @apply -mr-1 grid size-11 shrink-0 place-items-center rounded-lg hover:bg-[#ecefe9]; }
   .signin-submit { @apply flex min-h-[54px] items-center justify-center gap-3 rounded-xl bg-[#244d38] px-4 py-3 font-bold text-white hover:bg-[color:var(--pine)] disabled:cursor-wait disabled:opacity-60; }
+
+  .customer-app header {
+    box-shadow: 0 8px 28px #243b2b12;
+    backdrop-filter: blur(14px);
+  }
+  .customer-app nav a {
+    border-radius: 999px;
+    padding: .65rem .9rem;
+    transition: background-color .2s ease, color .2s ease, transform .2s ease;
+  }
+  .customer-app nav a:hover { background: #36593d10; transform: translateY(-1px); }
+  .customer-app .brand { transition: transform .2s ease; }
+  .customer-app .brand:hover { transform: translateY(-2px); }
+  .customer-app .bag, .customer-app .menu { border-radius: 999px; transition: background-color .2s ease, transform .2s ease; }
+  .customer-app .bag:hover, .customer-app .menu:hover { background: #36593d12; transform: translateY(-1px); }
+  .customer-app .button { border-radius: 999px; transition: background-color .2s ease, color .2s ease, transform .2s ease, box-shadow .2s ease; }
+  .customer-app .button:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 18px #243b2b20; }
+
+  .customer-app .home-page .hero {
+    position: relative;
+    width: min(90%, 1400px);
+    margin: clamp(1rem, 3vw, 2.5rem) auto;
+    overflow: hidden;
+    border: 1px solid #d7ddc9;
+    border-radius: 2rem;
+    background: radial-gradient(ellipse at 10% 10%, #f6edda 0, transparent 55%), linear-gradient(125deg, #e5ebdb, #d4e1cf);
+    box-shadow: 0 24px 65px #283b2718;
+  }
+  .customer-app .home-page .hero > div:first-child {
+    position: relative;
+    z-index: 1;
+    padding-top: clamp(2rem, 7vw, 6rem);
+    padding-bottom: clamp(2rem, 7vw, 6rem);
+  }
+  .customer-app .home-page .hero h1 { max-width: 12ch; }
+  .customer-app .home-page .hero-copy { max-width: 38rem; }
+  .customer-app .hero-content { animation: spice-arrive .55s cubic-bezier(.2,.75,.25,1) both; }
+  .customer-app .home-page .hero-image {
+    min-height: 19rem;
+    background: radial-gradient(ellipse at 52% 48%, #f2d49a 0 12%, #ad4c27 12.5% 16%, #d78b43 16.5% 22%, #f4e7c8 22.5% 24%, #587452 24.5% 35%, #dce6d4 36%);
+  }
+  .customer-app .home-page .hero-image::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, #dce6d400 65%, #182b2315), linear-gradient(0deg, #182b2315, transparent 35%);
+    content: "";
+    pointer-events: none;
+  }
+  .customer-app .home-page .hero-image img { animation: spice-photo 8s ease-in-out infinite alternate; }
+  .customer-app .hero-dot, .customer-app .hero-play {
+    border: 1px solid #36593d30;
+    color: var(--leaf);
+    transition: background-color .2s ease, transform .2s ease;
+  }
+  .customer-app .hero-dot:hover, .customer-app .hero-play:hover { background: #36593d12; transform: scale(1.08); }
+  .customer-app .home-page > .section:not(.feature) { animation: spice-arrive .65s both; }
+  .customer-app .home-page .section-head h2 { text-wrap: balance; }
+  .customer-app .home-page .products > div,
+  .customer-app .home-page #reviews :is(figure, article),
+  .customer-app .home-page #contact dl > div {
+    box-shadow: 0 10px 30px #283b270a;
+    transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+  }
+  .customer-app .home-page .products > div:hover,
+  .customer-app .home-page #reviews :is(figure, article):hover,
+  .customer-app .home-page #contact dl > div:hover {
+    transform: translateY(-5px);
+    border-color: #aab89e;
+    box-shadow: 0 18px 38px #283b2718;
+  }
+  .customer-app .home-page .products > div { animation: spice-arrive .5s both; }
+  .customer-app .home-page .products > div:nth-child(2) { animation-delay: .06s; }
+  .customer-app .home-page .products > div:nth-child(3) { animation-delay: .12s; }
+  .customer-app .home-page .products > div:nth-child(4) { animation-delay: .18s; }
+  .customer-app .home-page .product-card { overflow: hidden; border-radius: .8rem; }
+  .customer-app .home-page .product-card img { transition: transform .55s cubic-bezier(.2,.75,.25,1); }
+  .customer-app .home-page .product-card:hover img { transform: scale(1.045); }
+  .customer-app .home-page .feature { position: relative; overflow: hidden; border-radius: 2rem; }
+  .customer-app .home-page .feature-art { border: 1px solid #ffffff35; border-radius: 1.25rem; box-shadow: 0 20px 45px #0d211b40; }
+  .customer-app .home-page #contact > div { border: 1px solid #e2d7c4; border-radius: 1.5rem; background: linear-gradient(135deg, #f4ecdc, #eee3d1); }
+  .customer-app .home-page #faq details { transition: border-color .2s ease, background-color .2s ease; }
+  .customer-app .home-page #faq details[open] { border-color: #aab89e; background: #fffdf7; }
+  .customer-app .home-page .products + a { transition: transform .2s ease, color .2s ease; }
+
+  .toast-card { animation: toast-arrive .32s cubic-bezier(.2,.8,.25,1) both; box-shadow: 0 16px 42px #182b2326; }
+  .toast-card button { transition: background-color .2s ease, transform .2s ease; }
+  .toast-card button:hover { transform: rotate(90deg); }
+
+  @keyframes spice-arrive {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes spice-photo {
+    from { transform: scale(1.01); }
+    to { transform: scale(1.055); }
+  }
+  @keyframes toast-arrive {
+    from { opacity: 0; transform: translateX(18px) scale(.98); }
+    to { opacity: 1; transform: translateX(0) scale(1); }
+  }
+  @media (max-width: 767px) {
+    .customer-app .home-page .hero { width: calc(100% - 1.25rem); border-radius: 1.4rem; }
+    .customer-app .home-page .hero-image { min-height: 0; }
+    .customer-app .home-page .hero-image img { max-height: 23rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .customer-app *, .toast-card, .toast-card button {
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: .01ms !important;
+    }
+  }
 }

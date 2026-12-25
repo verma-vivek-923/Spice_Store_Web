@@ -61,7 +61,7 @@ function Hero({ featured, showQuality, showProcess }) {
       <p className="hero-copy">{slide.copy}</p>
       <div className="flex flex-wrap items-center gap-2">
         {slide.to ? <Link className="button saffron" to={slide.to}>{slide.action}</Link> : <a className="button saffron" href={slide.anchor}>{slide.action}</a>}
-        <a className="button button-outline" href="#collections">Browse collections</a>
+        <a className="button button-outline button-glass" href="#collections">Browse collections</a>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Featured slide controls">
         {entries.length > 1 && <button
@@ -77,7 +77,7 @@ function Hero({ featured, showQuality, showProcess }) {
           aria-label={`Show featured slide ${position + 1}: ${entry.label}`}
           aria-pressed={selected === position}
           onClick={() => setIndex(position)}
-        ><span className={selected === position ? 'size-3 rounded-full bg-[color:var(--leaf)]' : 'size-2.5 rounded-full border border-[color:var(--leaf)]'} /></button>)}
+        ><span className={selected === position ? 'size-3 rounded-full bg-[color:var(--chili)]' : 'size-2.5 rounded-full border border-[color:var(--leaf)]'} /></button>)}
         {entries.length > 1 && <button
           type="button"
           className="hero-play grid size-11 place-items-center rounded-full"
@@ -270,6 +270,25 @@ export default function Home({ ProductCard, add }) {
   useEffect(() => {
     if (hash && !isPending) window.document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [hash, isPending]);
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    const sections = Array.from(window.document.querySelectorAll('.home-page > .section'));
+    if (!sections.length) return;
+    const observer = new window.IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-revealed');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: .1, rootMargin: '0px 0px -32px 0px' });
+    sections.forEach(section => {
+      section.classList.add('scroll-reveal');
+      observer.observe(section);
+    });
+    return () => observer.disconnect();
+  }, [data]);
 
   if (!data && !preview) return <main className="loading">{isPending ? 'Loading the pantry…' : <button onClick={() => refetch()}>Retry loading storefront</button>}</main>;
   return <main className="home-page">

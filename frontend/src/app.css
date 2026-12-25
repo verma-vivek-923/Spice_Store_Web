@@ -300,7 +300,9 @@
   .customer-app .home-page .hero {
     position: relative;
     width: min(90%, 1400px);
-    margin: clamp(1rem, 3vw, 2.5rem) auto;
+    height: clamp(28rem, calc(100dvh - 11.5rem), 42rem);
+    grid-template-rows: minmax(0, 1fr);
+    margin: clamp(.75rem, 1.5vh, 1.25rem) auto;
     overflow: hidden;
     border: 1px solid #d7ddc9;
     border-radius: 2rem;
@@ -310,14 +312,37 @@
   .customer-app .home-page .hero > div:first-child {
     position: relative;
     z-index: 1;
-    padding-top: clamp(2rem, 7vw, 6rem);
-    padding-bottom: clamp(2rem, 7vw, 6rem);
+    padding-top: clamp(1rem, 3vh, 2rem);
+    padding-bottom: clamp(1rem, 3vh, 2rem);
   }
-  .customer-app .home-page .hero h1 { max-width: 12ch; }
-  .customer-app .home-page .hero-copy { max-width: 38rem; }
-  .customer-app .hero-content { animation: spice-arrive .55s cubic-bezier(.2,.75,.25,1) both; }
+  .customer-app .home-page .hero h1 {
+    max-width: 12ch;
+    font-size: clamp(2.25rem, min(5.2vw, 7dvh), 4.5rem);
+  }
+  .customer-app .home-page .hero h1 {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+  }
+  .customer-app .home-page .hero-copy {
+    max-width: 38rem;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+  .customer-app .hero-content {
+    display: flex;
+    min-width: 0;
+    height: 100%;
+    flex-direction: column;
+    justify-content: center;
+    animation: spice-arrive .55s cubic-bezier(.2,.75,.25,1) both;
+  }
   .customer-app .home-page .hero-image {
-    min-height: 19rem;
+    position: relative;
+    min-height: 0;
     background: linear-gradient(145deg, #e9eddf, #d7e0cf);
   }
   .customer-app .home-page .hero-image::after {
@@ -532,19 +557,46 @@
     .customer-app .store-header nav.open a { border-radius: .8rem; padding: .9rem 1rem; }
     .customer-app .store-header .header-actions { margin-left: auto; gap: .25rem; }
     .customer-app .store-header .account { border: 0; padding-inline: .6rem; }
-    .customer-app .home-page .hero { width: calc(100% - 1.25rem); border-radius: 1.4rem; }
-    .customer-app .home-page .hero-image { min-height: 0; }
+    .customer-app .home-page .hero {
+      width: calc(100% - 1.25rem);
+      height: min(48rem, calc(100dvh - 9rem));
+      grid-template-rows: minmax(0, 1fr) auto;
+      border-radius: 1.4rem;
+      margin: .75rem auto;
+    }
+    .customer-app .home-page .hero-content { min-height: 0; }
+    .customer-app .home-page .hero > div:first-child { padding-block: clamp(.8rem, 2.6vh, 1.25rem); }
+    .customer-app .home-page .hero h1 {
+      margin-block: .55rem;
+      font-size: clamp(2rem, 9vw, 2.45rem);
+      -webkit-line-clamp: 3;
+    }
+    .customer-app .home-page .hero-copy {
+      margin-top: .4rem;
+      margin-bottom: .75rem;
+      font-size: .875rem;
+      line-height: 1.4;
+      -webkit-line-clamp: 2;
+    }
+    .customer-app .home-page .hero-content > div:first-of-type { gap: .4rem; }
+    .customer-app .home-page .hero-content > div:first-of-type .button {
+      min-height: 2.5rem;
+      padding: .55rem .8rem;
+      font-size: .82rem;
+    }
+    .customer-app .home-page .hero-content > div:last-child { gap: .125rem; margin-top: .25rem; }
+    .customer-app .home-page .hero-image { height: calc(clamp(8.5rem, 38vw, 17rem) + 1rem); }
     .customer-app .home-page .hero-image img {
       position: relative;
       inset: auto;
       display: block;
-      width: calc(100% - 1.5rem);
-      height: clamp(13rem, 58vw, 21rem);
+      width: calc(100% - 1rem);
+      height: clamp(8.5rem, 38vw, 17rem);
       max-height: none;
-      margin: .75rem;
+      margin: .5rem;
       border-radius: 1rem;
     }
-    .customer-app .home-page .hero-image::after { inset: .75rem; border-radius: 1rem; }
+    .customer-app .home-page .hero-image::after { inset: .5rem; border-radius: 1rem; }
     .customer-app .home-page .product-rail { grid-auto-columns: minmax(15rem, 84%); }
     .customer-app .home-page .process-section, .customer-app .home-page .testimonial-section { width: calc(100% - 1.25rem); border-radius: 1.4rem; }
     .customer-app .process-feature { grid-template-columns: 1fr; }
@@ -556,6 +608,7 @@
   @media (min-width: 768px) and (max-width: 1023px) {
     .customer-app .store-header { display: flex; }
     .customer-app .store-header .header-actions { margin-left: auto; }
+    .customer-app .home-page .hero { height: clamp(27rem, calc(100dvh - 11.5rem), 39rem); }
   }
   @media (min-width: 520px) {
     .customer-app .home-page .product-rail { grid-auto-columns: minmax(15rem, 48%); }
@@ -567,6 +620,9 @@
     .customer-app .brand-mark { width: 2.25rem; height: 2.25rem; }
     .customer-app .brand-name b { font-size: 1rem; }
     .customer-app .store-header .account { padding-inline: .35rem; }
+  }
+  @media (max-width: 359px) {
+    .customer-app .home-page .hero { height: min(54rem, calc(100dvh - 9rem)); }
   }
   @media (min-width: 900px) {
     .customer-app .home-page .product-rail { grid-auto-columns: minmax(17rem, 31%); }

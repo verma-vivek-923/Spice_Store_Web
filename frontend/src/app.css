@@ -431,66 +431,81 @@
   .customer-app .home-page .product-rail .product-card img { aspect-ratio: 1.1; }
   .customer-app .home-page .product-rail .button { width: 100%; }
   .customer-app .home-page .process-section {
-    width: min(90%, 1400px);
+    width: 100%;
     max-width: none;
-    margin: 1rem auto;
-    border: 1px solid #e1d5c0;
-    border-radius: 2rem;
-    background: linear-gradient(135deg, #f4eddf, #eee4d3);
-  }
-  .customer-app .home-page .process-section .section-head { align-items: center; }
-  .customer-app .process-section .eyebrow { margin-bottom: .5rem; }
-  .customer-app .process-sample {
-    background: #e4d8c3;
-    color: #54604f;
-    white-space: nowrap;
-  }
-  .customer-app .process-feature {
-    display: grid;
-    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
-    align-items: center;
-    gap: clamp(1rem, 4vw, 3.5rem);
-    overflow: hidden;
-    border-radius: 1.5rem;
-    background: var(--pine);
-    padding: clamp(1rem, 3vw, 2.25rem);
+    margin: 1rem 0;
+    padding: clamp(2.5rem, 5vw, 4.5rem) clamp(1rem, 5vw, 4.5rem);
+    background: radial-gradient(ellipse at 85% 0, #315543 0, transparent 42%), var(--pine);
     color: var(--cream);
   }
-  .customer-app .process-story { padding: clamp(.5rem, 2vw, 1.5rem); }
-  .customer-app .process-story .eyebrow { margin-top: 1.5rem; color: var(--turmeric); }
-  .customer-app .process-story h3 {
-    margin: .75rem 0;
-    font-family: var(--display-font);
-    font-size: clamp(1.8rem, 3vw, 3rem);
-    line-height: 1.08;
+  .customer-app .home-page .process-section .section-head { align-items: end; margin-bottom: 1.5rem; }
+  .customer-app .process-section .section-head h2 { max-width: 22ch; color: var(--cream); }
+  .customer-app .process-section .section-head p:not(.eyebrow) { max-width: 42rem; color: #d1ded5; }
+  .customer-app .process-section .eyebrow { margin-bottom: .5rem; color: var(--turmeric); }
+  .customer-app .process-sample {
+    background: #ffffff16;
+    color: #e0e8d9;
+    white-space: nowrap;
   }
-  .customer-app .process-story > p:last-child { max-width: 30rem; color: #d8e2d7; line-height: 1.7; }
-  .customer-app .process-mark { display: grid; width: 3rem; height: 3rem; place-items: center; border: 1px solid #f0bf6855; border-radius: 50%; color: var(--turmeric); }
-  .customer-app .process-video { width: 100%; aspect-ratio: 16 / 10; border-radius: 1rem; background: #0d1713; object-fit: cover; }
   .customer-app .process-rail {
     display: grid;
-    grid-auto-columns: minmax(15rem, 84%);
+    grid-auto-columns: minmax(15rem, 18rem);
     grid-auto-flow: column;
-    gap: 1rem;
+    gap: 1.15rem;
     overflow-x: auto;
-    padding: .25rem .25rem 1.25rem;
+    padding: .25rem .25rem 1rem;
     scroll-snap-type: x mandatory;
-    scrollbar-color: #aab89e transparent;
+    scrollbar-color: #b89b61 #ffffff1a;
     scrollbar-width: thin;
   }
-  .customer-app .process-card { min-width: 0; overflow: hidden; border: 1px solid #e0d6c5; border-radius: 1.25rem; background: #fffdf8; scroll-snap-align: start; }
-  .customer-app .process-clip { display: block; width: 100%; aspect-ratio: 4 / 3; background: var(--pine); object-fit: cover; }
-  .customer-app .process-card h3 { padding: 1rem 1.15rem 1.15rem; font-family: var(--display-font); font-size: 1.3rem; }
-  .customer-app .home-page #contact > div { border: 1px solid #e2d7c4; border-radius: 1.75rem; background: linear-gradient(135deg, #f4ecdc, #eee3d1); padding: clamp(1.25rem, 4vw, 3rem); }
-  .customer-app .contact-heading { max-width: 44rem; margin-bottom: 1.75rem; }
-  .customer-app .contact-heading h2 { max-width: 18ch; margin: .5rem 0; font-family: var(--display-font); font-size: clamp(2rem, 4vw, 3.2rem); line-height: 1.05; }
-  .customer-app .contact-heading > p:last-child { color: var(--store-muted); }
-  .customer-app .contact-card { min-height: 10rem; border-color: #e0d5c2; border-radius: 1.1rem; background: #fffdf8; padding: 1.25rem; }
-  .customer-app .contact-icon { display: grid; width: 2.6rem; height: 2.6rem; place-items: center; border-radius: 50%; background: #e7eddc; color: var(--leaf); }
-  .customer-app .contact-card dt { gap: .75rem; }
-  .customer-app .contact-card dd { margin-top: .9rem; padding-left: 3.35rem; }
-  .customer-app .contact-card dd a { min-height: 2rem; text-decoration: none; overflow-wrap: anywhere; }
-  .customer-app .contact-card dd a:hover { text-decoration: underline; text-underline-offset: .25rem; }
+  .customer-app .process-card {
+    position: relative;
+    min-width: 0;
+    overflow: hidden;
+    aspect-ratio: 9 / 16;
+    border: 1px solid #ffffff2a;
+    border-radius: 1.4rem;
+    background: #10291f;
+    isolation: isolate;
+    scroll-snap-align: start;
+    transition: transform .25s ease, border-color .25s ease;
+  }
+  .customer-app .process-card:hover { transform: translateY(-4px); border-color: #f0bf6870; }
+  .customer-app .process-card::after { position: absolute; z-index: 1; inset: 35% 0 0; background: linear-gradient(transparent, #071a12e8); content: ""; pointer-events: none; }
+  .customer-app .process-clip { position: absolute; z-index: 0; inset: 0; display: block; width: 100%; height: 100%; background: #10291f; object-fit: cover; }
+  .customer-app .process-card-kicker { position: absolute; z-index: 2; right: 1rem; bottom: 4.1rem; left: 1rem; color: var(--turmeric); font-size: .65rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+  .customer-app .process-card h3 { position: absolute; z-index: 2; right: 1rem; bottom: 1.1rem; left: 1rem; color: white; font-family: var(--display-font); font-size: clamp(1.2rem, 2vw, 1.5rem); line-height: 1.08; text-wrap: balance; }
+  .customer-app .home-page #contact > .contact-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(18rem, .85fr);
+    align-items: center;
+    gap: clamp(1.5rem, 4vw, 4rem);
+    border: 1px solid #ffffff1c;
+    border-radius: 2rem;
+    background: radial-gradient(ellipse at 100% 0, #315543 0, transparent 45%), linear-gradient(125deg, #17382b, #204b34);
+    padding: clamp(1.5rem, 5vw, 4rem);
+    color: var(--cream);
+    box-shadow: 0 24px 60px #182b231c;
+  }
+  .customer-app .contact-heading { max-width: 44rem; }
+  .customer-app .contact-heading .eyebrow { color: var(--turmeric); }
+  .customer-app .contact-heading h2 { max-width: 18ch; margin: .7rem 0 1rem; color: white; font-family: var(--display-font); font-size: clamp(2.2rem, 4.5vw, 3.6rem); line-height: 1.02; }
+  .customer-app .contact-heading h2 em { color: #edc579; }
+  .customer-app .contact-heading > p:not(.eyebrow) { max-width: 40rem; color: #d1ded5; line-height: 1.7; }
+  .customer-app .contact-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
+  .customer-app .contact-action { display: inline-flex; min-height: 3.25rem; align-items: center; justify-content: center; gap: .55rem; border-radius: 999px; background: #fffdf8; padding: .7rem 1.25rem; color: #1c3d2d; font-weight: 750; text-decoration: none; transition: transform .2s ease, background-color .2s ease; }
+  .customer-app .contact-action:hover { transform: translateY(-2px); background: #f2cb83; }
+  .customer-app .contact-action-soft { background: #dff0df; }
+  .customer-app .contact-action-soft:hover { background: #c7e4c8; }
+  .customer-app .contact-cards { display: grid; gap: .75rem; margin: 0; }
+  .customer-app .contact-card { min-width: 0; border: 1px solid #ffffff24; border-radius: 1.15rem; background: #ffffff0d; padding: .9rem 1rem; transition: transform .2s ease, background-color .2s ease, border-color .2s ease; }
+  .customer-app .contact-card:hover { transform: translateY(-2px); border-color: #ffffff45; background: #ffffff15; }
+  .customer-app .contact-card dt { display: flex; align-items: center; gap: .8rem; color: #b8c8ba; font-size: .67rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+  .customer-app .contact-icon { display: grid; width: 2.65rem; height: 2.65rem; flex: 0 0 auto; place-items: center; border: 1px solid #ffffff1c; border-radius: .8rem; background: #ffffff0d; color: #f0c47a; }
+  .customer-app .contact-card dd { min-width: 0; margin: .25rem 0 0 3.45rem; color: white; font-weight: 700; overflow-wrap: anywhere; }
+  .customer-app .contact-card dd a { color: white; text-decoration: none; }
+  .customer-app .contact-card dd a:hover { color: #f2ce8e; text-decoration: underline; text-underline-offset: .25rem; }
+  .customer-app .contact-empty { border: 1px solid #ffffff24; border-radius: 1rem; padding: 1rem; color: #d1ded5; }
   .customer-app .home-page .testimonial-section {
     width: min(90%, 1400px);
     max-width: none;
@@ -598,11 +613,12 @@
     }
     .customer-app .home-page .hero-image::after { inset: .5rem; border-radius: 1rem; }
     .customer-app .home-page .product-rail { grid-auto-columns: minmax(15rem, 84%); }
-    .customer-app .home-page .process-section, .customer-app .home-page .testimonial-section { width: calc(100% - 1.25rem); border-radius: 1.4rem; }
-    .customer-app .process-feature { grid-template-columns: 1fr; }
-    .customer-app .process-story { padding: .5rem; }
-    .customer-app .process-story .eyebrow { margin-top: 1rem; }
-    .customer-app .process-rail { grid-auto-columns: minmax(15rem, 84%); }
+    .customer-app .home-page .process-section { width: 100%; border-radius: 0; padding: 2.5rem 1rem; }
+    .customer-app .home-page .testimonial-section { width: calc(100% - 1.25rem); border-radius: 1.4rem; }
+    .customer-app .process-rail { grid-auto-columns: minmax(14rem, 82vw); gap: .85rem; }
+    .customer-app .home-page #contact > .contact-panel { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; border-radius: 1.4rem; padding: 1.4rem; }
+    .customer-app .contact-heading h2 { font-size: clamp(2.15rem, 8vw, 2.75rem); }
+    .customer-app .contact-actions { margin-top: 1.25rem; }
     .customer-app .contact-card { min-height: auto; }
   }
   @media (min-width: 768px) and (max-width: 1023px) {
@@ -612,7 +628,6 @@
   }
   @media (min-width: 520px) {
     .customer-app .home-page .product-rail { grid-auto-columns: minmax(15rem, 48%); }
-    .customer-app .process-rail { grid-auto-columns: minmax(15rem, 48%); }
   }
   @media (max-width: 390px) {
     .customer-app .store-announcement > span { max-width: 56%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -627,7 +642,6 @@
   @media (min-width: 900px) {
     .customer-app .home-page .product-rail { grid-auto-columns: minmax(17rem, 31%); }
     .customer-app .home-page .sample-product-rail { grid-auto-columns: minmax(17rem, 36%); }
-    .customer-app .process-rail { grid-auto-columns: minmax(17rem, 32%); }
   }
   @media (min-width: 1200px) {
     .customer-app .home-page .product-rail { grid-auto-columns: minmax(17rem, 24%); }

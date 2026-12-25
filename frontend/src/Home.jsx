@@ -91,43 +91,39 @@ function Hero({ featured, showQuality, showProcess }) {
 }
 
 function ProcessVideos({ processVideo }) {
-  if (!processVideo && !sampleClips.length) return null;
+  const clips = processVideo ? [
+    { key: 'published-process', src: processVideo, label: 'A little care in every step.', ariaLabel: 'Spice & Stem process video' },
+  ] : sampleClips.map(({ file, label }) => ({
+    key: file,
+    src: `${import.meta.env.BASE_URL}src/assets/process-samples/${file}.mp4`,
+    label,
+    ariaLabel: `Silent AI sample: ${label}`,
+  }));
+  if (!clips.length) return null;
   return <section id="process" className="section process-section scroll-mt-24" aria-labelledby="process-title">
     <div className="section-head">
       <div>
         <p className="eyebrow">From seed to shelf</p>
-        <h2 id="process-title">A little care in every step.</h2>
-        <p className="max-w-2xl text-[color:var(--store-muted)]">See how the spices that bring your meals to life are selected, prepared, and packed.</p>
+        <h2 id="process-title">A closer look at how we prepare your spices.</h2>
+        <p>See how the spices that bring your meals to life are selected, prepared, and packed.</p>
       </div>
       {!processVideo && <span className="process-sample rounded-full px-3 py-1 text-xs font-semibold">AI samples · Development only</span>}
     </div>
-    {processVideo ?
-      <div className="process-feature">
-        <div className="process-story">
-          <span className="process-mark"><Leaf size={22} aria-hidden="true" /></span>
-          <p className="eyebrow">Thoughtfully prepared</p>
-          <h3>Good flavour takes a little care.</h3>
-          <p>From choosing whole spices to preparing each blend, every step is focused on bringing more character to your kitchen.</p>
-        </div>
-        <video className="process-video" controls playsInline preload="none" aria-label="Spice & Stem process video" src={processVideo} />
-      </div> :
-      <div className="process-rail">
-        {sampleClips.map(({ file, label }) => {
-          const media = `${import.meta.env.BASE_URL}src/assets/process-samples/${file}`;
-          return <article className="process-card" key={file}>
-            <video
-              className="process-clip"
-              aria-label={`Silent AI sample: ${label}`}
-              controls
-              playsInline
-              preload="none"
-              poster={spiceImage}
-              src={`${media}.mp4`}
-            />
-            <h3>{label}</h3>
-          </article>;
-        })}
-      </div>}
+    <div className="process-rail" aria-label="Spice preparation videos">
+      {clips.map(({ key, src, label, ariaLabel }) => <article className="process-card" key={key}>
+        <video
+          className="process-clip"
+          aria-label={ariaLabel}
+          controls
+          playsInline
+          preload="none"
+          poster={spiceImage}
+          src={src}
+        />
+        <p className="process-card-kicker">From seed to shelf</p>
+        <h3>{label}</h3>
+      </article>)}
+    </div>
   </section>;
 }
 
@@ -219,28 +215,45 @@ function Contact({ content }) {
     { label: 'WhatsApp', Icon: MessageCircle, text: 'Chat on WhatsApp', href: supportWhatsApp && `https://wa.me/${supportWhatsApp.slice(1)}`, external: true },
     { label: 'Email', Icon: Mail, text: supportEmail, href: supportEmail && `mailto:${encodeURIComponent(supportEmail).replace('%40', '@')}` },
   ].filter(channel => preview || channel.href);
+  const contactLink = channels.find(channel => channel.label === 'Email' && channel.href)
+    ?? channels.find(channel => channel.label === 'Mobile' && channel.href)
+    ?? channels.find(channel => channel.label === 'WhatsApp' && channel.href);
+  const whatsappLink = channels.find(channel => channel.label === 'WhatsApp' && channel.href);
 
   return <section id="contact" className="section scroll-mt-24" aria-labelledby="contact-title">
-    <div className="rounded-2xl bg-[color:var(--parchment)] p-5 sm:p-8">
+    <div className="contact-panel">
       <div className="contact-heading">
         <p className="eyebrow">Here when you need us</p>
-        <h2 id="contact-title">A friendly voice is just a message away.</h2>
-        <p>Questions about an order or a spice? Pick the way that works best for you.</p>
+        <h2 id="contact-title">Have a question about your <em>spices?</em></h2>
+        <p>Questions about an order or choosing the right spice? Our team is happy to help.</p>
+        {(contactLink || whatsappLink) && <div className="contact-actions">
+          {contactLink && <a
+            className="contact-action"
+            href={contactLink.href}
+            target={contactLink.external ? '_blank' : undefined}
+            rel={contactLink.external ? 'noopener noreferrer' : undefined}
+          >Contact Us</a>}
+          {whatsappLink && whatsappLink !== contactLink && <a
+            className="contact-action contact-action-soft"
+            href={whatsappLink.href}
+            target="_blank"
+            rel="noopener noreferrer"
+          ><MessageCircle size={17} aria-hidden="true" />Chat on WhatsApp</a>}
+        </div>}
       </div>
-      {channels.length ? <dl className="grid gap-3 md:grid-cols-3">
-        {channels.map(({ label, Icon, text, href, external }) => <div key={label} className={`contact-card ${card}`}>
-          <dt className="flex items-center gap-2 font-semibold"><span className="contact-icon"><Icon size={19} className="shrink-0" aria-hidden="true" /></span>{label}</dt>
-          <dd className="mt-1">{href ? <a
+      {channels.length ? <dl className="contact-cards">
+        {channels.map(({ label, Icon, text, href, external }) => <div key={label} className="contact-card">
+          <dt><span className="contact-icon"><Icon size={19} className="shrink-0" aria-hidden="true" /></span><span>{label}</span></dt>
+          <dd>{href ? <a
             href={href}
             target={external ? '_blank' : undefined}
             rel={external ? 'noopener noreferrer' : undefined}
-            className="inline-flex min-h-11 max-w-full items-center rounded-sm font-semibold text-[color:var(--leaf)] underline underline-offset-4 [overflow-wrap:anywhere]"
-          >{text}</a> : import.meta.env.DEV && <div className="mt-2 [overflow-wrap:anywhere]">
+          >{text}</a> : import.meta.env.DEV && <div>
             <p className="mb-2 font-semibold">{sampleContact[label]}</p>
             <PreviewBadge />
           </div>}</dd>
         </div>)}
-      </dl> : <p>Contact details haven’t been published yet.</p>}
+      </dl> : <p className="contact-empty">Contact details haven’t been published yet.</p>}
     </div>
   </section>;
 }

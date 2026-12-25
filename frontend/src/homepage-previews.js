@@ -27,8 +27,3 @@ export const sampleContact = {
   Email: 'hello@spiceandstem.example',
 };
 
-export const sampleProcess = [
-  { title: 'Ingredient selection', description: 'An overhead view of whole spices arranged for sorting.' },
-  { title: 'Grinding and blending', description: 'A close-up of the texture of a ground spice blend.' },
-  { title: 'Packing', description: 'A shot of the pouch being filled and sealed.' },
-];

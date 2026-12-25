@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { BadgeCheck, CookingPot, FlaskConical, Leaf, Mail, MessageCircle, PackageCheck, Phone, ShieldCheck, ShoppingBag, Truck } from 'lucide-react';
+import { BadgeCheck, FlaskConical, Leaf, Mail, MessageCircle, PackageCheck, Phone, ShieldCheck, ShoppingBag, Truck } from 'lucide-react';
 import { request } from './api.js';
 import { homepageVisibility, publicLink } from './homepage.js';
-import { sampleCatalogue, sampleContact, sampleDocuments, sampleProcess, sampleReviews } from './homepage-previews.js';
+import { sampleCatalogue, sampleContact, sampleDocuments, sampleReviews } from './homepage-previews.js';
 
 const preview = import.meta.env.DEV;
 const spiceImage = 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=1280&q=85';
@@ -12,14 +12,14 @@ const wholeSpiceImage = 'https://images.unsplash.com/photo-1599909533730-0e0266c
 const card = 'min-w-0 rounded-xl border border-[color:var(--store-line)] bg-white/65 p-5';
 const slides = [
   { label: 'The Spice & Stem pantry', title: 'Big flavour starts with the spice.', copy: 'Find aromatic whole spices, everyday ground essentials, and masala blends for the meals you love to cook.', image: spiceImage, alt: 'Bowls of colourful spices', action: 'Shop all spices', to: '/shop' },
-  { label: 'A closer look', title: 'From whole spice to dinner.', copy: 'Get to know the ingredients, how to use them, and how to keep their aroma in your pantry.', image: wholeSpiceImage, alt: 'An assortment of whole spices', action: 'Explore the process', anchor: '#process' },
+  { label: 'A closer look', title: 'From whole spice to dinner.', copy: 'Watch how spices are selected, ground, and packed.', image: wholeSpiceImage, alt: 'An assortment of whole spices', action: 'Watch the process', anchor: '#process' },
 ];
 
-const processCards = [
-  { Icon: Leaf, title: 'Start with the whole spice', copy: 'Whole spices are useful for tempering or grinding at home. Check the product page for the ingredient and origin information available for each spice.' },
-  { Icon: CookingPot, title: 'Find the right grind', copy: 'Ground spices mix easily into marinades and gravies. Masala blends bring complementary spices together for a particular dish or style of cooking.' },
-  { Icon: PackageCheck, title: 'Keep the aroma in', copy: 'Reseal the pack after use. Store it away from sunlight and the steam from your stove, and follow the best-before date on the pack.' },
-];
+const sampleClips = import.meta.env.DEV ? [
+  { file: 'sorting', label: 'Selecting whole spices' },
+  { file: 'grinding', label: 'Grinding spices in a mortar' },
+  { file: 'packing', label: 'Packing ground turmeric' },
+] : [];
 
 const faqs = [
   ['Where should I start?', 'Start with the spices you use most. Browse the catalogue for ingredients, available pack sizes, and current prices.'],
@@ -38,7 +38,7 @@ function PreviewBadge() {
   return <span className="inline-block rounded-full bg-[color:var(--parchment)] px-3 py-1 text-xs font-bold text-[color:var(--ink)]">Sample · Development only</span>;
 }
 
-function Hero({ featured, showQuality }) {
+function Hero({ featured, showQuality, showProcess }) {
   const [index, setIndex] = useState(0);
   const last = featured?.slug ? {
     label: featured.newArrival ? 'New to the pantry' : 'From the pantry',
@@ -48,7 +48,7 @@ function Hero({ featured, showQuality }) {
     action: 'View this spice', to: `/shop/${featured.slug}`,
   } : null;
   const entries = [
-    ...slides,
+    ...(showProcess ? slides : slides.slice(0, 1)),
     ...(showQuality ? [{ label: 'Quality documents', title: 'Take a closer look.', copy: 'Find our laboratory reports and certificates when they’re available.', image: spiceImage, alt: 'A selection of ground spices', action: 'Explore quality documents', anchor: '#quality' }] : []),
     ...(last ? [last] : []),
   ];
@@ -75,6 +75,33 @@ function Hero({ featured, showQuality }) {
       </div>
     </div>
     <div className="hero-image"><img key={slide.image} src={slide.image} alt={slide.alt} fetchpriority={selected === 0 ? 'high' : 'auto'} /></div>
+  </section>;
+}
+
+function ProcessVideos({ processVideo }) {
+  if (!processVideo && !sampleClips.length) return null;
+  return <section id="process" className="section scroll-mt-24" aria-labelledby="process-title">
+    <div className="section-head">
+      <h2 id="process-title">Watch the process.</h2>
+      {!processVideo && <span className="rounded-full bg-[color:var(--parchment)] px-3 py-1 text-xs font-semibold">AI samples · Development only</span>}
+    </div>
+    {processVideo ?
+      <video className="aspect-video w-full max-w-4xl rounded-xl bg-black" controls playsInline preload="none" aria-label="Spice & Stem process video" src={processVideo} /> :
+      <div className="grid snap-x snap-mandatory auto-cols-[minmax(0,84%)] grid-flow-col gap-4 overflow-x-auto pb-3 md:mx-auto md:max-w-5xl md:grid-flow-row md:grid-cols-3 md:overflow-visible">
+        {sampleClips.map(({ file, label }) => {
+          const media = `${import.meta.env.BASE_URL}src/assets/process-samples/${file}`;
+          return <video
+            key={file}
+            className="aspect-[4/5] min-w-0 w-full snap-start rounded-xl bg-black object-cover"
+            aria-label={`Silent AI sample: ${label}`}
+            controls
+            playsInline
+            preload="none"
+            poster={`${media}.jpg`}
+            src={`${media}.mp4`}
+          />;
+        })}
+      </div>}
   </section>;
 }
 
@@ -185,7 +212,7 @@ export default function Home({ ProductCard, add }) {
 
   if (!data && !preview) return <main className="loading">{isPending ? 'Loading the pantry…' : <button onClick={() => refetch()}>Retry loading storefront</button>}</main>;
   return <main>
-    <Hero featured={featuredProduct} showQuality={sections.showReports || sections.showCertificates} />
+    <Hero featured={featuredProduct} showQuality={sections.showReports || sections.showCertificates} showProcess={Boolean(processVideo || sampleClips.length)} />
     <div className="border-y border-[color:var(--store-line)] bg-[color:var(--parchment)] px-[5%] py-4">
       <ul className="mx-auto grid max-w-[1120px] grid-cols-1 gap-3 text-sm font-semibold sm:grid-cols-3">
         <li className="flex items-center gap-2"><Leaf size={19} aria-hidden="true" /> A catalogue dedicated to spices</li>
@@ -194,26 +221,7 @@ export default function Home({ ProductCard, add }) {
       </ul>
     </div>
     <Catalogue categories={data?.categories ?? []} products={products} ProductCard={ProductCard} add={add} />
-    <section id="process" className="section scroll-mt-24">
-      <SectionHeading label="Inside the spice cupboard" title="From whole spice to the kitchen." />
-      {processVideo ? <video className="mb-5 aspect-video w-full max-w-3xl rounded-xl bg-black" controls playsInline preload="none" aria-label="Spice & Stem process video" src={processVideo} /> :
-        import.meta.env.DEV && <div className="mb-5 grid overflow-hidden rounded-xl bg-[color:var(--parchment)] md:grid-cols-2">
-          <img src={wholeSpiceImage} alt="Whole spices used to illustrate the process" className="h-52 w-full object-cover md:h-full" loading="lazy" />
-          <div className="p-5 sm:p-7">
-            <PreviewBadge />
-            <h3 className="mb-3 mt-3 text-xl font-semibold">Behind the scenes: sample storyboard</h3>
-            <ol className="ml-5 grid list-decimal gap-3">
-              {sampleProcess.map(scene => <li key={scene.title}><strong>{scene.title}</strong><p className="text-sm text-[color:var(--store-muted)]">{scene.description}</p></li>)}
-            </ol>
-          </div>
-        </div>}
-      <div className="grid gap-4 md:grid-cols-3">
-        {processCards.map(({ Icon, title, copy }) => <article className={card} key={title}>
-          <Icon className="mb-3 text-[color:var(--leaf)]" size={26} aria-hidden="true" />
-          <h3 className="mb-2 font-[family-name:var(--display-font)] text-2xl">{title}</h3><p>{copy}</p>
-        </article>)}
-      </div>
-    </section>
+    <ProcessVideos processVideo={processVideo} />
     <section id="story" className="section feature scroll-mt-24">
       <div className="feature-art overflow-hidden rounded-2xl"><img src={wholeSpiceImage} alt="Whole spices arranged for cooking" loading="lazy" /></div>
       <div>

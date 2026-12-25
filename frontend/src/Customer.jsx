@@ -8,6 +8,9 @@ function StoreProvider({ children }) { const [cart, setCart] = useState({ items:
 function Header() {
   const { cart, user, setUser } = useStore();
   const [open, setOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountName = user?.name?.trim() || user?.email || 'Your account';
+  const accountInitial = accountName.trim().charAt(0).toUpperCase();
   const logout = withFeedback(async () => {
     await request('/auth/logout', { method: 'POST' });
     setUser(null);
@@ -29,7 +32,36 @@ function Header() {
         <NavLink to="/orders">Orders</NavLink>
       </nav>
       <div className="header-actions">
-        {user ? <button className="account" onClick={logout}>Sign out</button> : <Link className="account" to="/login">Sign in</Link>}
+        {user ? <div
+          className={`account-menu${accountOpen ? ' open' : ''}`}
+          onMouseEnter={() => setAccountOpen(true)}
+          onMouseLeave={() => setAccountOpen(false)}
+          onFocus={() => setAccountOpen(true)}
+          onBlur={event => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setAccountOpen(false);
+          }}
+        >
+          <button
+            type="button"
+            className="account-avatar"
+            aria-label={`Open ${accountName} account menu`}
+            aria-expanded={accountOpen}
+            aria-controls="account-dropdown"
+            title={accountName}
+            onClick={() => setAccountOpen(true)}
+          >{accountInitial}</button>
+          <div className="account-dropdown" id="account-dropdown">
+            <p className="account-dropdown-name">{accountName}</p>
+            <NavLink to="/orders" onClick={event => {
+              setAccountOpen(false);
+              event.currentTarget.blur();
+            }}>Orders</NavLink>
+            <button type="button" onClick={() => {
+              setAccountOpen(false);
+              logout();
+            }}>Sign out</button>
+          </div>
+        </div> : <Link className="account" to="/login">Sign in</Link>}
         <Link aria-label="View shopping bag" className="bag" to="/cart">
           <ShoppingBag size={20} aria-hidden="true" />
           <i>{cart.items.reduce((n, x) => n + x.quantity, 0)}</i>

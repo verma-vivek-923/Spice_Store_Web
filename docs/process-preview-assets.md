@@ -1,0 +1,7 @@
+# Process video previews
+
+The silent, five-second clips `sorting.mp4`, `grinding.mp4`, and `packing.mp4` and their JPEG posters are in `frontend/src/assets/process-samples/`. They use the built-in image generation tool for the source artwork and FFmpeg for cropping, camera movement, and encoding. They are illustrations, not footage of the store’s production process.
+
+Image prompt:
+
+> Use case: photorealistic-natural. Generate a single editorial contact sheet for a three-clip spice preparation video gallery. Exactly three equally sized VERTICAL images side by side, no gaps, borders, text, letters, branding, or watermark. Straight dividers at one-third and two-thirds of image width. Overall landscape 3:2 composition, each third is a self-contained portrait shot with the main subject near its own center and clear of the borders. LEFT: overhead close-up of hands sorting star anise, cardamom, dried chilis and cumin in a shallow terracotta tray on dark green cloth. CENTER: 3/4 view, hand using a black stone mortar and pestle with warm-red chilli and toasted spices on a textured dark wood countertop, tight action crop. RIGHT: close-up of a steel scoop tipping golden ground turmeric into an unbranded plain brown paper stand-up pouch on a light ochre counter. Natural warm side lighting, tactile food editorial photography, distinct color story in each shot, accurate hands, no visible faces, no graphic overlays. The panel boundaries must be straight at exactly equal intervals; each scene is independent.

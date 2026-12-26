@@ -556,8 +556,6 @@
   }
   .customer-app .home-page .process-section .section-head { align-items: end; margin-bottom: 1.5rem; }
   .customer-app .process-section .section-head h2 { max-width: 22ch; color: var(--ink); }
-  .customer-app .process-section .section-head p:not(.eyebrow) { max-width: 42rem; color: var(--store-muted); }
-  .customer-app .process-section .eyebrow { margin-bottom: .5rem; color: var(--chili-strong); }
   .customer-app .process-sample {
     background: #f8e4b9;
     color: #765029;
@@ -578,7 +576,7 @@
     position: relative;
     min-width: 0;
     overflow: hidden;
-    aspect-ratio: 9 / 16;
+    aspect-ratio: 4 / 5;
     border: 1px solid #f4d8c5;
     border-radius: 1.4rem;
     background: #4c3730;
@@ -587,10 +585,10 @@
     transition: transform .25s ease, border-color .25s ease;
   }
   .customer-app .process-card:hover { transform: translateY(-4px); border-color: var(--chili); }
-  .customer-app .process-card::after { position: absolute; z-index: 1; inset: 35% 0 0; background: linear-gradient(transparent, #2a1a16e8); content: ""; pointer-events: none; }
   .customer-app .process-clip { position: absolute; z-index: 0; inset: 0; display: block; width: 100%; height: 100%; background: #4c3730; object-fit: cover; }
-  .customer-app .process-card-kicker { position: absolute; z-index: 2; right: 1rem; bottom: 4.1rem; left: 1rem; color: var(--turmeric); font-size: .65rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
-  .customer-app .process-card h3 { position: absolute; z-index: 2; right: 1rem; bottom: 1.1rem; left: 1rem; color: white; font-family: var(--display-font); font-size: clamp(1.2rem, 2vw, 1.5rem); line-height: 1.08; text-wrap: balance; }
+  .customer-app .process-rail--published { grid-template-columns: minmax(0, 56rem); }
+  .customer-app .process-rail--published .process-card { aspect-ratio: 16 / 9; }
+  .customer-app .process-rail--published .process-clip { object-fit: contain; }
   .customer-app .home-page #contact > .contact-panel {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(18rem, .85fr);

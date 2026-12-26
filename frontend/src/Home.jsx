@@ -92,37 +92,31 @@ function Hero({ featured, showQuality, showProcess }) {
 
 function ProcessVideos({ processVideo }) {
   const clips = processVideo ? [
-    { key: 'published-process', src: processVideo, label: 'A little care in every step.', ariaLabel: 'Spice & Stem process video' },
-  ] : sampleClips.map(({ file, label }) => ({
+    { key: 'published-process', src: processVideo, ariaLabel: 'Spice & Stem process video' },
+  ] : import.meta.env.DEV ? sampleClips.map(({ file, label }) => ({
     key: file,
     src: `${import.meta.env.BASE_URL}src/assets/process-samples/${file}.mp4`,
-    label,
+    poster: `${import.meta.env.BASE_URL}src/assets/process-samples/${file}.jpg`,
     ariaLabel: `Silent AI sample: ${label}`,
-  }));
+  })) : [];
   if (!clips.length) return null;
   return <section id="process" className="section process-section scroll-mt-24" aria-labelledby="process-title">
     <div className="section-head">
-      <div>
-        <p className="eyebrow">From seed to shelf</p>
-        <h2 id="process-title">A closer look at how we prepare your spices.</h2>
-        <p>See how the spices that bring your meals to life are selected, prepared, and packed.</p>
-      </div>
+      <h2 id="process-title">Watch the process.</h2>
       {!processVideo && <span className="process-sample rounded-full px-3 py-1 text-xs font-semibold">AI samples · Development only</span>}
     </div>
-    <div className="process-rail" aria-label="Spice preparation videos">
-      {clips.map(({ key, src, label, ariaLabel }) => <article className="process-card" key={key}>
+    <div className={processVideo ? 'process-rail process-rail--published' : 'process-rail'} role="region" aria-label="Spice preparation videos" tabIndex={0}>
+      {clips.map(({ key, src, poster, ariaLabel }) => <div className="process-card" key={key}>
         <video
           className="process-clip"
           aria-label={ariaLabel}
           controls
           playsInline
           preload="none"
-          poster={spiceImage}
+          poster={poster}
           src={src}
         />
-        <p className="process-card-kicker">From seed to shelf</p>
-        <h3>{label}</h3>
-      </article>)}
+      </div>)}
     </div>
   </section>;
 }

@@ -11,7 +11,25 @@ Single-vendor spice store with a React/Vite frontend and an Express/MongoDB back
 
 ## Local setup
 
-Install Node.js and MongoDB. Copy `backend/.env.example` to `backend/.env` and set the required values. The backend uses a MongoDB replica set for transactional checkout. To create development sample data, set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` and run `npm run seed` explicitly; this is never run automatically.
+Install Node.js and MongoDB. Copy `backend/.env.example` to `backend/.env` and set the required values. For local catalogue and admin development on standalone MongoDB, use `NODE_ENV=development` and `MONGODB_URI=mongodb://127.0.0.1:27017/spice_store` without a replica set parameter. Checkout and order dispatch remain disabled in that setup. Production and full commerce development require a replica set or sharded cluster. To enable transactional workflows locally, configure your existing MongoDB service as a single-node replica set named `rs0` (do not start a second `mongod` against the same data directory):
+
+1. Add this to the service's `mongod.cfg`, then restart the MongoDB service:
+
+   ```yaml
+   replication:
+     replSetName: rs0
+   ```
+
+2. Run `mongosh` and initialize the set once:
+
+   ```javascript
+   rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: '127.0.0.1:27017' }] })
+   rs.status()
+   ```
+
+   Confirm the member reaches `PRIMARY`. Set `MONGODB_URI` in `backend/.env` to `mongodb://127.0.0.1:27017/spice_store?replicaSet=rs0`; existing `.env` files are not overwritten when the example changes.
+
+To create development sample data, set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` and run `npm run seed` explicitly; this is never run automatically.
 
 ```bash
 npm install

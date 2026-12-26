@@ -273,7 +273,53 @@ function Addresses() {
   const remove = async id => { try { await request(`/addresses/${id}`, { method: 'DELETE' }); await refetch(); notify('success', 'Address removed.'); } catch (error) { notify('error', error.message); } };
   return <main className="section addresses"><p className="eyebrow">YOUR ACCOUNT</p><h1>Delivery addresses</h1><p className="address-intro">Each address has its own recipient and mobile number. Select one at checkout.</p><div className="addresses-layout"><section><h2>Saved addresses</h2>{isLoading ? <p>Loading addresses…</p> : addresses.length ? <div className="address-list">{addresses.map(address => <article className="address-card" key={address._id}><div><b>{address.label || address.recipient}{address.isDefault && ' · Default'}</b><p>{address.recipient}<br/>{address.phone}<br/>{address.line1}{address.line2 && `, ${address.line2}`}<br/>{address.city}, {address.state} {address.postalCode}</p></div><div><button type="button" disabled={address.isDefault} className="text-link" onClick={() => makeDefault(address._id)}>Make default</button><button type="button" className="text-link danger-link" onClick={() => remove(address._id)}>Remove</button></div></article>)}</div> : <p>No saved addresses yet.</p>}</section><form className="address-form" onSubmit={save}><h2>Add an address</h2>{[['label','Address label (Home, Work)'],['recipient','Full name'],['phone','Mobile number'],['line1','Address line 1'],['line2','Address line 2 (optional)'],['city','City'],['state','State'],['postalCode','PIN code']].map(([key, label]) => <label key={key}>{label}<input required={!['label', 'line2'].includes(key)} type={key === 'phone' || key === 'postalCode' ? 'tel' : 'text'} value={form[key]} onChange={event => setForm({ ...form, [key]: event.target.value })}/></label>)}<button disabled={busy} className="button saffron wide">{busy ? 'Saving…' : 'Save address'}</button></form></div></main>;
 }
-function Login(){const {setUser,refresh}=useStore(),nav=useNavigate();const[register,setRegister]=useState(false);const[v,setV]=useState({name:'',email:'',password:''});const submit=async e=>{e.preventDefault();try{const d=await request(register?'/auth/register':'/auth/login',{method:'POST',body:register?v:{email:v.email,password:v.password}});if(d.user.role==='ADMIN')throw new Error('Please use the administrator application.');setUser(d.user);await refresh();notify('success', register ? 'Account created.' : 'Signed in.');nav('/')}catch(e){notify('error', e.message)}};return <main className="auth section"><div><p className="eyebrow">{register?'CREATE AN ACCOUNT':'WELCOME BACK'}</p><h1>{register?'A pantry worth knowing.':'Sign in to your pantry.'}</h1><p>Save delivery addresses and keep your Spice & Stem orders together.</p></div><form onSubmit={submit}>{register&&<label>Full name<input required minLength="2" value={v.name} onChange={e=>setV({...v,name:e.target.value})}/></label>}<label>Email address<input required type="email" value={v.email} onChange={e=>setV({...v,email:e.target.value})}/></label><label>Password<input required type="password" minLength="8" value={v.password} onChange={e=>setV({...v,password:e.target.value})}/></label><button className="button saffron wide">{register?'Create account':'Sign in'}</button><button type="button" className="switch" onClick={()=>setRegister(!register)}>{register?'Already have an account? Sign in':'New here? Create an account'}</button></form></main>}
+function Login() {
+  const { setUser, refresh } = useStore();
+  const navigate = useNavigate();
+  const [register, setRegister] = useState(false);
+  const [values, setValues] = useState({ name: '', email: '', password: '' });
+  const submit = async event => {
+    event.preventDefault();
+    try {
+      const response = await request(register ? '/auth/register' : '/auth/login', {
+        method: 'POST',
+        body: register ? values : { email: values.email, password: values.password },
+      });
+      if (response.user.role === 'ADMIN') throw new Error('Please use the administrator application.');
+      setUser(response.user);
+      await refresh();
+      notify('success', register ? 'Account created.' : 'Signed in.');
+      navigate('/');
+    } catch (error) {
+      notify('error', error.message);
+    }
+  };
+  return <main className="auth section customer-auth">
+    <section className="auth-welcome">
+      <span className="auth-emblem"><Leaf size={25} aria-hidden="true" /></span>
+      <p className="eyebrow">SPICE &amp; STEM ACCOUNT</p>
+      <h1>{register ? 'A pantry worth knowing.' : 'Welcome back to your pantry.'}</h1>
+      <p className="auth-welcome-copy">Save delivery addresses and keep every Spice &amp; Stem order together.</p>
+      <div className="auth-benefits">
+        <p><ShieldCheck size={19} aria-hidden="true" /> Your account and addresses, all in one place</p>
+        <p><ShoppingBag size={19} aria-hidden="true" /> Keep track of every spice order</p>
+      </div>
+      <p className="auth-signoff">Good food starts with a well-loved pantry.</p>
+    </section>
+    <form className="auth-form" onSubmit={submit}>
+      <div className="auth-form-heading">
+        <p className="eyebrow">{register ? 'CREATE AN ACCOUNT' : 'WELCOME BACK'}</p>
+        <h2>{register ? 'Join the pantry.' : 'Sign in'}</h2>
+        <p>{register ? 'Create an account to keep your orders in one place.' : 'Pick up where your next favourite left off.'}</p>
+      </div>
+      {register && <label>Full name<input required minLength="2" value={values.name} onChange={event => setValues({ ...values, name: event.target.value })} autoComplete="name" /></label>}
+      <label>Email address<input required type="email" value={values.email} onChange={event => setValues({ ...values, email: event.target.value })} autoComplete="username" /></label>
+      <label>Password<input required type="password" minLength="8" value={values.password} onChange={event => setValues({ ...values, password: event.target.value })} autoComplete={register ? 'new-password' : 'current-password'} /></label>
+      <button className="button saffron wide" type="submit">{register ? 'Create account' : 'Sign in'} <ArrowRight size={18} aria-hidden="true" /></button>
+      <button type="button" className="switch" onClick={() => setRegister(!register)}>{register ? 'Already have an account? Sign in' : 'New here? Create an account'}</button>
+    </form>
+  </main>;
+}
 function Confirmation() { useParams(); return <main className="section confirmation"><Leaf size={40}/><p className="eyebrow">ORDER PLACED</p><h1>Thank you for bringing flavour home.</h1><p>Your COD order is in. We’ll email delivery information when our store team manually updates the shipment.</p><Link className="button saffron" to="/orders">View my orders</Link></main> }
 const deliveryStages = [
   { label: 'Placed', statuses: ['PLACED', 'CONFIRMED', 'PROCESSING', 'PACKED', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'RETURN_REQUESTED', 'RETURNED'] },

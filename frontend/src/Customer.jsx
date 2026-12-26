@@ -76,7 +76,7 @@ function Header() {
     </header>
   </>;
 }
-function ProductCard({ item }) { const variants = (item.variants || []).filter(v => v.active); const variant = variants.find(v => v.onHand - v.reserved - v.allocated > 0) || variants[0]; const available = variants.some(v => v.onHand - v.reserved - v.allocated > 0); return <article className="product-card"><Link to={`/shop/${item.slug}`}><img src={item.images?.[0]?.url} alt={item.images?.[0]?.alt || item.name} loading="lazy"/><div className="tag-row">{item.bestseller && <span>Best seller</span>}{item.newArrival && <span>New</span>}</div><h3>{item.name}</h3><p>{item.shortDescription}</p>{variant && <Price variant={variant}/>}<small>{available ? 'Available' : 'Out of stock'}</small></Link></article> }
+function ProductCard({ item }) { const variants = (item.variants || []).filter(v => v.active); const variant = variants.find(v => v.onHand - v.reserved - v.allocated > 0) || variants[0]; const available = variants.some(v => v.onHand - v.reserved - v.allocated > 0); return <article className="product-card"><Link to={`/shop/${item.slug}`}><div className="product-card-visual"><img src={item.images?.[0]?.url} alt={item.images?.[0]?.alt || item.name} loading="lazy"/><div className="tag-row">{item.bestseller && <span>Best seller</span>}{item.newArrival && <span>New</span>}</div></div><h3>{item.name}</h3><p>{item.shortDescription}</p>{variant && <Price variant={variant}/>}<small>{available ? 'Available' : 'Out of stock'}</small></Link></article> }
 function StorefrontHome() {
   const { add } = useStore();
   return <Home ProductCard={ProductCard} add={add} />;

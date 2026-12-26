@@ -60,7 +60,7 @@ function Hero({ featured, showQuality, showProcess }) {
       <h1>{slide.title}</h1>
       <p className="hero-copy">{slide.copy}</p>
       <div className="flex flex-wrap items-center gap-2">
-        {slide.to ? <Link className="button saffron" to={slide.to}>{slide.action}</Link> : <a className="button saffron" href={slide.anchor}>{slide.action}</a>}
+        {slide.to ? <Link className="button button-glass" to={slide.to}>{slide.action}</Link> : <a className="button button-glass" href={slide.anchor}>{slide.action}</a>}
         <a className="button button-outline button-glass" href="#collections">Browse collections</a>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Featured slide controls">
@@ -154,7 +154,7 @@ function Catalogue({ categories, products, ProductCard, add }) {
       <div className="products product-rail" ref={rail}>
       {visible.slice(0, 8).map(item => {
         const variant = item.variants?.find(variant => variant.active && variant.onHand - variant.reserved - variant.allocated > 0);
-        return <div key={item._id} className={`${card} flex flex-col gap-3`}>
+        return <div key={item._id} className={`${card} home-product-tile flex flex-col gap-3`}>
           <ProductCard item={item} />
           {variant && <button type="button" className="button button-outline mt-auto" aria-label={`Add ${item.name}, ${variant.label}, to bag`} onClick={() => add(item._id, variant._id)}>
             <ShoppingBag size={16} aria-hidden="true" /> Add {variant.label}

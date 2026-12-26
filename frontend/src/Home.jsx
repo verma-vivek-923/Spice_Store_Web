@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { BadgeCheck, ChevronLeft, ChevronRight, FlaskConical, Leaf, Mail, MessageCircle, PackageCheck, Phone, ShieldCheck, ShoppingBag, Truck } from 'lucide-react';
+import { BadgeCheck, ChevronLeft, ChevronRight, FlaskConical, Leaf, Mail, MessageCircle, PackageCheck, Pause, Phone, Play, ShieldCheck, ShoppingBag, Truck } from 'lucide-react';
 import { request } from './api.js';
 import { homepageVisibility, publicLink } from './homepage.js';
 import { sampleCatalogue, sampleContact, sampleDocuments, sampleReviews } from './homepage-previews.js';
@@ -40,6 +40,7 @@ function PreviewBadge() {
 
 function Hero({ featured, showQuality, showProcess }) {
   const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
   const last = featured?.slug ? {
     label: featured.newArrival ? 'New to the pantry' : 'From the pantry',
     title: featured.name, copy: featured.shortDescription,
@@ -54,6 +55,11 @@ function Hero({ featured, showQuality, showProcess }) {
   ];
   const selected = Math.min(index, entries.length - 1);
   const slide = entries[selected];
+  useEffect(() => {
+    if (entries.length < 2 || paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const timer = window.setInterval(() => setIndex(position => (position + 1) % entries.length), 2500);
+    return () => window.clearInterval(timer);
+  }, [entries.length, paused]);
   return <section className="hero" aria-label="Featured pantry picks">
     <div key={selected} className="hero-content">
       <p className="eyebrow" aria-live="polite">{slide.label} · {selected + 1}/{entries.length}</p>
@@ -84,6 +90,13 @@ function Hero({ featured, showQuality, showProcess }) {
           aria-label="Show next featured slide"
           onClick={() => setIndex(position => (position + 1) % entries.length)}
         ><ChevronRight size={18} aria-hidden="true" /></button>}
+        {entries.length > 1 && <button
+          type="button"
+          className="hero-play grid size-9 place-items-center rounded-full"
+          aria-label={paused ? 'Resume automatic featured slides' : 'Pause automatic featured slides'}
+          aria-pressed={paused}
+          onClick={() => setPaused(value => !value)}
+        >{paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}</button>}
       </div>
     </div>
     <div className="hero-image"><img key={slide.image} src={slide.image} alt={slide.alt} fetchpriority={selected === 0 ? 'high' : 'auto'} /></div>

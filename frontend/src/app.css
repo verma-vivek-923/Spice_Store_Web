@@ -136,6 +136,14 @@
   .customer-app .order-card p { @apply text-sm text-[color:var(--store-muted)]; }
   .customer-app .status { @apply text-xs font-extrabold tracking-wide text-[color:var(--leaf)]; }
   .customer-app .tracking-intro { @apply mt-3 max-w-2xl leading-relaxed text-[color:var(--store-muted)]; }
+  .customer-app .product-price { @apply my-2 flex flex-wrap items-center gap-2; }
+  .customer-app .product-price del { @apply text-sm text-[color:var(--store-muted)]; }
+  .customer-app .product-price span { @apply text-xs font-bold text-[color:var(--leaf)]; }
+  .customer-app .product-gallery { @apply mt-3 flex flex-wrap gap-2; }
+  .customer-app .product-gallery button { @apply size-16 overflow-hidden border-2 border-transparent aria-pressed:border-[color:var(--leaf)]; }
+  .customer-app .product-gallery img { @apply size-full object-cover; }
+  .customer-app .product-quantity { @apply mb-3 flex items-center gap-3 text-sm font-bold; }
+  .customer-app .product-quantity input { @apply w-20 border border-[color:var(--store-line)] px-2 py-2; }
   .customer-app .tracking-link { @apply min-h-11 border border-[color:var(--leaf)] px-3 py-2 text-sm font-bold text-[color:var(--leaf)]; }
   .customer-app .guest-tracking { @apply mt-8 max-w-2xl border border-[color:var(--store-line)] bg-[color:var(--parchment)] p-5; }
   .customer-app .guest-tracking h2 { @apply text-2xl; }
@@ -257,6 +265,44 @@
   .admin-app .tabs button.on { @apply border-b-2 border-[color:var(--amber)] font-bold text-[#805321]; }
   .admin-app .settings { @apply max-w-[720px]; }
   .admin-app .settings h2 { @apply mb-0 mt-3; }
+  .admin-app .product-editor { @apply grid gap-4 pb-8; }
+  .admin-app .editor-header { @apply flex flex-wrap items-end justify-between gap-4; }
+  .admin-app .editor-header p { @apply mt-3 text-xs font-bold tracking-widest text-[#805321]; }
+  .admin-app .editor-header h1 { @apply mt-1 font-[family-name:var(--display-font)] text-4xl; }
+  .admin-app .editor-back { @apply inline-flex min-h-10 items-center gap-2 text-sm font-bold text-[color:var(--moss)]; }
+  .admin-app .editor-actions { @apply flex flex-wrap gap-2; }
+  .admin-app .editor-top { @apply grid gap-4 lg:grid-cols-[2fr_1fr]; }
+  .admin-app .editor-card { @apply min-w-0 border border-[#e1e4dd] bg-white p-5 shadow-sm; }
+  .admin-app .editor-card h2 { @apply mb-4 font-[family-name:var(--display-font)] text-xl; }
+  .admin-app .editor-card label { @apply mb-3 grid gap-1.5 text-sm font-bold text-[#31463a]; }
+  .admin-app .editor-card :is(input:not([type=checkbox]):not([type=file]), select, textarea) { @apply min-h-10 w-full min-w-0 border border-[#cfd7cc] bg-[#fcfdfb] px-3 py-2 text-sm font-normal outline-none focus:border-[color:var(--moss)] focus:ring-2 focus:ring-[#91a788]/30; }
+  .admin-app .editor-card input:read-only, .admin-app .editor-card input:disabled { @apply bg-[#f0f2ee] text-[#677569]; }
+  .admin-app .editor-card textarea { @apply resize-y; }
+  .admin-app .editor-main-image { @apply h-36 w-full object-contain; }
+  .admin-app .editor-placeholder { @apply grid h-32 place-items-center border border-dashed border-[#cfd7cc] bg-[#f7f9f5] text-sm text-[#58655b]; }
+  .admin-app .editor-images { @apply mt-3 flex flex-wrap gap-2; }
+  .admin-app .editor-images > div { @apply grid w-24 gap-1 text-xs; }
+  .admin-app .editor-images img { @apply h-20 w-24 object-cover; }
+  .admin-app .editor-images button { @apply text-left font-semibold text-[color:var(--moss)] disabled:opacity-40; }
+  .admin-app .editor-upload { @apply mt-4 cursor-pointer border border-dashed border-[color:var(--moss)] p-3 text-center; }
+  .admin-app .editor-upload input { @apply mt-2 max-w-full text-xs font-normal; }
+  .admin-app .editor-media-note { @apply text-xs text-[#58655b]; }
+  .admin-app .editor-section-head { @apply flex flex-wrap justify-between gap-3; }
+  .admin-app .editor-section-head h2 { @apply mb-1; }
+  .admin-app .editor-section-head p { @apply text-sm text-[#58655b]; }
+  .admin-app .editor-section-head label { @apply w-44; }
+  .admin-app .editor-rates { @apply mt-4 grid gap-3 sm:grid-cols-2; }
+  .admin-app .editor-variants { @apply mt-2 grid gap-2; }
+  .admin-app .editor-variant { @apply grid grid-cols-2 items-end gap-2 border-t border-[#edf0eb] pt-3 md:grid-cols-[repeat(4,minmax(0,1fr))_auto_auto]; }
+  .admin-app .editor-variant label { @apply mb-0 text-xs; }
+  .admin-app .editor-variant .editor-override { @apply flex min-h-10 items-center gap-2 whitespace-nowrap; }
+  .admin-app .editor-remove { @apply grid size-10 place-items-center text-[#a2463d] disabled:opacity-30; }
+  .admin-app .editor-variant-footer { @apply mt-4 flex flex-wrap items-center justify-between gap-3 text-sm; }
+  .admin-app .editor-additional summary { @apply cursor-pointer font-bold; }
+  .admin-app .editor-additional > div { @apply mt-4 grid gap-x-4 sm:grid-cols-2; }
+  .admin-app .editor-flags { @apply flex flex-wrap gap-5 text-sm font-bold; }
+  .admin-app .editor-flags label { @apply flex items-center gap-2; }
+  .admin-app .editor-error { @apply border border-[#efc4bd] bg-[#fff0ed] p-3 text-sm font-bold text-[#a12e25]; }
   .admin-app .panel .toggle { @apply flex items-center gap-3; }
   .admin-app .toggle input { @apply shrink-0; }
 

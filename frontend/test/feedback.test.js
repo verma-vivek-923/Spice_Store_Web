@@ -15,12 +15,12 @@ it('reports a rejected action once and never shows its success message', async (
   expect(getNotifications()).toMatchObject([{ type: 'error', message: 'Unable to save category' }]);
 });
 
-it('dismisses successful actions automatically while keeping warnings readable', async () => {
+it('dismisses notifications automatically', async () => {
   vi.useFakeTimers();
   await withFeedback(async () => {}, 'Shipment saved.')();
   notify('warning', 'Check the tracking number.');
-  vi.advanceTimersByTime(5000);
-  expect(getNotifications()).toMatchObject([{ type: 'warning' }]);
+  vi.advanceTimersByTime(3500);
+  expect(getNotifications()).toEqual([]);
 });
 
 it('preserves the credential error returned by the API', async () => {

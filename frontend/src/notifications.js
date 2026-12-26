@@ -2,6 +2,7 @@ let items = [];
 let nextId = 0;
 const listeners = new Set();
 const timers = new Map();
+export const TOAST_DURATION = 3500;
 
 export function subscribe(listener) {
   listeners.add(listener);
@@ -13,7 +14,12 @@ export function getNotifications() {
 }
 
 export function pauseNotification(id) {
-  globalThis.clearTimeout(timers.get(id));
+  const timer = timers.get(id);
+  if (timer) {
+    globalThis.clearTimeout(timer.handle);
+    const item = items.find(entry => entry.id === id);
+    if (item) item.remaining = Math.max(0, item.remaining - (Date.now() - timer.started));
+  }
   timers.delete(id);
 }
 
@@ -25,8 +31,9 @@ export function dismissNotification(id) {
 
 export function resumeNotification(id) {
   pauseNotification(id);
-  if (items.some(item => item.id === id && item.type === 'success')) {
-    timers.set(id, globalThis.setTimeout(() => dismissNotification(id), 5000));
+  const item = items.find(entry => entry.id === id);
+  if (item) {
+    timers.set(id, { started: Date.now(), handle: globalThis.setTimeout(() => dismissNotification(id), item.remaining) });
   }
 }
 
@@ -34,7 +41,7 @@ export function notify(type, message) {
   if (items.some(item => item.type === type && item.message === message)) return;
   const id = ++nextId;
   if (items.length >= 4) pauseNotification(items[0].id);
-  items = [...items.slice(-3), { id, type, message }];
+  items = [...items.slice(-3), { id, type, message, remaining: TOAST_DURATION }];
   listeners.forEach(listener => listener());
   resumeNotification(id);
 }

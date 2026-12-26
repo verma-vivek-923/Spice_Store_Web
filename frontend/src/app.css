@@ -135,6 +135,43 @@
   .customer-app .order-card { @apply my-4 grid grid-cols-1 items-center gap-3 break-words border border-[color:var(--store-line)] bg-white p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_auto_auto_auto]; }
   .customer-app .order-card p { @apply text-sm text-[color:var(--store-muted)]; }
   .customer-app .status { @apply text-xs font-extrabold tracking-wide text-[color:var(--leaf)]; }
+  .customer-app .tracking-intro { @apply mt-3 max-w-2xl leading-relaxed text-[color:var(--store-muted)]; }
+  .customer-app .tracking-link { @apply min-h-11 border border-[color:var(--leaf)] px-3 py-2 text-sm font-bold text-[color:var(--leaf)]; }
+  .customer-app .guest-tracking { @apply mt-8 max-w-2xl border border-[color:var(--store-line)] bg-[color:var(--parchment)] p-5; }
+  .customer-app .guest-tracking h2 { @apply text-2xl; }
+  .customer-app .guest-tracking form { @apply mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end; }
+  .customer-app .guest-tracking label { @apply grid gap-1.5 text-sm font-bold; }
+  .customer-app .guest-tracking input { @apply min-h-11 min-w-0 border border-[color:var(--store-line)] bg-white px-3 py-2 text-base; }
+  .customer-app .tracking-error { @apply mt-3 text-sm font-semibold text-[color:var(--chili-strong)]; }
+  .customer-app .tracking-details { @apply mt-6 max-w-2xl border border-[color:var(--store-line)] bg-white p-5; }
+  .customer-app .tracking-summary { @apply flex flex-wrap items-end justify-between gap-3 border-b border-[color:var(--store-line)] pb-4; }
+  .customer-app .tracking-summary .eyebrow { @apply mb-1; }
+  .customer-app .tracking-summary h2 { @apply text-2xl; }
+  .customer-app .tracking-summary > p { @apply text-sm text-[color:var(--store-muted)]; }
+  .customer-app .tracking-heading { @apply mt-6 text-base font-bold; }
+  .customer-app .tracking-state { @apply mt-2 text-sm text-[color:var(--store-muted)]; }
+  .customer-app .tracking-progress { @apply mt-5 grid grid-cols-4; }
+  .customer-app .tracking-step { @apply relative flex min-w-0 flex-col items-center gap-1 px-1 text-center text-xs; }
+  .customer-app .tracking-step:not(:first-child)::before { content: ''; @apply absolute right-1/2 top-3 h-0.5 w-full bg-[#d8ddd4]; }
+  .customer-app .tracking-step.complete:not(:first-child)::before, .customer-app .tracking-step.current:not(:first-child)::before { @apply bg-[color:var(--leaf)]; }
+  .customer-app .tracking-dot { @apply relative z-[1] grid size-6 shrink-0 place-items-center rounded-full border-2 border-[#c6cec3] bg-white text-xs font-bold text-white; }
+  .customer-app .tracking-step.complete .tracking-dot { @apply border-[color:var(--leaf)] bg-[color:var(--leaf)]; }
+  .customer-app .tracking-step.current .tracking-dot { @apply border-[color:var(--leaf)] bg-white shadow-[inset_0_0_0_5px_white]; background-color: var(--leaf); }
+  .customer-app .tracking-step-label { @apply mt-1 font-bold; }
+  .customer-app .tracking-step-state { @apply text-[color:var(--store-muted)]; }
+  .customer-app .tracking-step.upcoming { @apply text-[color:var(--store-muted)]; }
+  @media (max-width: 480px) {
+    .customer-app .tracking-progress { @apply grid-cols-1 gap-0; }
+    .customer-app .tracking-step { @apply min-h-16 flex-row items-start gap-3 px-0 text-left; }
+    .customer-app .tracking-step:not(:first-child)::before { @apply bottom-1/2 left-[11px] right-auto top-auto h-full w-0.5; }
+    .customer-app .tracking-step-label { @apply mt-1; }
+    .customer-app .tracking-step-state { @apply ml-auto mt-1 text-right; }
+  }
+  .customer-app .shipment-details { @apply mt-4 grid gap-1 border-l-4 border-[color:var(--saffron)] bg-[color:var(--parchment)] p-4 text-sm; }
+  .customer-app .shipment-details a { @apply mt-1 font-bold text-[color:var(--leaf)]; }
+  .customer-app .tracking-timeline { @apply mt-3 grid gap-4; }
+  .customer-app .tracking-timeline li { @apply grid gap-1 border-l-2 border-[color:var(--leaf)] pl-4 text-sm; }
+  .customer-app .tracking-timeline span, .customer-app .tracking-timeline time { @apply text-[color:var(--store-muted)]; }
   .customer-app .tabs { @apply mb-6 flex flex-wrap gap-2 border-b border-[color:var(--store-line)]; }
   .customer-app .tabs button { @apply min-h-11 px-4 py-2; }
   .customer-app .tabs button.active { @apply border-b-2 border-[color:var(--saffron)] font-bold text-[color:var(--chili-strong)]; }
@@ -177,7 +214,7 @@
   .admin-app :is(.row, .order-row) { @apply grid grid-cols-[minmax(0,1fr)_minmax(0,auto)] items-center gap-3 border-t border-[#edf0eb] py-3 text-sm; }
   .admin-app .row { @apply sm:grid-cols-[minmax(0,1fr)_auto_auto]; }
   .admin-app .order-row { @apply lg:grid-cols-[minmax(0,1fr)_minmax(0,auto)_auto_minmax(0,auto)]; }
-  .admin-app .order-row button { @apply col-span-full lg:col-span-1; }
+  .admin-app .order-row > .secondary { @apply col-span-full lg:col-span-1; }
   .admin-app :is(.row > *, .order-row > *) { @apply min-w-0 [overflow-wrap:anywhere]; }
   .admin-app :is(.row span, .order-row div) { @apply grid gap-1; }
   .admin-app :is(.row, .order-row) small { @apply text-xs text-[#58655b]; }
@@ -200,6 +237,21 @@
   .admin-app .modal textarea { @apply min-h-24; }
   .admin-app .modal fieldset { @apply grid min-w-0 gap-3 border border-[#d8ddd4] p-3; }
   .admin-app .modal legend { @apply text-sm font-bold; }
+  .admin-app .order-summary { @apply grid min-w-0 gap-1 text-left; }
+  .admin-app .order-summary > span { @apply mt-1 text-xs font-bold text-[color:var(--moss)]; }
+  .admin-app .order-details { @apply mt-5 grid gap-5 text-sm; }
+  .admin-app .order-details section { @apply grid gap-1 border-t border-[#d8ddd4] pt-4; }
+  .admin-app .order-details h3 { @apply text-base font-bold text-[#31463a]; }
+  .admin-app .order-details p { @apply text-[#58655b]; }
+  .admin-app .order-details a { @apply mt-1 font-bold text-[color:var(--moss)]; }
+  .admin-app .order-detail-item { @apply grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-t border-[#edf0eb] pt-3; }
+  .admin-app .order-detail-item > span { @apply grid gap-1; }
+  .admin-app .order-detail-item > span:last-child { @apply text-right text-[#58655b]; }
+  .admin-app .order-detail-item > span:last-child b { @apply text-[#31463a]; }
+  .admin-app .order-detail-total { @apply mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 border-t border-[#d8ddd4] pt-3; }
+  .admin-app .order-detail-timeline { @apply grid gap-3; }
+  .admin-app .order-detail-timeline li { @apply grid gap-1 border-l-2 border-[color:var(--moss)] pl-3; }
+  .admin-app .order-detail-timeline span, .admin-app .order-detail-timeline time { @apply text-[#58655b]; }
   .admin-app .tabs { @apply mb-4 flex flex-wrap gap-2 border-b border-[#d8ddd4]; }
   .admin-app .tabs button { @apply min-h-11 px-3 py-2; }
   .admin-app .tabs button.on { @apply border-b-2 border-[color:var(--amber)] font-bold text-[#805321]; }
@@ -683,12 +735,15 @@
   }
   .toast-card::before {
     position: absolute;
-    inset: 0 0 auto 4px;
-    height: 2px;
-    background: linear-gradient(90deg, var(--toast-accent), transparent 70%);
+    inset: auto 0 0 0;
+    height: 3px;
+    background: var(--toast-accent);
     content: "";
-    opacity: .55;
+    transform-origin: left;
+    animation: toast-countdown var(--toast-duration) linear forwards;
   }
+  .toast-card:hover::before, .toast-card:focus-within::before { animation-play-state: paused; }
+  @keyframes toast-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
   .toast-icon-wrap {
     display: grid;
     width: 2.6rem;

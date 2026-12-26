@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { CheckCircle2, CircleAlert, TriangleAlert, X } from 'lucide-react';
-import { dismissNotification, getNotifications, pauseNotification, resumeNotification, subscribe } from './notifications.js';
+import { dismissNotification, getNotifications, pauseNotification, resumeNotification, subscribe, TOAST_DURATION } from './notifications.js';
 
 const styles = {
   success: { title: 'Done', Icon: CheckCircle2, accent: '#647553', surface: '#eff4e9', border: '#d9e3d0' },
@@ -14,7 +14,7 @@ export default function Toasts() {
     {items.map(({ id, type, message }) => {
       const { title, Icon, accent, surface, border } = styles[type];
       return <div key={id} className="toast-card grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 py-2 pl-3 pr-1 font-sans sm:gap-3 sm:py-3 sm:pl-4"
-        style={{ '--toast-accent': accent, '--toast-surface': surface, '--toast-border': border }}
+        style={{ '--toast-accent': accent, '--toast-surface': surface, '--toast-border': border, '--toast-duration': `${TOAST_DURATION}ms` }}
         onMouseEnter={() => pauseNotification(id)} onMouseLeave={event => {
           if (!event.currentTarget.contains(document.activeElement)) resumeNotification(id);
         }}

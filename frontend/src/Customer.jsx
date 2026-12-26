@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react'; import { createRoot } from 'react-dom/client'; import { BrowserRouter, Link, NavLink, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom'; import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'; import { ShoppingBag, Menu, X, Minus, Plus, ArrowRight, Leaf, ShieldCheck } from 'lucide-react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react'; import { createRoot } from 'react-dom/client'; import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'; import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'; import { ShoppingBag, Menu, X, Minus, Plus, ArrowRight, Leaf, Search, ShieldCheck } from 'lucide-react';
 import { request } from './api.js';
 import Home from './Home.jsx';
 import { notify, withFeedback } from './notifications.js';
@@ -7,11 +7,52 @@ function useStore() { return useContext(Store); }
 function StoreProvider({ children }) { const [cart, setCart] = useState({ items: [], subtotal: 0 }); const [user, setUser] = useState(null); const refresh = withFeedback(async () => setCart(await request('/cart'))); useEffect(() => { refresh(); request('/auth/me').then(x => setUser(x.user)).catch(() => {}); }, []); const add = withFeedback(async (productId, variantId, quantity = 1) => { await request('/cart/items', { method: 'POST', body: { productId, variantId, quantity } }); await refresh(); }, 'Added to your bag.'); return <Store.Provider value={{ cart, refresh, add, user, setUser }}>{children}</Store.Provider>; }
 function Header() {
   const { cart, user, setUser } = useStore();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const searchQuery = searchParams.get('q') || '';
+  const [searchInput, setSearchInput] = useState(searchQuery);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [open, setOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [announcementVisible, setAnnouncementVisible] = useState(true);
+  const navRef = useRef(null);
+  const searchRef = useRef(null);
+  const menuButtonRef = useRef(null);
+  useEffect(() => setSearchInput(searchQuery), [searchQuery]);
+  useEffect(() => {
+    if (!open && !searchOpen) return undefined;
+    const closeOnOutsideClick = event => {
+      if (searchOpen && !searchRef.current?.contains(event.target)) setSearchOpen(false);
+      if (open && !navRef.current?.contains(event.target) && !menuButtonRef.current?.contains(event.target)) setOpen(false);
+    };
+    const closeOnEscape = event => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        setSearchOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [open, searchOpen]);
   const accountName = user?.name?.trim() || user?.email || 'Your account';
   const accountInitial = accountName.trim().charAt(0).toUpperCase();
+  const searchProducts = event => {
+    event.preventDefault();
+    const params = new URLSearchParams();
+    const query = searchInput.trim();
+    if (query) params.set('q', query);
+    if (location.pathname === '/shop' && searchParams.has('category')) {
+      params.set('category', searchParams.get('category'));
+    }
+    navigate({ pathname: '/shop', search: params.toString() ? `?${params}` : '' });
+    setSearchOpen(false);
+    setOpen(false);
+  };
   const logout = withFeedback(async () => {
     await request('/auth/logout', { method: 'POST' });
     setUser(null);
@@ -23,17 +64,30 @@ function Header() {
       <button type="button" className="announcement-dismiss" aria-label="Dismiss announcement" onClick={() => setAnnouncementVisible(false)}><X size={14} aria-hidden="true" /></button>
     </div>}
     <header className="store-header">
-      <Link className="brand" to="/" aria-label="Spice & Stem home" onClick={() => setOpen(false)}>
+      <Link className="brand" to="/" aria-label="Spice & Stem home" onClick={() => { setOpen(false); setSearchOpen(false); }}>
         <span className="brand-mark"><Leaf size={22} aria-hidden="true" /></span>
         <span className="brand-name"><span>SPICE</span><b>& STEM</b></span>
       </Link>
-      <nav id="store-navigation" aria-label="Main navigation" className={open ? 'open' : ''}>
+      <nav ref={navRef} id="store-navigation" aria-label="Main navigation" className={open ? 'open' : ''}>
         <NavLink to="/" end onClick={() => setOpen(false)}>Home</NavLink>
         <NavLink to="/shop" onClick={() => setOpen(false)}>Shop spices</NavLink>
         <a href="/#story" onClick={() => setOpen(false)}>Our story</a>
         <a href="/#faq" onClick={() => setOpen(false)}>FAQs</a>
         <NavLink to="/orders" onClick={() => setOpen(false)}>Orders</NavLink>
+        <NavLink className="mobile-cart-link" to="/cart" onClick={() => setOpen(false)}>
+          <ShoppingBag size={18} aria-hidden="true" />
+          <span>Shopping bag</span>
+          <i>{cart.items.reduce((n, x) => n + x.quantity, 0)}</i>
+        </NavLink>
       </nav>
+      <form ref={searchRef} className={`header-search${searchOpen ? ' open' : ''}`} role="search" onSubmit={searchProducts}>
+        <Search size={18} aria-hidden="true" />
+        <input aria-label="Search products" type="search" placeholder="Search spices…" value={searchInput} onChange={event => setSearchInput(event.target.value)} />
+        <button type="submit" aria-label="Search products"><ArrowRight size={17} aria-hidden="true" /></button>
+        <button className="mobile-search-toggle" type="button" aria-label={searchOpen ? 'Close product search' : 'Open product search'} aria-expanded={searchOpen} onClick={() => { setSearchOpen(value => !value); setOpen(false); }}>
+          {searchOpen ? <X size={18} aria-hidden="true" /> : <Search size={18} aria-hidden="true" />}
+        </button>
+      </form>
       <div className="header-actions">
         {user ? <div
           className={`account-menu${accountOpen ? ' open' : ''}`}
@@ -69,19 +123,19 @@ function Header() {
           <ShoppingBag size={20} aria-hidden="true" />
           <i>{cart.items.reduce((n, x) => n + x.quantity, 0)}</i>
         </Link>
-        <button className="menu" type="button" aria-controls="store-navigation" aria-expanded={open} aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}>
+        <button ref={menuButtonRef} className="menu" type="button" aria-controls="store-navigation" aria-expanded={open} aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => { setOpen(value => !value); setSearchOpen(false); }}>
           {open ? <X /> : <Menu />}
         </button>
       </div>
     </header>
   </>;
 }
-function ProductCard({ item }) { const variants = (item.variants || []).filter(v => v.active); const variant = variants.find(v => v.onHand - v.reserved - v.allocated > 0) || variants[0]; const available = variants.some(v => v.onHand - v.reserved - v.allocated > 0); return <article className="product-card"><Link to={`/shop/${item.slug}`}><div className="product-card-visual"><img src={item.images?.[0]?.url} alt={item.images?.[0]?.alt || item.name} loading="lazy"/><div className="tag-row">{item.bestseller && <span>Best seller</span>}{item.newArrival && <span>New</span>}</div></div><h3>{item.name}</h3><p>{item.shortDescription}</p>{variant && <Price variant={variant}/>}<small>{available ? 'Available' : 'Out of stock'}</small></Link></article> }
+function ProductCard({ item }) { const variants = (item.variants || []).filter(v => v.active); const variant = variants.find(v => v.onHand - v.reserved - v.allocated > 0) || variants[0]; const available = variants.some(v => v.onHand - v.reserved - v.allocated > 0); return <article className="product-card"><Link to={`/shop/${item.slug}`}><div className="product-card-visual"><img src={item.images?.[0]?.url} alt={item.images?.[0]?.alt || item.name} loading="lazy"/><div className="tag-row">{item.bestseller && <span>Best seller</span>}{item.newArrival && <span>New</span>}</div></div><h3>{item.name}</h3><p>{item.shortDescription}</p>{variant && <Price variant={variant}/>}<small className={available ? 'in-stock' : 'out-stock'}>{available ? 'Available' : 'Out of stock'}</small></Link></article> }
 function StorefrontHome() {
   const { add } = useStore();
   return <Home ProductCard={ProductCard} add={add} />;
 }
-function Shop() { const [search, setSearch] = useState(''); const [category, setCategory] = useState(new URLSearchParams(location.search).get('category') || ''); const { data: cats } = useQuery({ queryKey: ['cats'], queryFn: () => request('/categories') }); const { data, isLoading, refetch } = useQuery({ queryKey: ['products', search, category], queryFn: () => request(`/products?limit=30${search ? `&q=${encodeURIComponent(search)}` : ''}${category ? `&category=${category}` : ''}`) }); return <main className="shop section"><p className="eyebrow">THE SPICE CUPBOARD</p><h1>Find your next favourite.</h1><div className="filters"><input aria-label="Search spices" placeholder="Search turmeric, pepper, masala…" value={search} onChange={e => setSearch(e.target.value)}/><select value={category} onChange={e => setCategory(e.target.value)}><option value="">All collections</option>{cats?.items.map(x => <option key={x._id} value={x._id}>{x.name}</option>)}</select></div>{isLoading ? <p>Loading products…</p> : !data ? <button onClick={() => refetch()}>Retry loading products</button> : <div className="products">{data.items.map(x => <ProductCard key={x._id} item={x}/>)}</div>}{data && !data.items.length && <p className="empty">Nothing matched that search. Try a different spice or collection.</p>}</main> }
+function Shop() { const [searchParams, setSearchParams] = useSearchParams(); const search = searchParams.get('q') || ''; const category = searchParams.get('category') || ''; const { data: cats } = useQuery({ queryKey: ['cats'], queryFn: () => request('/categories') }); const { data, isLoading, refetch } = useQuery({ queryKey: ['products', search, category], queryFn: () => request(`/products?limit=30${search ? `&q=${encodeURIComponent(search)}` : ''}${category ? `&category=${encodeURIComponent(category)}` : ''}`) }); const updateFilter = (key, value) => setSearchParams(params => { const next = new URLSearchParams(params); if (value) next.set(key, value); else next.delete(key); return next; }, { replace: true }); return <main className="shop section"><p className="eyebrow">THE SPICE CUPBOARD</p><h1>Find your next favourite.</h1><div className="filters"><input aria-label="Search spices" placeholder="Search turmeric, pepper, masala…" value={search} onChange={e => updateFilter('q', e.target.value)}/><select value={category} onChange={e => updateFilter('category', e.target.value)}><option value="">All collections</option>{cats?.items.map(x => <option key={x._id} value={x._id}>{x.name}</option>)}</select></div>{isLoading ? <p>Loading products…</p> : !data ? <button onClick={() => refetch()}>Retry loading products</button> : <div className="products">{data.items.map(x => <ProductCard key={x._id} item={x}/>)}</div>}{data && !data.items.length && <p className="empty">Nothing matched that search. Try a different spice or collection.</p>}</main> }
 function Price({ variant }) { const discount = variant.mrp > variant.sellingPrice && variant.mrp > 0 ? Math.round((variant.mrp - variant.sellingPrice) / variant.mrp * 100) : 0; return <div className="product-price"><strong>{money(variant.sellingPrice)}</strong>{discount > 0 && <><del>{money(variant.mrp)}</del><span>{discount}% OFF</span></>}</div>; }
 function Detail() {
   const { slug } = useParams(); const { add } = useStore(); const [selected, setSelected] = useState(); const [imageIndex, setImageIndex] = useState(0); const [quantity, setQuantity] = useState(1);

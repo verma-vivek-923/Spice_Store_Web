@@ -378,6 +378,24 @@
   .customer-app .switch { @apply min-h-11 p-2 font-bold text-[color:var(--leaf)]; }
   .customer-app .confirmation { @apply max-w-[680px] text-center; }
   .customer-app .confirmation svg { @apply mx-auto text-[color:var(--saffron)]; }
+  .customer-app .addresses h1 { @apply mb-3 mt-2 break-words text-[clamp(2.4rem,5vw,5rem)] leading-tight; }
+  .customer-app .address-intro { @apply mb-7 max-w-xl text-[color:var(--store-muted)]; }
+  .customer-app .addresses-layout { @apply grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,25rem)]; }
+  .customer-app .address-list { @apply mt-4 grid gap-3; }
+  .customer-app .address-card { @apply flex flex-wrap justify-between gap-4 border border-[color:var(--store-line)] bg-white p-4; }
+  .customer-app .address-card p { @apply mt-2 text-sm leading-relaxed text-[color:var(--store-muted)]; }
+  .customer-app .address-card > div:last-child { @apply flex h-fit flex-wrap gap-3; }
+  .customer-app .danger-link { color: #a33b32; }
+  .customer-app .address-form { @apply grid h-fit gap-4 bg-[color:var(--parchment)] p-5; }
+  .customer-app .address-form h2 { @apply text-2xl; }
+  .customer-app .address-form label { @apply grid gap-1.5 text-sm font-bold; }
+  .customer-app .address-form input { @apply min-h-11 w-full border border-[color:var(--store-line)] bg-white px-3 py-2.5 text-base; }
+  .customer-app .address-picker { @apply col-span-full grid gap-3 border-0 p-0; }
+  .customer-app .address-picker legend { @apply mb-2 text-lg font-bold; }
+  .customer-app .address-choice { @apply grid grid-cols-[auto_minmax(0,1fr)] gap-3 border border-[color:var(--store-line)] bg-white p-4; }
+  .customer-app .address-choice input { @apply mt-1 size-4; }
+  .customer-app .address-choice small { @apply mt-1 block font-normal leading-relaxed text-[color:var(--store-muted)]; }
+  .customer-app .address-empty { @apply grid gap-4; }
   .customer-app .confirmation h1 { @apply my-4 text-[clamp(2.25rem,5vw,3.4rem)] leading-tight; }
   .customer-app .confirmation .button { @apply mt-5; }
   .customer-app .order-card { @apply my-4 grid grid-cols-1 items-center gap-3 break-words border border-[color:var(--store-line)] bg-white p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_auto_auto_auto]; }

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import request from 'supertest';
 import { assertTransactionTopology } from '../src/config/db.js';
 import { app } from '../src/index.js';
-import { Cart } from '../src/models/index.js';
+import { Address, Cart } from '../src/models/index.js';
 
 it('rejects standalone MongoDB while allowing transaction-capable deployments', () => {
   expect(() => assertTransactionTopology({ isWritablePrimary: true })).toThrow(/replica set or connect through mongos/i);
@@ -17,6 +17,16 @@ it('defines one unique partial owner index for carts', () => {
     unique: true,
     partialFilterExpression: { owner: { $exists: true } },
   });
+});
+
+it('stores a customer-specific phone number on every saved address', () => {
+  expect(Address.schema.path('user').options.required).toBe(true);
+  expect(Address.schema.path('phone').options.required).toBe(true);
+  expect(Address.schema.path('isDefault').defaultValue).toBe(false);
+  expect(Address.schema.indexes()).toContainEqual([
+    { user: 1, isDefault: 1 },
+    { unique: true, partialFilterExpression: { isDefault: true }, background: true },
+  ]);
 });
 
 it('blocks checkout before touching the database when transactions are unavailable', async () => {

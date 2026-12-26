@@ -23,15 +23,16 @@ function Header() {
       <button type="button" className="announcement-dismiss" aria-label="Dismiss announcement" onClick={() => setAnnouncementVisible(false)}><X size={14} aria-hidden="true" /></button>
     </div>}
     <header className="store-header">
-      <Link className="brand" to="/" aria-label="Spice & Stem home">
+      <Link className="brand" to="/" aria-label="Spice & Stem home" onClick={() => setOpen(false)}>
         <span className="brand-mark"><Leaf size={22} aria-hidden="true" /></span>
         <span className="brand-name"><span>SPICE</span><b>& STEM</b></span>
       </Link>
       <nav id="store-navigation" aria-label="Main navigation" className={open ? 'open' : ''}>
-        <NavLink to="/shop">Shop spices</NavLink>
+        <NavLink to="/" end onClick={() => setOpen(false)}>Home</NavLink>
+        <NavLink to="/shop" onClick={() => setOpen(false)}>Shop spices</NavLink>
         <a href="/#story" onClick={() => setOpen(false)}>Our story</a>
         <a href="/#faq" onClick={() => setOpen(false)}>FAQs</a>
-        <NavLink to="/orders">Orders</NavLink>
+        <NavLink to="/orders" onClick={() => setOpen(false)}>Orders</NavLink>
       </nav>
       <div className="header-actions">
         {user ? <div
@@ -68,7 +69,7 @@ function Header() {
           <ShoppingBag size={20} aria-hidden="true" />
           <i>{cart.items.reduce((n, x) => n + x.quantity, 0)}</i>
         </Link>
-        <button className="menu" type="button" aria-controls="store-navigation" aria-expanded={open} aria-label="Toggle menu" onClick={() => setOpen(!open)}>
+        <button className="menu" type="button" aria-controls="store-navigation" aria-expanded={open} aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}>
           {open ? <X /> : <Menu />}
         </button>
       </div>

@@ -16,9 +16,9 @@ const slides = [
 ];
 
 const sampleClips = import.meta.env.DEV ? [
-  { file: 'sorting', label: 'Selecting whole spices' },
-  { file: 'grinding', label: 'Grinding spices in a mortar' },
-  { file: 'packing', label: 'Packing ground turmeric' },
+  { file: 'sorting', eyebrow: 'WHOLE SPICES', label: 'Selecting whole spices', description: 'A closer look at choosing whole spices for the pantry.' },
+  { file: 'grinding', eyebrow: 'FRESHLY GROUND', label: 'Grinding spices in a mortar', description: 'See spices being ground for everyday cooking.' },
+  { file: 'packing', eyebrow: 'PACKED WITH CARE', label: 'Packing ground turmeric', description: 'Watch turmeric being prepared for packing.' },
 ] : [];
 
 const faqs = [
@@ -92,11 +92,14 @@ function Hero({ featured, showQuality, showProcess }) {
 
 function ProcessVideos({ processVideo }) {
   const clips = processVideo ? [
-    { key: 'published-process', src: processVideo, ariaLabel: 'Spice & Stem process video' },
-  ] : import.meta.env.DEV ? sampleClips.map(({ file, label }) => ({
+    { key: 'published-process', src: processVideo, eyebrow: 'BEHIND THE FLAVOUR', title: 'A closer look at our process', description: 'See how we prepare spices for everyday cooking.', ariaLabel: 'Spice & Stem process video' },
+  ] : import.meta.env.DEV ? sampleClips.map(({ file, eyebrow, label, description }) => ({
     key: file,
     src: `${import.meta.env.BASE_URL}src/assets/process-samples/${file}.mp4`,
     poster: `${import.meta.env.BASE_URL}src/assets/process-samples/${file}.jpg`,
+    eyebrow,
+    title: label,
+    description,
     ariaLabel: `Silent AI sample: ${label}`,
   })) : [];
   if (!clips.length) return null;
@@ -106,7 +109,7 @@ function ProcessVideos({ processVideo }) {
       {!processVideo && <span className="process-sample rounded-full px-3 py-1 text-xs font-semibold">AI samples · Development only</span>}
     </div>
     <div className={processVideo ? 'process-rail process-rail--published' : 'process-rail'} role="region" aria-label="Spice preparation videos" tabIndex={0}>
-      {clips.map(({ key, src, poster, ariaLabel }) => <div className="process-card" key={key}>
+      {clips.map(({ key, src, poster, ariaLabel, eyebrow, title, description }) => <div className="process-card" key={key}>
         <video
           className="process-clip"
           aria-label={ariaLabel}
@@ -116,6 +119,11 @@ function ProcessVideos({ processVideo }) {
           poster={poster}
           src={src}
         />
+        <div className="process-caption">
+          <p className="process-caption-eyebrow">{eyebrow}</p>
+          <h3>{title}</h3>
+          <p className="process-caption-copy">{description}</p>
+        </div>
       </div>)}
     </div>
   </section>;

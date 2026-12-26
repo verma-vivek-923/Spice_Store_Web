@@ -2,9 +2,34 @@ import React, { createContext, useContext, useEffect, useRef, useState } from 'r
 import { request } from './api.js';
 import Home from './Home.jsx';
 import { notify, withFeedback } from './notifications.js';
-const Store = createContext(); const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(value / 100);
+const Store = createContext(); const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(value / 100); const adminPurchaseWarning = 'Store administrators cannot purchase items.';
 function useStore() { return useContext(Store); }
-function StoreProvider({ children }) { const [cart, setCart] = useState({ items: [], subtotal: 0 }); const [user, setUser] = useState(null); const refresh = withFeedback(async () => setCart(await request('/cart'))); useEffect(() => { refresh(); request('/auth/me').then(x => setUser(x.user)).catch(() => {}); }, []); const addToCart = async (productId, variantId, quantity = 1) => { await request('/cart/items', { method: 'POST', body: { productId, variantId, quantity } }); setCart(await request('/cart')); }; const add = withFeedback(addToCart, 'Added to your bag.'); return <Store.Provider value={{ cart, refresh, add, buyNow: addToCart, user, setUser }}>{children}</Store.Provider>; }
+function StoreProvider({ children }) {
+  const [cart, setCart] = useState({ items: [], subtotal: 0 });
+  const [user, setUser] = useState(null);
+  const refresh = withFeedback(async () => setCart(await request('/cart')));
+  useEffect(() => {
+    refresh();
+    request('/auth/me').then(x => setUser(x.user)).catch(() => {});
+  }, []);
+  const addToCart = async (productId, variantId, quantity = 1) => {
+    if (user?.role === 'ADMIN') {
+      notify('warning', adminPurchaseWarning);
+      return false;
+    }
+    await request('/cart/items', { method: 'POST', body: { productId, variantId, quantity } });
+    setCart(await request('/cart'));
+    return true;
+  };
+  const add = async (...args) => {
+    try {
+      if (await addToCart(...args)) notify('success', 'Added to your bag.');
+    } catch (error) {
+      notify('error', error.message);
+    }
+  };
+  return <Store.Provider value={{ cart, refresh, add, buyNow: addToCart, user, setUser }}>{children}</Store.Provider>;
+}
 function Header() {
   const { cart, user, setUser } = useStore();
   const location = useLocation();
@@ -148,8 +173,7 @@ function Detail() {
   const checkoutNow = async () => {
     setBuying(true);
     try {
-      await buyNow(p._id, selected._id, quantity);
-      navigate('/checkout');
+      if (await buyNow(p._id, selected._id, quantity)) navigate('/checkout');
     } catch (error) {
       notify('error', error.message);
     } finally {
@@ -178,8 +202,49 @@ function Detail() {
     </div>
   </main>;
 }
-function Cart() { const { cart, refresh } = useStore(); const navigate = useNavigate(); const change = withFeedback(async (id, q) => { await request(`/cart/items/${id}`, { method: 'PATCH', body: { quantity: q } }); await refresh(); }); return <main className="section cart"><p className="eyebrow">YOUR BAG</p><h1>Good things, waiting.</h1>{!cart.items.length ? <div className="empty"><p>Your bag is empty. A fragrant dinner is one spice away.</p><Link className="button saffron" to="/shop">Shop spices</Link></div> : <><div className="cart-layout"><div>{cart.items.map(x => <article className="cart-line" key={x.variant._id}><img src={x.variant.image || x.product.images?.[0]?.url} alt=""/><div><h3>{x.product.name}</h3><p>{x.variant.label} · {money(x.variant.sellingPrice)}</p><div className="quantity"><button aria-label="Decrease quantity" onClick={() => change(x.variant._id, x.quantity-1)}><Minus size={16}/></button><span>{x.quantity}</span><button aria-label="Increase quantity" onClick={() => change(x.variant._id, x.quantity+1)}><Plus size={16}/></button></div></div><strong>{money(x.lineTotal)}</strong></article>)}</div><aside className="summary"><h2>Order summary</h2><p><span>Subtotal</span><strong>{money(cart.subtotal)}</strong></p><small>Shipping is calculated at checkout. Free over ₹999.</small><button className="button saffron wide" onClick={() => navigate('/checkout')}>Checkout <ArrowRight size={18}/></button></aside></div></>}</main> }
-function Checkout() { const { cart, refresh, user } = useStore(); const nav = useNavigate(); const [form, setForm] = useState({ recipient: user?.name || '', email: user?.email || '', phone: '', line1: '', city: '', state: '', postalCode: '', country: 'India' }); const [busy, setBusy] = useState(false); const submit = async (e) => { e.preventDefault(); setBusy(true);  try { const { order } = await request('/orders/checkout', { method: 'POST', body: { paymentMethod: 'COD', email: form.email, address: form } }); await refresh(); notify('success', 'Order placed.'); nav(`/confirmation/${order._id}`, { state: order }); } catch (e) { notify('error', e.message); } finally { setBusy(false); } }; if (!cart.items.length) return <main className="section empty">Your bag is empty.</main>; return <main className="section checkout"><div><p className="eyebrow">CHECKOUT</p><h1>Where should it go?</h1><form onSubmit={submit}>{[['recipient','Full name'],['email','Email address'],['phone','Mobile number'],['line1','Address'],['city','City'],['state','State'],['postalCode','PIN code']].map(([key,label]) => <label key={key}>{label}<input required type={key === 'email' ? 'email' : key === 'phone' || key === 'postalCode' ? 'tel' : 'text'} value={form[key]} onChange={e => setForm({ ...form, [key]: e.target.value })}/></label>)}<div className="payment-note"><b>Cash on Delivery</b><span>Pay when your manually managed delivery arrives.</span></div><button disabled={busy} className="button saffron wide">{busy ? 'Placing your order…' : `Place COD order · ${money(cart.subtotal)}`}</button></form></div><aside className="summary"><h2>In your bag</h2>{cart.items.map(x => <p key={x.variant._id}><span>{x.product.name} × {x.quantity}</span><strong>{money(x.lineTotal)}</strong></p>)}</aside></main> }
+function Cart() {
+  const { cart, refresh, user } = useStore();
+  const navigate = useNavigate();
+  const change = withFeedback(async (id, q) => {
+    await request(`/cart/items/${id}`, { method: 'PATCH', body: { quantity: q } });
+    await refresh();
+  });
+  const checkout = () => {
+    if (user?.role === 'ADMIN') {
+      notify('warning', adminPurchaseWarning);
+      return;
+    }
+    navigate('/checkout');
+  };
+  return <main className="section cart"><p className="eyebrow">YOUR BAG</p><h1>Good things, waiting.</h1>{!cart.items.length ? <div className="empty"><p>Your bag is empty. A fragrant dinner is one spice away.</p><Link className="button saffron" to="/shop">Shop spices</Link></div> : <><div className="cart-layout"><div>{cart.items.map(x => <article className="cart-line" key={x.variant._id}><img src={x.variant.image || x.product.images?.[0]?.url} alt=""/><div><h3>{x.product.name}</h3><p>{x.variant.label} · {money(x.variant.sellingPrice)}</p><div className="quantity"><button aria-label="Decrease quantity" onClick={() => change(x.variant._id, x.quantity-1)}><Minus size={16}/></button><span>{x.quantity}</span><button aria-label="Increase quantity" onClick={() => change(x.variant._id, x.quantity+1)}><Plus size={16}/></button></div></div><strong>{money(x.lineTotal)}</strong></article>)}</div><aside className="summary"><h2>Order summary</h2><p><span>Subtotal</span><strong>{money(cart.subtotal)}</strong></p><small>Shipping is calculated at checkout. Free over ₹999.</small><button className="button saffron wide" onClick={checkout}>Checkout <ArrowRight size={18}/></button></aside></div></>}</main>;
+}
+function Checkout() {
+  const { cart, refresh, user } = useStore();
+  const nav = useNavigate();
+  const [form, setForm] = useState({ recipient: user?.name || '', email: user?.email || '', phone: '', line1: '', city: '', state: '', postalCode: '', country: 'India' });
+  const [busy, setBusy] = useState(false);
+  const submit = async event => {
+    event.preventDefault();
+    if (user?.role === 'ADMIN') {
+      notify('warning', adminPurchaseWarning);
+      return;
+    }
+    setBusy(true);
+    try {
+      const { order } = await request('/orders/checkout', { method: 'POST', body: { paymentMethod: 'COD', email: form.email, address: form } });
+      await refresh();
+      notify('success', 'Order placed.');
+      nav(`/confirmation/${order._id}`, { state: order });
+    } catch (error) {
+      notify('error', error.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (user?.role === 'ADMIN') return <main className="section empty"><p role="alert">{adminPurchaseWarning}</p></main>;
+  if (!cart.items.length) return <main className="section empty">Your bag is empty.</main>;
+  return <main className="section checkout"><div><p className="eyebrow">CHECKOUT</p><h1>Where should it go?</h1><form onSubmit={submit}>{[['recipient','Full name'],['email','Email address'],['phone','Mobile number'],['line1','Address'],['city','City'],['state','State'],['postalCode','PIN code']].map(([key,label]) => <label key={key}>{label}<input required type={key === 'email' ? 'email' : key === 'phone' || key === 'postalCode' ? 'tel' : 'text'} value={form[key]} onChange={e => setForm({ ...form, [key]: e.target.value })}/></label>)}<div className="payment-note"><b>Cash on Delivery</b><span>Pay when your manually managed delivery arrives.</span></div><button disabled={busy} className="button saffron wide">{busy ? 'Placing your order…' : `Place COD order · ${money(cart.subtotal)}`}</button></form></div><aside className="summary"><h2>In your bag</h2>{cart.items.map(x => <p key={x.variant._id}><span>{x.product.name} × {x.quantity}</span><strong>{money(x.lineTotal)}</strong></p>)}</aside></main>;
+}
 function Login(){const {setUser}=useStore(),nav=useNavigate();const[register,setRegister]=useState(false);const[v,setV]=useState({name:'',email:'',password:''});const submit=async e=>{e.preventDefault();try{const d=await request(register?'/auth/register':'/auth/login',{method:'POST',body:register?v:{email:v.email,password:v.password}});if(d.user.role==='ADMIN')throw new Error('Please use the administrator application.');setUser(d.user);notify('success', register ? 'Account created.' : 'Signed in.');nav('/')}catch(e){notify('error', e.message)}};return <main className="auth section"><div><p className="eyebrow">{register?'CREATE AN ACCOUNT':'WELCOME BACK'}</p><h1>{register?'A pantry worth knowing.':'Sign in to your pantry.'}</h1><p>Save delivery addresses and keep your Spice & Stem orders together.</p></div><form onSubmit={submit}>{register&&<label>Full name<input required minLength="2" value={v.name} onChange={e=>setV({...v,name:e.target.value})}/></label>}<label>Email address<input required type="email" value={v.email} onChange={e=>setV({...v,email:e.target.value})}/></label><label>Password<input required type="password" minLength="8" value={v.password} onChange={e=>setV({...v,password:e.target.value})}/></label><button className="button saffron wide">{register?'Create account':'Sign in'}</button><button type="button" className="switch" onClick={()=>setRegister(!register)}>{register?'Already have an account? Sign in':'New here? Create an account'}</button></form></main>}
 function Confirmation() { useParams(); return <main className="section confirmation"><Leaf size={40}/><p className="eyebrow">ORDER PLACED</p><h1>Thank you for bringing flavour home.</h1><p>Your COD order is in. We’ll email delivery information when our store team manually updates the shipment.</p><Link className="button saffron" to="/orders">View my orders</Link></main> }
 const deliveryStages = [

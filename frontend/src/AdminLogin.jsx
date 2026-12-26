@@ -54,8 +54,8 @@ export default function AdminLogin({ onLogin }) {
       <div className="flex min-w-0 flex-col gap-[clamp(.5rem,2dvh,1rem)] p-[clamp(1rem,4dvh,3rem)]">
         <Link className="signin-back" to="/"><ArrowLeft size={17} aria-hidden="true" /> Back to storefront</Link>
         <div className="signin-form-wrap m-auto w-full max-w-sm">
-          <p className="signin-kicker">Admin workspace</p>
-          <h1>Sign in</h1>
+          <p className="signin-kicker admin-access-label"><ShieldCheck size={16} aria-hidden="true" /> Staff access only</p>
+          <h1>Admin sign in</h1>
           <p className="signin-description">Use your administrator account to continue.</p>
           <form onSubmit={submit} noValidate aria-busy={busy}>
             <div className="signin-field">

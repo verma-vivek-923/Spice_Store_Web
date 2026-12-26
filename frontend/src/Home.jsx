@@ -57,7 +57,7 @@ function Hero({ featured, showQuality, showProcess }) {
   const slide = entries[selected];
   useEffect(() => {
     if (entries.length < 2 || paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-    const timer = window.setInterval(() => setIndex(position => (position + 1) % entries.length), 2500);
+    const timer = window.setInterval(() => setIndex(position => (position + 1) % entries.length), 3000);
     return () => window.clearInterval(timer);
   }, [entries.length, paused]);
   return <section className="hero" aria-label="Featured pantry picks">

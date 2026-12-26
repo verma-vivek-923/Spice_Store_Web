@@ -60,8 +60,8 @@ function Hero({ featured, showQuality, showProcess }) {
       <h1>{slide.title}</h1>
       <p className="hero-copy">{slide.copy}</p>
       <div className="flex flex-wrap items-center gap-2">
-        {slide.to ? <Link className="button button-glass" to={slide.to}>{slide.action}</Link> : <a className="button button-glass" href={slide.anchor}>{slide.action}</a>}
-        <a className="button button-outline button-glass" href="#collections">Browse collections</a>
+        {slide.to ? <Link className="button button-glass hero-action-primary" to={slide.to}>{slide.action}</Link> : <a className="button button-glass hero-action-primary" href={slide.anchor}>{slide.action}</a>}
+        <a className="button button-outline button-glass hero-action-secondary" href="#collections">Browse collections</a>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Featured slide controls">
         {entries.length > 1 && <button
@@ -295,7 +295,7 @@ export default function Home({ ProductCard, add }) {
   if (!data && !preview) return <main className="loading">{isPending ? 'Loading the pantry…' : <button onClick={() => refetch()}>Retry loading storefront</button>}</main>;
   return <main className="home-page">
     <Hero featured={featuredProduct} showQuality={sections.showReports || sections.showCertificates} showProcess={Boolean(processVideo || sampleClips.length)} />
-    <div className="border-y border-[color:var(--store-line)] bg-[color:var(--parchment)] px-[5%] py-4">
+    <div className="home-benefits border-y border-[color:var(--store-line)] bg-[color:var(--parchment)] px-[5%] py-4">
       <ul className="mx-auto grid max-w-[1120px] grid-cols-1 gap-3 text-sm font-semibold sm:grid-cols-3">
         <li className="flex items-center gap-2"><Leaf size={19} aria-hidden="true" /> A catalogue dedicated to spices</li>
         <li className="flex items-center gap-2"><PackageCheck size={19} aria-hidden="true" /> Choose your pack size</li>

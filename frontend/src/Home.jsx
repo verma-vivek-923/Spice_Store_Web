@@ -158,7 +158,7 @@ function Catalogue({ categories, products, ProductCard, add, content }) {
         </article>)}
       </div>
     </> : <p className={card}>There are no products to show in this collection.</p>}
-    <Link className="button button-outline mt-6" to={category ? `/shop?category=${encodeURIComponent(category)}` : '/shop'}>{content.catalogue.action}</Link>
+    <Link className="button button-outline mt-6" to={category ? `/shop?category=${encodeURIComponent(category)}` : '/shop'}><span className="catalogue-mobile-action">Show all</span><span className="catalogue-desktop-action">{content.catalogue.action}</span></Link>
   </section>;
 }
 

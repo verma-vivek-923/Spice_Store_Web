@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
-import { request } from './api.js';
+import { apiUrl, mediaUrl, request } from './api.js';
 
 const rupees = n => (Number(n || 0) / 100).toString();
 const paise = n => Math.round(Number(n || 0) * 100);
@@ -42,13 +42,13 @@ export default function ProductEditor({ product, categories, onBack, onSaved }) 
         if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) throw new Error(`${file.name}: choose a JPEG, PNG or WebP under 5 MB.`);
         const image = await new Promise((resolve, reject) => {
           const xhr = new window.XMLHttpRequest();
-          xhr.open('POST', `${import.meta.env.VITE_API_BASE_URL || '/api/v1'}/admin/product-images`); xhr.withCredentials = true; xhr.setRequestHeader('Content-Type', file.type);
+          xhr.open('POST', apiUrl('/admin/product-images')); xhr.withCredentials = true; xhr.setRequestHeader('Content-Type', file.type);
           xhr.upload.onprogress = event => { if (event.lengthComputable) setProgress(Math.round((i + event.loaded / event.total) / chosen.length * 100)); };
           xhr.onerror = () => reject(new Error('Image upload could not connect to the store.'));
           xhr.onload = () => { try { const payload = JSON.parse(xhr.responseText); if (xhr.status < 200 || xhr.status >= 300) return reject(new Error(payload.error?.message || 'Image upload failed.')); resolve(payload.data); } catch { reject(new Error('Image upload returned an invalid response.')); } };
           xhr.send(file);
         });
-        setForm(current => ({ ...current, images: [...current.images, { url: new window.URL(image.url, window.location.origin).href, alt: current.name || 'Product image' }] }));
+        setForm(current => ({ ...current, images: [...current.images, { url: mediaUrl(image.url), alt: current.name || 'Product image' }] }));
       }
     } catch (err) { setError(err.message); } finally { setProgress(null); }
   };

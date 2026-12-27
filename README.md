@@ -40,7 +40,7 @@ npm run dev
 - Admin: http://localhost:5173/admin
 - API: http://localhost:5000/api/v1
 
-The Vite development proxy forwards `/api` to port 5000. Frontend configuration belongs in `frontend/.env` (see `frontend/.env.example`); set `VITE_API_BASE_URL` only if another API origin is required. Vite variables are exposed to the browser, so never put secrets in them. Backend configuration belongs in `backend/.env` and is loaded regardless of the working directory. Do not commit secrets.
+The Vite development proxy forwards `/api` to port 5000 by default; set `VITE_DEV_PROXY_TARGET` in `frontend/.env` to use a different development backend. Set `VITE_API_BASE_URL` to the full API URL (including `/api/v1`) when deploying the frontend separately from the backend, and rebuild after changing it. The default `/api/v1` requires a same-origin API or a proxy; the Vercel SPA rewrite does not proxy API requests. Vite variables are exposed to the browser, so never put secrets in them. Backend configuration belongs in `backend/.env` and is loaded regardless of the working directory. Do not commit secrets.
 
 Use `npm run dev:frontend`, `npm run dev:backend`, `npm run build`, `npm test`, and `npm run lint` from the root. See `docs/openapi.yaml` for the API starter specification.
 

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookOpenText, Check, ChevronRight, CircleHelp, FileText, Image, LayoutTemplate, ListPlus, LoaderCircle, MessageCircle, PanelTop, Pencil, Save, ShieldCheck, Sparkles, Store, Trash2, X } from 'lucide-react';
-import { request as api } from './api.js';
+import { apiUrl, mediaUrl, request as api } from './api.js';
 import { notify } from './notifications.js';
 import { defaultSiteContent, resolveSiteContent } from './siteContent.js';
 import PhoneInput from './PhoneInput.jsx';
@@ -50,12 +50,11 @@ function MediaField({ label, value, onChange, video = false, onBusyChange }) {
     const file = event.target.files?.[0]; if (!file) return;
     setBusy(true); onBusyChange?.(true);
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || '/api/v1'}/admin/${video ? 'site-videos' : 'product-images'}`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': file.type }, body: file });
+      const response = await fetch(apiUrl(`/admin/${video ? 'site-videos' : 'product-images'}`), { method: 'POST', credentials: 'include', headers: { 'Content-Type': file.type }, body: file });
       const result = await response.json();
       if (!response.ok || !result.data?.url) throw new Error(result.error?.message || 'Upload failed.');
-      const apiBase = import.meta.env.VITE_API_BASE_URL;
-      const mediaUrl = result.data.url.startsWith('/') && apiBase?.startsWith('http') ? new window.URL(result.data.url, apiBase).href : result.data.url;
-      if (mounted.current) { onChange(mediaUrl); notify('success', `${label} uploaded. Save changes to show it on your store.`); }
+      const uploadedUrl = result.data.url.startsWith('/') && /^https?:\/\//i.test(import.meta.env.VITE_API_BASE_URL || '') ? mediaUrl(result.data.url) : result.data.url;
+      if (mounted.current) { onChange(uploadedUrl); notify('success', `${label} uploaded. Save changes to show it on your store.`); }
     } catch (error) { if (mounted.current) notify('error', error.message); } finally { if (mounted.current) { setBusy(false); onBusyChange?.(false); event.target.value = ''; } }
   };
   return <div className="content-media"><div className="content-media-preview">{value ? video ? <video src={value} controls /> : <img src={value} alt="Current selection" /> : <Image size={30} />}</div><div><strong>{label}</strong><p>{video ? 'MP4 or WebM, up to 50 MB' : 'JPEG, PNG or WebP, up to 5 MB'}</p><label className="content-upload">{busy ? 'Uploading…' : value ? 'Replace file' : 'Choose file'}<input type="file" accept={video ? 'video/mp4,video/webm' : 'image/jpeg,image/png,image/webp'} disabled={busy} onChange={upload} /></label>{value && <button type="button" className="content-remove-media" onClick={() => onChange('')}>Remove</button>}</div></div>;

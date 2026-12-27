@@ -1,9 +1,15 @@
-const API = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+const API = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '');
+
+export const apiUrl = path => `${API}${path}`;
+
+export function mediaUrl(path) {
+  return new URL(path, new URL(API, window.location.origin)).href;
+}
 
 export async function request(path, { body, headers, ...options } = {}) {
   let response;
   try {
-    response = await fetch(`${API}${path}`, {
+    response = await fetch(apiUrl(path), {
       ...options,
       credentials: 'include',
       headers: { 'Content-Type': 'application/json', ...headers },

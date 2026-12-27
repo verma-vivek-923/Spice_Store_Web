@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -21,6 +24,9 @@
     "react-router-dom": "^7.1.1",
     "recharts": "^2.15.0",
     "zod": "^3.24.1"
+  },
+  "optionalDependencies": {
+    "@rollup/rollup-linux-x64-gnu": "4.71.1"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",

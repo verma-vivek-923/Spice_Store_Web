@@ -92,10 +92,11 @@ export default function SiteContentEditor() {
   const [settings, setSettings] = useState({});
   const [active, setActive] = useState('branding');
   const [saving, setSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
   useEffect(() => { if (data) setContent(resolveSiteContent(data.content)); }, [data]);
   useEffect(() => { if (settingsData) setSettings(settingsData.settings || {}); }, [settingsData]);
   const activeEntry = sections.find(([key]) => key === active);
-  const updateSection = (key, value) => setContent(current => ({ ...current, [key]: value }));
+  const updateSection = (key, value) => { setDirty(true); setContent(current => ({ ...current, [key]: value })); };
   const updateField = (key, field, value) => updateSection(key, { ...content[key], [field]: value });
   const saveSectionField = async (section, field, value) => {
     setSaving(true);
@@ -114,14 +115,18 @@ export default function SiteContentEditor() {
     setSaving(true);
     try { await api('/admin/settings', { method: 'PUT', body: { [key]: value || null } }); setSettings(current => ({ ...current, [key]: value || null })); queryClient.invalidateQueries({ queryKey: ['home'] }); queryClient.invalidateQueries({ queryKey: ['admin', 'settings'] }); notify('success', 'Contact method saved.'); return true; } catch (error) { notify('error', error.message); return false; } finally { setSaving(false); }
   };
-  const save = async event => { event?.preventDefault(); setSaving(true); try { await api('/admin/site-content', { method: 'PUT', body: { content } }); queryClient.invalidateQueries({ queryKey: ['home'] }); notify('success', 'Website content published.'); return true; } catch (error) { notify('error', error.message); return false; } finally { setSaving(false); } };
+  const save = async event => { event?.preventDefault(); setSaving(true); try { await api('/admin/site-content', { method: 'PUT', body: { content } }); setDirty(false); queryClient.invalidateQueries({ queryKey: ['home'] }); notify('success', 'Website content published.'); return true; } catch (error) { notify('error', error.message); return false; } finally { setSaving(false); } };
   if (isPending) return <p role="status">Loading website content…</p>;
   if (isError) return <button className="secondary" onClick={() => refetch()}>Retry loading content</button>;
   const [, ActiveIcon, activeTitle, activeDescription] = activeEntry;
   const headingFields = active === 'faq' ? [['label', 'Eyebrow'], ['title', 'Heading']] : (fieldSets[active] || []).filter(([key]) => ['label', 'title'].includes(key));
   return <div className="content-editor">
-    <div className="content-editor-intro"><div><p>STOREFRONT</p><h1>Website content</h1><span>Update each section of the live store from one place.</span></div><div className="content-intro-actions"><a className="secondary" href="/" target="_blank" rel="noreferrer">Preview website <ChevronRight size={17} /></a><button type="submit" form="site-content-form" className="primary" disabled={saving}>{saving ? <LoaderCircle className="animate-spin" /> : <Save />} {saving ? 'Publishing…' : 'Publish changes'}</button></div></div>
-    <div className="content-editor-layout"><aside className="content-section-nav" aria-label="Website sections"><p>PAGE SECTIONS</p>{sections.map(([key, Icon, label]) => <button type="button" key={key} className={key === active ? 'active' : ''} onClick={() => setActive(key)}><Icon size={18} /><span>{label}</span><ChevronRight size={16} /></button>)}</aside>
+    <div className="content-editor-intro"><div><p>STOREFRONT</p><h1>Website content</h1><span>Update the text, media and sections customers see.</span></div><div className="content-intro-actions"><span className={`content-save-state ${dirty ? 'is-dirty' : ''}`}><span aria-hidden="true" />{saving ? 'Publishing' : dirty ? 'Unsaved changes' : 'All changes published'}</span><a className="secondary" href="/" target="_blank" rel="noreferrer">Preview website <ChevronRight size={17} /></a><button type="submit" form="site-content-form" className="primary" disabled={saving}>{saving ? <LoaderCircle className="animate-spin" /> : <Save />} {saving ? 'Publishing…' : 'Publish changes'}</button></div></div>
+    <div className="content-editor-layout"><nav className="content-section-nav" aria-label="Website sections"><div className="content-nav-heading"><p>PAGE SECTIONS</p><span>{sections.length}</span></div>{[
+      ['Store identity', ['branding', 'announcement']],
+      ['Homepage', ['hero', 'catalogue', 'process', 'story', 'quality', 'contact', 'reviews']],
+      ['Page footer', ['footerBenefits', 'faq']],
+    ].map(([groupLabel, keys]) => <div className="content-nav-group" key={groupLabel}><p>{groupLabel}</p>{sections.filter(([key]) => keys.includes(key)).map(([key, Icon, label]) => <button type="button" key={key} className={key === active ? 'active' : ''} aria-current={key === active ? 'page' : undefined} onClick={() => setActive(key)}><Icon size={18} /><span>{label}</span><ChevronRight size={16} /></button>)}</div>)}</nav>
       <form id="site-content-form" className="content-form" onSubmit={save}><header className="content-section-header"><div className="content-section-title"><span className="content-icon"><ActiveIcon size={20} /></span><div><p>EDIT SECTION</p><h2>{activeTitle}</h2><small>{activeDescription}</small></div></div>{headingFields.length > 0 && <div className="content-section-headings">{headingFields.map(([key, label]) => <InlineField key={`${active}-${key}`} label={label} value={content[active][key]} saving={saving} onSave={async value => { if (await saveSectionField(active, key, value)) { updateField(active, key, value); return true; } return false; }} />)}</div>}</header>
         {active === 'branding' && <div className="content-fields"><MediaField label="Store logo" value={content.branding.logoUrl} onChange={value => updateField('branding', 'logoUrl', value)} /></div>}
         {active === 'story' && <div className="content-fields"><MediaField label="Story image" value={content.story.image} onChange={value => updateField('story', 'image', value)} /></div>}
@@ -132,6 +137,7 @@ export default function SiteContentEditor() {
         {active === 'hero' && <Repeater kind="hero" onSave={value => saveSectionField('hero', 'slides', value)} saving={saving} items={content.hero.slides} onChange={value => updateField('hero', 'slides', value)} />}
         {active === 'footerBenefits' && <Repeater kind="benefit" onSave={value => saveSectionField('footerBenefits', null, value)} saving={saving} items={content[active]} onChange={value => updateSection(active, value)} />}
         {active === 'faq' && <Repeater kind="faq" onSave={value => saveSectionField('faq', 'items', value)} saving={saving} items={content.faq.items} onChange={value => updateField('faq', 'items', value)} />}
+        <footer><span>{dirty ? 'You have unpublished changes.' : 'Your storefront is up to date.'}</span><button type="submit" className="primary" disabled={saving}>{saving ? <LoaderCircle className="animate-spin" /> : <Save />} {saving ? 'Publishing…' : 'Publish changes'}</button></footer>
       </form>
     </div>
   </div>;

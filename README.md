@@ -40,7 +40,7 @@ npm run dev
 - Admin: http://localhost:5173/admin
 - API: http://localhost:5000/api/v1
 
-The Vite development proxy forwards `/api` to port 5000 by default; set `VITE_DEV_PROXY_TARGET` in `frontend/.env` to use a different development backend. Set `VITE_API_BASE_URL` to the full API URL (including `/api/v1`) when deploying the frontend separately from the backend, and rebuild after changing it. The default `/api/v1` requires a same-origin API or a proxy; the Vercel SPA rewrite does not proxy API requests. Vite variables are exposed to the browser, so never put secrets in them. Backend configuration belongs in `backend/.env` and is loaded regardless of the working directory. Do not commit secrets.
+Use `VITE_API_BASE_URL=/api/v1` in `frontend/.env` and Vercel. Vite forwards `/api` to `VITE_DEV_PROXY_TARGET` (default `http://localhost:5000`); set it to `https://spice-store-web.onrender.com` to use the Render backend locally. The Vercel configuration forwards `/api/v1` to Render before the SPA fallback, keeping browser requests and session cookies same-origin. Update that deployment rewrite if the backend host changes. Render's `ALLOWED_ORIGINS` must include exact browser origins (for example `http://localhost:5173` and the deployed HTTPS frontend origin), comma-separated without trailing slashes or spaces. Vite variables are exposed to the browser, so never put secrets in them. Backend configuration belongs in `backend/.env` and is loaded regardless of the working directory. Do not commit secrets.
 
 Use `npm run dev:frontend`, `npm run dev:backend`, `npm run build`, `npm test`, and `npm run lint` from the root. See `docs/openapi.yaml` for the API starter specification.
 

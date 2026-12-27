@@ -10,7 +10,7 @@ export const env = {
   mongoUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/spice_store?replicaSet=rs0',
   accessSecret: process.env.JWT_ACCESS_SECRET || 'development-access-secret-change-me',
   refreshSecret: process.env.JWT_REFRESH_SECRET || 'development-refresh-secret-change-me',
-  accessExpiry: process.env.JWT_ACCESS_EXPIRY || '15m', refreshExpiry: process.env.JWT_REFRESH_EXPIRY || '7d',
+  refreshExpiry: process.env.JWT_REFRESH_EXPIRY || '7d',
   allowedOrigins: (process.env.ALLOWED_ORIGINS || 'http://localhost:5173').split(','),
   customerUrl: process.env.CUSTOMER_APP_URL || 'http://localhost:5173', adminUrl: process.env.ADMIN_APP_URL || 'http://localhost:5173',
   razorpayConfigured: Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET)

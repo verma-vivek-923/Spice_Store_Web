@@ -4,6 +4,7 @@ import { BookOpenText, Check, ChevronRight, CircleHelp, FileText, Image, LayoutT
 import { request as api } from './api.js';
 import { notify } from './notifications.js';
 import { defaultSiteContent, resolveSiteContent } from './siteContent.js';
+import PhoneInput from './PhoneInput.jsx';
 
 const sections = [
   ['branding', Store, 'App name & logo', 'Set the name and logo shown in the store header.'],
@@ -60,6 +61,16 @@ function MediaField({ label, value, onChange, video = false, onBusyChange }) {
   return <div className="content-media"><div className="content-media-preview">{value ? video ? <video src={value} controls /> : <img src={value} alt="Current selection" /> : <Image size={30} />}</div><div><strong>{label}</strong><p>{video ? 'MP4 or WebM, up to 50 MB' : 'JPEG, PNG or WebP, up to 5 MB'}</p><label className="content-upload">{busy ? 'Uploading…' : value ? 'Replace file' : 'Choose file'}<input type="file" accept={video ? 'video/mp4,video/webm' : 'image/jpeg,image/png,image/webp'} disabled={busy} onChange={upload} /></label>{value && <button type="button" className="content-remove-media" onClick={() => onChange('')}>Remove</button>}</div></div>;
 }
 
+function ContactCards({ settings, onSave, saving }) {
+  const [editing, setEditing] = useState(null);
+  const [draft, setDraft] = useState('');
+  const cards = [['supportPhone', 'Mobile', 'tel'], ['supportWhatsApp', 'WhatsApp', 'tel'], ['supportEmail', 'Email', 'email']];
+  return <div className="content-repeater">{cards.map(([key, label, type]) => <article key={key} className="content-repeat-card">
+    <div className="content-repeat-head"><div className="content-summary"><small>CONTACT METHOD</small><strong>{label}</strong><span>{settings[key] || 'Not set'}</span></div><div className="content-card-actions">{editing === key ? <><button type="button" className="secondary" disabled={saving} onClick={() => setEditing(null)}>Cancel</button><button type="button" className="primary" disabled={saving} onClick={async () => { if (await onSave(key, draft.trim())) setEditing(null); }}>Save</button></> : <button type="button" className="secondary" disabled={editing !== null || saving} aria-expanded="false" onClick={() => { setDraft(settings[key] || ''); setEditing(key); }}>Edit</button>}</div></div>
+    {editing === key && <div className="content-fields">{type === 'tel' ? <PhoneInput label={`${label} number`} value={draft} onChange={setDraft} /> : <Field label="Email address" type="email" value={draft} onChange={setDraft} />}<p className="content-editor-help">Clear the field to remove this contact method.</p></div>}
+  </article>)}</div>;
+}
+
 function Repeater({ items, onChange, kind, onSave, saving }) {
   const [editing, setEditing] = useState(null);
   const [draft, setDraft] = useState(null);
@@ -76,7 +87,7 @@ function Repeater({ items, onChange, kind, onSave, saving }) {
 export default function SiteContentEditor() {
   const queryClient = useQueryClient();
   const { data, isPending, isError, refetch } = useQuery({ queryKey: ['admin', 'site-content'], queryFn: () => api('/admin/site-content') });
-  const { data: settingsData } = useQuery({ queryKey: ['admin', 'settings'], queryFn: () => api('/admin/settings') });
+  const { data: settingsData, isError: settingsError, refetch: refetchSettings } = useQuery({ queryKey: ['admin', 'settings'], queryFn: () => api('/admin/settings') });
   const [content, setContent] = useState(defaultSiteContent);
   const [settings, setSettings] = useState({});
   const [active, setActive] = useState('branding');
@@ -97,7 +108,13 @@ export default function SiteContentEditor() {
       return true;
     } catch (error) { notify('error', error.message); return false; } finally { setSaving(false); }
   };
-  const save = async event => { event?.preventDefault(); setSaving(true); try { if (active === 'contact') await api('/admin/settings', { method: 'PUT', body: { supportEmail: settings.supportEmail || null, supportPhone: settings.supportPhone || null, supportWhatsApp: settings.supportWhatsApp || null } }); await api('/admin/site-content', { method: 'PUT', body: { content } }); queryClient.invalidateQueries({ queryKey: ['home'] }); queryClient.invalidateQueries({ queryKey: ['admin', 'settings'] }); notify('success', 'Website content published.'); return true; } catch (error) { notify('error', error.message); return false; } finally { setSaving(false); } };
+  const saveContact = async (key, value) => {
+    if (key !== 'supportEmail' && value && !/^\+[1-9][0-9]{6,14}$/.test(value)) { notify('error', 'Enter a phone number with its country code, starting with +.'); return false; }
+    if (key === 'supportEmail' && value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) { notify('error', 'Enter a valid email address.'); return false; }
+    setSaving(true);
+    try { await api('/admin/settings', { method: 'PUT', body: { [key]: value || null } }); setSettings(current => ({ ...current, [key]: value || null })); queryClient.invalidateQueries({ queryKey: ['home'] }); queryClient.invalidateQueries({ queryKey: ['admin', 'settings'] }); notify('success', 'Contact method saved.'); return true; } catch (error) { notify('error', error.message); return false; } finally { setSaving(false); }
+  };
+  const save = async event => { event?.preventDefault(); setSaving(true); try { await api('/admin/site-content', { method: 'PUT', body: { content } }); queryClient.invalidateQueries({ queryKey: ['home'] }); notify('success', 'Website content published.'); return true; } catch (error) { notify('error', error.message); return false; } finally { setSaving(false); } };
   if (isPending) return <p role="status">Loading website content…</p>;
   if (isError) return <button className="secondary" onClick={() => refetch()}>Retry loading content</button>;
   const [, ActiveIcon, activeTitle, activeDescription] = activeEntry;
@@ -110,8 +127,8 @@ export default function SiteContentEditor() {
         {active === 'story' && <div className="content-fields"><MediaField label="Story image" value={content.story.image} onChange={value => updateField('story', 'image', value)} /></div>}
         {active === 'process' && <Repeater key="video" kind="video" onSave={value => saveSectionField('process', 'videos', value)} saving={saving} items={content.process.videos ?? ((content.process.video ?? settings.processVideoUrl) ? [{ src: content.process.video ?? settings.processVideoUrl, title: content.process.videoTitle, description: content.process.videoDescription }] : [])} onChange={value => updateField('process', 'videos', value)} />}
         {['catalogue', 'quality', 'reviews'].includes(active) && <div className="content-manage"><strong>{active === 'catalogue' ? 'Manage the products customers see' : active === 'quality' ? 'Manage reports and certificates' : 'Manage customer reviews'}</strong><p>{active === 'catalogue' ? 'Add and edit products and their images in your catalogue.' : active === 'quality' ? 'Add documents and control which are published.' : 'Review links are configured in store settings.'}</p><a href={active === 'catalogue' ? '/admin/catalogue' : active === 'quality' ? '/admin/quality' : '/admin/settings'}>Open {active === 'catalogue' ? 'products' : active === 'quality' ? 'quality documents' : 'settings'} →</a></div>}
-        {fieldSets[active]?.some(([key]) => !['title', 'label'].includes(key)) && <div className="content-fields">{fieldSets[active].filter(([key]) => !['title', 'label'].includes(key)).map(([key, label, type]) => <Field key={key} label={label} type={type} value={content[active][key]} onChange={value => updateField(active, key, value)} />)}</div>}
-        {active === 'contact' && <div className="content-fields content-fields--top"><Field label="Support email" type="email" value={settings.supportEmail} onChange={value => setSettings(current => ({ ...current, supportEmail: value }))} /><Field label="Support phone" type="tel" value={settings.supportPhone} onChange={value => setSettings(current => ({ ...current, supportPhone: value }))} /><Field label="WhatsApp number" type="tel" value={settings.supportWhatsApp} onChange={value => setSettings(current => ({ ...current, supportWhatsApp: value }))} /></div>}
+        {fieldSets[active]?.some(([key]) => !['title', 'label'].includes(key)) && <div className={`content-fields${active === 'contact' ? ' content-contact-fields' : ''}`}>{fieldSets[active].filter(([key]) => !['title', 'label'].includes(key)).map(([key, label, type]) => <Field key={key} label={label} type={type} value={content[active][key]} onChange={value => updateField(active, key, value)} />)}</div>}
+        {active === 'contact' && (settingsData ? <ContactCards settings={settings} onSave={saveContact} saving={saving} /> : settingsError ? <div className="content-fields"><p role="alert">Contact details could not be loaded.</p><button type="button" className="secondary" onClick={() => refetchSettings()}>Try again</button></div> : <p className="content-editor-help">Loading contact details…</p>)}
         {active === 'hero' && <Repeater kind="hero" onSave={value => saveSectionField('hero', 'slides', value)} saving={saving} items={content.hero.slides} onChange={value => updateField('hero', 'slides', value)} />}
         {active === 'footerBenefits' && <Repeater kind="benefit" onSave={value => saveSectionField('footerBenefits', null, value)} saving={saving} items={content[active]} onChange={value => updateSection(active, value)} />}
         {active === 'faq' && <Repeater kind="faq" onSave={value => saveSectionField('faq', 'items', value)} saving={saving} items={content.faq.items} onChange={value => updateField('faq', 'items', value)} />}

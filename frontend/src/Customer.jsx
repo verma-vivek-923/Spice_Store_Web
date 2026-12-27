@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react'; import { createRoot } from 'react-dom/client'; import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'; import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'; import { ShoppingBag, Menu, X, Minus, Plus, ArrowRight, Leaf, Search, ShieldCheck } from 'lucide-react';
 import { request } from './api.js';
 import Home from './Home.jsx';
+import { resolveSiteContent } from './siteContent.js';
 import { notify, withFeedback } from './notifications.js';
 const Store = createContext(); const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(value / 100); const adminPurchaseWarning = 'Store administrators cannot purchase items.';
 function useStore() { return useContext(Store); }
@@ -30,7 +31,9 @@ function StoreProvider({ children }) {
   };
   return <Store.Provider value={{ cart, refresh, add, buyNow: addToCart, user, setUser }}>{children}</Store.Provider>;
 }
-function Header() {
+function Header({ site: initialSite } = {}) {
+  const { data: siteData } = useQuery({ queryKey: ['home'], queryFn: () => request('/home') });
+  const site = resolveSiteContent(siteData?.homeContent?.siteContent || initialSite);
   const { cart, user, setUser, refresh } = useStore();
   const location = useLocation();
   const navigate = useNavigate();
@@ -85,14 +88,14 @@ function Header() {
   }, 'Signed out.');
   return <>
     {announcementVisible && <div className="notice store-announcement" role="region" aria-label="Store announcement">
-      <span>Small-batch spice essentials for everyday cooking</span>
-      <Link to="/shop">Explore the pantry <ArrowRight size={14} aria-hidden="true" /></Link>
+      <span>{site.announcement.text}</span>
+      <Link to={site.announcement.actionUrl || '/shop'}>{site.announcement.actionLabel} <ArrowRight size={14} aria-hidden="true" /></Link>
       <button type="button" className="announcement-dismiss" aria-label="Dismiss announcement" onClick={() => setAnnouncementVisible(false)}><X size={14} aria-hidden="true" /></button>
     </div>}
     <header className="store-header">
-      <Link className="brand" to="/" aria-label="Spice & Stem home" onClick={() => { setOpen(false); setSearchOpen(false); }}>
-        <span className="brand-mark"><Leaf size={22} aria-hidden="true" /></span>
-        <span className="brand-name"><span>SPICE</span><b>& STEM</b></span>
+      <Link className="brand" to="/" aria-label={`${site.branding.name} ${site.branding.accent} home`} onClick={() => { setOpen(false); setSearchOpen(false); }}>
+        <span className="brand-mark">{site.branding.logoUrl ? <img src={site.branding.logoUrl} alt="" /> : <Leaf size={22} aria-hidden="true" />}</span>
+        <span className="brand-name"><span>{site.branding.name}</span><b>{site.branding.accent}</b></span>
       </Link>
       <nav ref={navRef} id="store-navigation" aria-label="Main navigation" className={open ? 'open' : ''}>
         <NavLink to="/" end onClick={() => setOpen(false)}>Home</NavLink>

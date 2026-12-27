@@ -5,28 +5,11 @@ import { BadgeCheck, ChevronLeft, ChevronRight, FlaskConical, Leaf, Mail, Messag
 import { request } from './api.js';
 import { homepageVisibility, publicLink } from './homepage.js';
 import { sampleCatalogue, sampleContact, sampleDocuments, sampleReviews } from './homepage-previews.js';
+import { resolveSiteContent } from './siteContent.js';
 
-const preview = import.meta.env.DEV;
-const spiceImage = 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=1280&q=85';
+const preview = false;
 const wholeSpiceImage = 'https://images.unsplash.com/photo-1599909533730-0e0266c3d7b6?auto=format&fit=crop&w=960&q=80';
 const card = 'min-w-0 rounded-xl border border-[color:var(--store-line)] bg-white/65 p-5';
-const slides = [
-  { label: 'The Spice & Stem pantry', title: 'Big flavour starts with the spice.', copy: 'Find aromatic whole spices, everyday ground essentials, and masala blends for the meals you love to cook.', image: spiceImage, alt: 'Bowls of colourful spices', action: 'Shop all spices', to: '/shop' },
-  { label: 'A closer look', title: 'From whole spice to dinner.', copy: 'Watch how spices are selected, ground, and packed.', image: wholeSpiceImage, alt: 'An assortment of whole spices', action: 'Watch the process', anchor: '#process' },
-];
-
-const sampleClips = import.meta.env.DEV ? [
-  { file: 'sorting', eyebrow: 'WHOLE SPICES', label: 'Selecting whole spices', description: 'A closer look at choosing whole spices for the pantry.' },
-  { file: 'grinding', eyebrow: 'FRESHLY GROUND', label: 'Grinding spices in a mortar', description: 'See spices being ground for everyday cooking.' },
-  { file: 'packing', eyebrow: 'PACKED WITH CARE', label: 'Packing ground turmeric', description: 'Watch turmeric being prepared for packing.' },
-] : [];
-
-const faqs = [
-  ['Where should I start?', 'Start with the spices you use most. Browse the catalogue for ingredients, available pack sizes, and current prices.'],
-  ['What is the difference between a ground spice and a masala?', 'A ground spice is a single ingredient. A masala is a blend. Check the ingredient list on each product page before choosing.'],
-  ['How should I store my spices?', 'Store them in a cool, dry place away from direct sunlight and steam. Keep each pack sealed between uses.'],
-  ['Where can I check delivery charges?', 'Your delivery charge is calculated at checkout. You can check the status of an order from your account.'],
-];
 
 function SectionHeading({ label, title, children }) {
   return <div className="section-head">
@@ -38,21 +21,10 @@ function PreviewBadge() {
   return <span className="inline-block rounded-full bg-[color:var(--parchment)] px-3 py-1 text-xs font-bold text-[color:var(--ink)]">Sample · Development only</span>;
 }
 
-function Hero({ featured, showQuality, showProcess }) {
+function Hero({ content }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
-  const last = featured?.slug ? {
-    label: featured.newArrival ? 'New to the pantry' : 'From the pantry',
-    title: featured.name, copy: featured.shortDescription,
-    image: featured.images?.[0]?.url || spiceImage,
-    alt: featured.images?.[0]?.alt || 'An assortment of spices',
-    action: 'View this spice', to: `/shop/${featured.slug}`,
-  } : null;
-  const entries = [
-    ...(showProcess ? slides : slides.slice(0, 1)),
-    ...(showQuality ? [{ label: 'Quality documents', title: 'Take a closer look.', copy: 'Find our laboratory reports and certificates when they’re available.', image: spiceImage, alt: 'A selection of ground spices', action: 'Explore quality documents', anchor: '#quality' }] : []),
-    ...(last ? [last] : []),
-  ];
+  const entries = content.hero.slides;
   const selected = Math.min(index, entries.length - 1);
   const slide = entries[selected];
   useEffect(() => {
@@ -60,13 +32,14 @@ function Hero({ featured, showQuality, showProcess }) {
     const timer = window.setInterval(() => setIndex(position => (position + 1) % entries.length), 4500);
     return () => window.clearInterval(timer);
   }, [entries.length, paused]);
+  if (!slide) return null;
   return <section className="hero" aria-label="Featured pantry picks">
     <div key={selected} className="hero-content">
       <p className="eyebrow" aria-live="polite">{slide.label} · {selected + 1}/{entries.length}</p>
       <h1>{slide.title}</h1>
       <p className="hero-copy">{slide.copy}</p>
       <div className="flex flex-wrap items-center gap-2">
-        {slide.to ? <Link className="button button-glass hero-action-primary" to={slide.to}>{slide.action}</Link> : <a className="button button-glass hero-action-primary" href={slide.anchor}>{slide.action}</a>}
+        {slide.target?.startsWith('/') ? <Link className="button button-glass hero-action-primary" to={slide.target}>{slide.action}</Link> : <a className="button button-glass hero-action-primary" href={slide.target || '#collections'}>{slide.action}</a>}
         <a className="button button-outline button-glass hero-action-secondary" href="#collections">Browse collections</a>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Featured slide controls">
@@ -103,25 +76,15 @@ function Hero({ featured, showQuality, showProcess }) {
   </section>;
 }
 
-function ProcessVideos({ processVideo }) {
-  const clips = processVideo ? [
-    { key: 'published-process', src: processVideo, eyebrow: 'BEHIND THE FLAVOUR', title: 'A closer look at our process', description: 'See how we prepare spices for everyday cooking.', ariaLabel: 'Spice & Stem process video' },
-  ] : import.meta.env.DEV ? sampleClips.map(({ file, eyebrow, label, description }) => ({
-    key: file,
-    src: `${import.meta.env.BASE_URL}src/assets/process-samples/${file}.mp4`,
-    poster: `${import.meta.env.BASE_URL}src/assets/process-samples/${file}.jpg`,
-    eyebrow,
-    title: label,
-    description,
-    ariaLabel: `Silent AI sample: ${label}`,
-  })) : [];
+function ProcessVideos({ processVideo, content }) {
+  const videos = content.process.videos ?? (processVideo ? [{ src: processVideo, title: content.process.videoTitle, description: content.process.videoDescription }] : []);
+  const clips = videos.filter(item => item.src).map((item, index) => ({ ...item, key: `${item.src}-${index}`, ariaLabel: item.title || 'Process video' }));
   if (!clips.length) return null;
   return <section id="process" className="section process-section scroll-mt-24" aria-labelledby="process-title">
     <div className="section-head">
-      <h2 id="process-title">Watch the process.</h2>
-      {!processVideo && <span className="process-sample rounded-full px-3 py-1 text-xs font-semibold">AI samples · Development only</span>}
+      <h2 id="process-title">{content.process.title}</h2>
     </div>
-    <div className={processVideo ? 'process-rail process-rail--published' : 'process-rail'} role="region" aria-label="Spice preparation videos" tabIndex={0}>
+    <div className="process-rail process-rail--published" role="region" aria-label="Spice preparation videos" tabIndex={0}>
       {clips.map(({ key, src, poster, ariaLabel, eyebrow, title, description }) => <div className="process-card" key={key}>
         <video
           className="process-clip"
@@ -142,7 +105,7 @@ function ProcessVideos({ processVideo }) {
   </section>;
 }
 
-function Catalogue({ categories, products, ProductCard, add }) {
+function Catalogue({ categories, products, ProductCard, add, content }) {
   const [category, setCategory] = useState('');
   const rail = useRef(null);
   const visible = category ? products.filter(product => (product.category?._id ?? product.category) === category) : products;
@@ -158,8 +121,8 @@ function Catalogue({ categories, products, ProductCard, add }) {
     </div>
   </div>;
   return <section id="collections" className="section scroll-mt-24">
-    <SectionHeading label="Explore the pantry" title="Find your next favourite.">
-      <p className="max-w-2xl text-[color:var(--store-muted)]">Browse whole spices, ground spices, blends, and combinations from our catalogue.</p>
+    <SectionHeading label={content.catalogue.label} title={content.catalogue.title}>
+      <p className="max-w-2xl text-[color:var(--store-muted)]">{content.catalogue.copy}</p>
     </SectionHeading>
     {categories.length > 0 && <div className="mb-5 flex flex-wrap gap-2" aria-label="Filter by collection">
       {[{ _id: '', name: 'All spices' }, ...categories].map(item => <button
@@ -183,7 +146,7 @@ function Catalogue({ categories, products, ProductCard, add }) {
         </div>;
       })}
       </div>
-    </> : import.meta.env.DEV && !category ? <>
+    </> : preview && !category ? <>
       {sliderControls}
       <div className="product-rail sample-product-rail" ref={rail} aria-label="Sample catalogue">
         {sampleCatalogue.map(item => <article key={item.name} className={card}>
@@ -195,7 +158,7 @@ function Catalogue({ categories, products, ProductCard, add }) {
         </article>)}
       </div>
     </> : <p className={card}>There are no products to show in this collection.</p>}
-    <Link className="button button-outline mt-6" to={category ? `/shop?category=${encodeURIComponent(category)}` : '/shop'}>View full collection</Link>
+    <Link className="button button-outline mt-6" to={category ? `/shop?category=${encodeURIComponent(category)}` : '/shop'}>{content.catalogue.action}</Link>
   </section>;
 }
 
@@ -211,7 +174,7 @@ function QualityPanel({ title, label, type, Icon, documents }) {
         </li>)}
       </ul>
       <Link className="button button-outline" to={`/quality?tab=${type}`}>{label}</Link>
-    </> : import.meta.env.DEV && <>
+    </> : preview && <>
       <div className="mt-3"><PreviewBadge /></div>
       <ul className="mt-4 grid gap-3">
         {sampleDocuments[type].map(item => <li key={item.title} className="border-b border-[color:var(--store-line)] pb-2 last:border-0">
@@ -223,7 +186,7 @@ function QualityPanel({ title, label, type, Icon, documents }) {
   </div>;
 }
 
-function Contact({ content }) {
+function Contact({ content, section }) {
   const { supportPhone, supportWhatsApp, supportEmail } = content ?? {};
   const channels = [
     { label: 'Mobile', Icon: Phone, text: supportPhone, href: supportPhone && `tel:${supportPhone}` },
@@ -238,22 +201,22 @@ function Contact({ content }) {
   return <section id="contact" className="section scroll-mt-24" aria-labelledby="contact-title">
     <div className="contact-panel">
       <div className="contact-heading">
-        <p className="eyebrow">Here when you need us</p>
-        <h2 id="contact-title">Have a question about your <em>spices?</em></h2>
-        <p>Questions about an order or choosing the right spice? Our team is happy to help.</p>
+        <p className="eyebrow">{section.contact.label}</p>
+        <h2 id="contact-title">{section.contact.title}</h2>
+        <p>{section.contact.copy}</p>
         {(contactLink || whatsappLink) && <div className="contact-actions">
           {contactLink && <a
             className="contact-action"
             href={contactLink.href}
             target={contactLink.external ? '_blank' : undefined}
             rel={contactLink.external ? 'noopener noreferrer' : undefined}
-          >Contact Us</a>}
+          >{section.contact.action}</a>}
           {whatsappLink && whatsappLink !== contactLink && <a
             className="contact-action contact-action-soft"
             href={whatsappLink.href}
             target="_blank"
             rel="noopener noreferrer"
-          ><MessageCircle size={17} aria-hidden="true" />Chat on WhatsApp</a>}
+          ><MessageCircle size={17} aria-hidden="true" />{section.contact.whatsappAction}</a>}
         </div>}
       </div>
       {channels.length ? <dl className="contact-cards">
@@ -263,7 +226,7 @@ function Contact({ content }) {
             href={href}
             target={external ? '_blank' : undefined}
             rel={external ? 'noopener noreferrer' : undefined}
-          >{text}</a> : import.meta.env.DEV && <div>
+          >{text}</a> : preview && <div>
             <p className="mb-2 font-semibold">{sampleContact[label]}</p>
             <PreviewBadge />
           </div>}</dd>
@@ -280,8 +243,8 @@ export default function Home({ ProductCard, add }) {
   const sections = homepageVisibility(data, preview);
   const featured = data?.featured ?? [];
   const products = catalog?.items ?? featured;
-  const featuredProduct = products.find(product => product.newArrival) ?? featured[0] ?? products[0];
-  const processVideo = publicLink(data?.homeContent?.processVideoUrl);
+  const content = resolveSiteContent(data?.homeContent?.siteContent);
+  const processVideo = content.process.video !== undefined ? content.process.video : publicLink(data?.homeContent?.processVideoUrl);
   useEffect(() => {
     if (hash && !isPending) window.document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [hash, isPending]);
@@ -307,35 +270,33 @@ export default function Home({ ProductCard, add }) {
 
   if (!data && !preview) return <main className="loading">{isPending ? 'Loading the pantry…' : <button onClick={() => refetch()}>Retry loading storefront</button>}</main>;
   return <main className="home-page">
-    <Hero featured={featuredProduct} showQuality={sections.showReports || sections.showCertificates} showProcess={Boolean(processVideo || sampleClips.length)} />
+    <Hero content={content} />
     <div className="home-benefits border-y border-[color:var(--store-line)] bg-[color:var(--parchment)] px-[5%] py-4">
       <ul className="mx-auto grid max-w-[1120px] grid-cols-1 gap-3 text-sm font-semibold sm:grid-cols-3">
-        <li className="flex items-center gap-2"><Leaf size={19} aria-hidden="true" /> A catalogue dedicated to spices</li>
-        <li className="flex items-center gap-2"><PackageCheck size={19} aria-hidden="true" /> Choose your pack size</li>
-        <li className="flex items-center gap-2"><Truck size={19} aria-hidden="true" /> <Link to="/orders">View your order status</Link></li>
+        {content.benefits.map((item, index) => { const Icon = [Leaf, PackageCheck, Truck][index % 3]; return <li key={index} className="flex items-center gap-2"><Icon size={19} aria-hidden="true" /> {item}</li>; })}
       </ul>
     </div>
-    <Catalogue categories={data?.categories ?? []} products={products} ProductCard={ProductCard} add={add} />
-    <ProcessVideos processVideo={processVideo} />
+    <Catalogue categories={data?.categories ?? []} products={products} ProductCard={ProductCard} add={add} content={content} />
+    <ProcessVideos processVideo={processVideo} content={content} />
     <section id="story" className="section feature scroll-mt-24">
-      <div className="feature-art overflow-hidden rounded-2xl"><img src={wholeSpiceImage} alt="Whole spices arranged for cooking" loading="lazy" /></div>
+      <div className="feature-art overflow-hidden rounded-2xl"><img src={content.story.image || wholeSpiceImage} alt={content.story.alt} loading="lazy" /></div>
       <div>
-        <p className="eyebrow">Our story</p>
-        <h2>A pantry built around everyday cooking.</h2>
-        <p>Spice &amp; Stem is a store for the spices you reach for again and again. We bring whole spices, ground ingredients, and masala blends together so it’s easy to find the right flavour for tonight’s dinner.</p>
-        <Link to="/shop" className="button button-outline mt-5">Explore the pantry</Link>
+        <p className="eyebrow">{content.story.label}</p>
+        <h2>{content.story.title}</h2>
+        <p>{content.story.copy}</p>
+        <Link to="/shop" className="button button-outline mt-5">{content.story.action}</Link>
       </div>
     </section>
     {(sections.showReports || sections.showCertificates) && <section id="quality" className="section scroll-mt-24">
-      <SectionHeading label="Quality documents" title="See what’s been published." />
+      <SectionHeading label={content.quality.label} title={content.quality.title} />
       <div className="grid gap-4 md:grid-cols-2">
         {sections.showReports && <QualityPanel title="Laboratory reports" label="View laboratory reports" type="reports" Icon={FlaskConical} documents={sections.reports} />}
         {sections.showCertificates && <QualityPanel title="Certificates" label="View certificates" type="certificates" Icon={BadgeCheck} documents={sections.certificates} />}
       </div>
     </section>}
-    <Contact content={data?.homeContent} />
+    <Contact content={data?.homeContent} section={content} />
     {sections.showReviews && <section id="reviews" className="section testimonial-section scroll-mt-24">
-      <SectionHeading label="From your kitchens" title="Customer reviews." />
+      <SectionHeading label={content.reviews.label} title={content.reviews.title} />
       {sections.testimonials.length > 0 && <div className="grid gap-4 md:grid-cols-3">
         {sections.testimonials.slice(0, 6).map(review => <figure className={`review-card ${card}`} key={review._id}>
           <blockquote className="break-words leading-relaxed">{review.content}</blockquote>
@@ -344,7 +305,7 @@ export default function Home({ ProductCard, add }) {
         </figure>)}
       </div>}
       {!sections.testimonials.length && (sections.reviewLinks.read || sections.reviewLinks.write) && <p>Read customer feedback or share your experience on our business profile.</p>}
-      {import.meta.env.DEV && !sections.testimonials.length && <div className="mt-4 grid gap-4 md:grid-cols-3" aria-label="Sample review cards">
+      {preview && !sections.testimonials.length && <div className="mt-4 grid gap-4 md:grid-cols-3" aria-label="Sample review cards">
         {sampleReviews.map(item => <article className={`review-card ${card}`} key={item.title}>
           <PreviewBadge />
           <h3 className="mb-2 mt-3 font-semibold">{item.title}</h3>
@@ -352,21 +313,19 @@ export default function Home({ ProductCard, add }) {
         </article>)}
       </div>}
       <div className="mt-4 flex flex-wrap gap-2">
-        {sections.reviewLinks.read && <a className="button button-outline" href={sections.reviewLinks.read} target="_blank" rel="noreferrer">Read Google reviews</a>}
-        {sections.reviewLinks.write && <a className="button saffron" href={sections.reviewLinks.write} target="_blank" rel="noreferrer">Write a review</a>}
+        {sections.reviewLinks.read && <a className="button button-outline" href={sections.reviewLinks.read} target="_blank" rel="noreferrer">{content.reviews.readAction}</a>}
+        {sections.reviewLinks.write && <a className="button saffron" href={sections.reviewLinks.write} target="_blank" rel="noreferrer">{content.reviews.writeAction}</a>}
       </div>
     </section>}
     <div className="bg-[color:var(--parchment)] px-[5%] py-5">
       <ul className="mx-auto grid max-w-[1120px] grid-cols-1 gap-3 text-sm font-semibold sm:grid-cols-3">
-        <li className="flex items-center gap-2"><ShoppingBag size={19} aria-hidden="true" /> View pricing by pack size</li>
-        <li className="flex items-center gap-2"><ShieldCheck size={19} aria-hidden="true" /> Review your total before ordering</li>
-        <li className="flex items-center gap-2"><Truck size={19} aria-hidden="true" /> Check delivery charges at checkout</li>
+        {content.footerBenefits.map((item, index) => { const Icon = [ShoppingBag, ShieldCheck, Truck][index % 3]; return <li key={index} className="flex items-center gap-2"><Icon size={19} aria-hidden="true" /> {item}</li>; })}
       </ul>
     </div>
     <section id="faq" className="section scroll-mt-24">
-      <SectionHeading label="Before you order" title="A few common questions." />
+      <SectionHeading label={content.faq.label} title={content.faq.title} />
       <div className="grid gap-3">
-        {faqs.map(([question, answer]) => <details key={question} className={card}>
+        {content.faq.items.map(({ question, answer }) => <details key={question} className={card}>
           <summary className="cursor-pointer font-semibold">{question}</summary><p className="mt-3 text-[color:var(--store-muted)]">{answer}</p>
         </details>)}
         {sections.reports.length > 0 && <details className={card}>

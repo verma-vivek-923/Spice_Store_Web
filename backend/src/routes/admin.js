@@ -4,6 +4,28 @@ import { requireTransactionDatabase } from '../config/db.js';
 import { calculateVariantPrices } from '../lib/product-pricing.js';
 const router = Router(); router.use(authenticate, requireRole('ADMIN'));
 const uploadDir = fileURLToPath(new URL('../../uploads/', import.meta.url));
+router.post('/site-videos', express.raw({ type: ['video/mp4', 'video/webm'], limit: '50mb' }), asyncRoute(async (req, res) => {
+  const bytes = req.body;
+  const mp4 = Buffer.isBuffer(bytes) && bytes.length > 12 && bytes.toString('ascii', 4, 8) === 'ftyp' && req.is('video/mp4');
+  const webm = Buffer.isBuffer(bytes) && bytes.length > 4 && bytes.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3])) && req.is('video/webm');
+  if (!mp4 && !webm) throw fail(422, 'INVALID_VIDEO', 'Choose an MP4 or WebM video under 50 MB.');
+  const ext = mp4 ? 'mp4' : 'webm';
+  const { CLOUDINARY_CLOUD_NAME: cloud, CLOUDINARY_API_KEY: key, CLOUDINARY_API_SECRET: secret } = process.env;
+  if (cloud && key && secret) {
+    const timestamp = Math.floor(Date.now() / 1000).toString();
+    const signature = createHash('sha1').update(`timestamp=${timestamp}${secret}`).digest('hex');
+    const form = new FormData(); form.append('file', new Blob([bytes], { type: req.headers['content-type'] }), `process.${ext}`); form.append('api_key', key); form.append('timestamp', timestamp); form.append('signature', signature);
+    const response = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloud)}/video/upload`, { method: 'POST', body: form });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result?.secure_url) throw fail(502, 'UPLOAD_FAILED', 'Video storage rejected the upload.');
+    return ok(res, { url: result.secure_url }, 201);
+  }
+  if (process.env.NODE_ENV === 'production') throw fail(503, 'MEDIA_UNCONFIGURED', 'Video upload requires Cloudinary configuration.');
+  await mkdir(uploadDir, { recursive: true });
+  const filename = `${randomUUID()}.${ext}`;
+  await writeFile(path.join(uploadDir, filename), bytes, { flag: 'wx' });
+  ok(res, { url: `/api/v1/media/${filename}` }, 201);
+}));
 router.post('/product-images', express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '5mb' }), asyncRoute(async (req, res) => {
   const bytes = req.body;
   if (!Buffer.isBuffer(bytes)) throw fail(422, 'INVALID_IMAGE', 'Choose a JPEG, PNG or WebP image under 5 MB.');
@@ -94,6 +116,8 @@ router.post('/testimonials', asyncRoute(async (req, res) => { const input = z.ob
 router.get('/coupons', asyncRoute(async (_req, res) => ok(res, { items: await Coupon.find().sort('-createdAt') })));
 router.post('/coupons', asyncRoute(async (req, res) => { const input = z.object({ code: z.string().min(2), type: z.enum(['PERCENTAGE', 'FIXED']), value: z.number().int().positive(), minimumSpend: z.number().int().nonnegative().optional(), active: z.boolean().optional(), startsAt: z.string().datetime().optional(), endsAt: z.string().datetime().optional(), maxUses: z.number().int().positive().optional() }).parse(req.body); const item = await Coupon.create({ ...input, code: input.code.toUpperCase() }); ok(res, { item }, 201); }));
 router.get('/settings', asyncRoute(async (_req, res) => { const rows = await Setting.find(); ok(res, { settings: Object.fromEntries(rows.map(x => [x.key, x.value])) }); }));
+router.get('/site-content', asyncRoute(async (_req, res) => { const item = await Setting.findOne({ key: 'siteContent' }); ok(res, { content: item?.value || {} }); }));
+router.put('/site-content', asyncRoute(async (req, res) => { const content = z.object({ content: z.object({}).passthrough() }).parse(req.body).content; await Setting.findOneAndUpdate({ key: 'siteContent' }, { value: content }, { upsert: true, new: true }); await log(req, 'SITE_CONTENT_UPDATE', 'Setting', 'siteContent'); ok(res, { content }); }));
 router.put('/settings', asyncRoute(async (req, res) => { const input = z.object({ processVideoUrl: z.string().url().refine(value => value.startsWith('https://'), 'Use an HTTPS video URL').nullable().optional(), supportEmail: z.string().email().nullable().optional(), supportPhone: publicPhone, supportWhatsApp: publicPhone, showLabReports: z.boolean().optional(), showCertificates: z.boolean().optional(), googleBusinessUrl: z.string().url().nullable().optional(), googleReadReviewsUrl: z.string().url().nullable().optional(), googleWriteReviewUrl: z.string().url().nullable().optional(), shippingFlatRate: z.number().int().nonnegative().optional(), freeShippingThreshold: z.number().int().nonnegative().optional() }).parse(req.body); await Promise.all(Object.entries(input).map(([key, value]) => Setting.findOneAndUpdate({ key }, { value }, { upsert: true, new: true }))); await log(req, 'SETTINGS_UPDATE', 'Setting', 'store'); ok(res, { settings: input }); }));
 router.get('/audit-logs', asyncRoute(async (_req, res) => ok(res, { items: await AuditLog.find().populate('actor', 'name email').sort('-createdAt').limit(100) })));
 export default router;

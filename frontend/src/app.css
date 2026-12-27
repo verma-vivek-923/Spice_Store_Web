@@ -1773,6 +1773,9 @@
   .admin-app .content-repeater { gap: 1.1rem; background: #f7f3ee; padding-block: 1.25rem; }
   .admin-app .content-repeat-card { border: 1px solid #d9c8b8; border-left: 4px solid #c77853; box-shadow: 0 5px 16px #493b3310; }
   .admin-app .content-card-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; flex-shrink: 0; }
+  .admin-app .content-delete-icon { display: grid; width: 2.75rem; height: 2.75rem; place-items: center; border: 1px solid #ebd2cb; border-radius: .4rem; color: #a33c31; background: #fff8f6; }
+  .admin-app .content-delete-icon:hover:not(:disabled) { background: #fbe7e2; }
+  .admin-app .content-delete-icon:disabled { opacity: .5; cursor: not-allowed; }
   .admin-app .content-inline-field { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .9rem 1rem; border: 1px solid #e9ded3; border-radius: .6rem; background: #fffaf5; }
   .admin-app .content-inline-field > div:first-child { flex: 1; min-width: 0; }
   .admin-app .content-inline-field small { color: #87624a; font-size: .72rem; font-weight: 700; }

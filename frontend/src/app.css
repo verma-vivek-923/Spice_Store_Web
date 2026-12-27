@@ -832,6 +832,7 @@
   .customer-app .store-header nav a.active { background: #f9e7df; color: #51443b; }
   .customer-app .store-header nav a:hover:not(.active) { background: #f8ecdc; color: #8e3c2f; }
   .customer-app .store-header .mobile-cart-link { display: none; }
+  .customer-app .store-header .mobile-nav-icon { display: none; }
   .customer-app .store-header .header-search {
     display: flex;
     width: clamp(10rem, 17vw, 15rem);
@@ -955,6 +956,17 @@
   }
   .customer-app .account-dropdown a:hover,
   .customer-app .account-dropdown button:hover { background: var(--chili-wash); color: var(--chili-strong); }
+  .customer-app .account-dropdown .account-option { gap: .7rem; }
+  .customer-app .account-option-icon { display: grid; width: 2rem; height: 2rem; flex: 0 0 2rem; place-items: center; border-radius: .6rem; }
+  .customer-app .account-dropdown .account-option-dashboard { color: #385f48; }
+  .customer-app .account-option-dashboard .account-option-icon { background: #e1eee2; }
+  .customer-app .account-dropdown .account-option-orders { color: #75511a; }
+  .customer-app .account-option-orders .account-option-icon { background: #f7ebca; }
+  .customer-app .account-dropdown .account-option-addresses { color: #315f79; }
+  .customer-app .account-option-addresses .account-option-icon { background: #dfedf5; }
+  .customer-app .account-dropdown .account-option-logout { color: #993f35; }
+  .customer-app .account-option-logout .account-option-icon { background: #f9e2dd; }
+  .customer-app .account-dropdown .account-option:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
   .customer-app .store-header .bag { border: 1px solid #edd4a3; background: #fff1cf; color: #654719; }
   .customer-app .store-header .bag i { top: -.1rem; right: -.1rem; min-height: 1.15rem; min-width: 1.15rem; border: 2px solid var(--cream); }
   .customer-app nav a {
@@ -1477,6 +1489,8 @@
     to { opacity: 1; transform: scale(1) rotate(0); }
   }
   @media (max-width: 767px) {
+    .customer-app .store-header nav .mobile-nav-icon { display: block; flex: 0 0 auto; }
+    .customer-app .store-header nav.open a { gap: .65rem; }
     .customer-app .store-announcement { gap: .25rem; padding-inline: .55rem; font-size: .6rem; }
     .customer-app .store-header { position: sticky; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-rows: auto; min-height: 4.4rem; gap: .3rem .5rem; padding-block: .5rem; }
     .customer-app .store-header .brand { min-width: 0; }

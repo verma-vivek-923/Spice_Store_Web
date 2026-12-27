@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react'; import { createRoot } from 'react-dom/client'; import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'; import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'; import { ShoppingBag, Menu, X, Minus, Plus, ArrowRight, Leaf, Search, ShieldCheck } from 'lucide-react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react'; import { createRoot } from 'react-dom/client'; import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'; import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'; import { ShoppingBag, Menu, X, Minus, Plus, ArrowRight, Leaf, Search, ShieldCheck, ClipboardList, LayoutDashboard, MapPin, LogOut, House, Store as StoreIcon, BookOpen, CircleHelp } from 'lucide-react';
 import { request } from './api.js';
 import Home from './Home.jsx';
 import PhoneInput from './PhoneInput.jsx';
@@ -99,11 +99,11 @@ function Header({ site: initialSite } = {}) {
         <span className="brand-name"><span>{site.branding.name}</span><b>{site.branding.accent}</b></span>
       </Link>
       <nav ref={navRef} id="store-navigation" aria-label="Main navigation" className={open ? 'open' : ''}>
-        <NavLink to="/" end onClick={() => setOpen(false)}>Home</NavLink>
-        <NavLink to="/shop" onClick={() => setOpen(false)}>Shop spices</NavLink>
-        <a href="/#story" onClick={() => setOpen(false)}>Our story</a>
-        <a href="/#faq" onClick={() => setOpen(false)}>FAQs</a>
-        <NavLink to="/orders" onClick={() => setOpen(false)}>Orders</NavLink>
+        <NavLink to="/" end onClick={() => setOpen(false)}><House className="mobile-nav-icon" size={18} aria-hidden="true" />Home</NavLink>
+        <NavLink to="/shop" onClick={() => setOpen(false)}><StoreIcon className="mobile-nav-icon" size={18} aria-hidden="true" />Shop spices</NavLink>
+        <a href="/#story" onClick={() => setOpen(false)}><BookOpen className="mobile-nav-icon" size={18} aria-hidden="true" />Our story</a>
+        <a href="/#faq" onClick={() => setOpen(false)}><CircleHelp className="mobile-nav-icon" size={18} aria-hidden="true" />FAQs</a>
+        <NavLink to="/orders" onClick={() => setOpen(false)}><ClipboardList className="mobile-nav-icon" size={18} aria-hidden="true" />Orders</NavLink>
         <NavLink className="mobile-cart-link" to="/cart" onClick={() => setOpen(false)}>
           <ShoppingBag size={18} aria-hidden="true" />
           <span>Shopping bag</span>
@@ -139,18 +139,22 @@ function Header({ site: initialSite } = {}) {
           >{accountInitial}</button>
           <div className="account-dropdown" id="account-dropdown">
             <p className="account-dropdown-name">{accountName}</p>
-            <NavLink to="/orders" onClick={event => {
+            {user.role === 'ADMIN' && <NavLink className="account-option account-option-dashboard" to="/admin" onClick={event => {
               setAccountOpen(false);
               event.currentTarget.blur();
-            }}>Orders</NavLink>
-            <NavLink to="/addresses" onClick={event => {
+            }}><span className="account-option-icon"><LayoutDashboard size={18} aria-hidden="true" /></span>Dashboard</NavLink>}
+            <NavLink className="account-option account-option-orders" to={user.role === 'ADMIN' ? '/admin/orders' : '/orders'} onClick={event => {
               setAccountOpen(false);
               event.currentTarget.blur();
-            }}>Addresses</NavLink>
-            <button type="button" onClick={() => {
+            }}><span className="account-option-icon"><ClipboardList size={18} aria-hidden="true" /></span>Orders</NavLink>
+            {user.role !== 'ADMIN' && <NavLink className="account-option account-option-addresses" to="/addresses" onClick={event => {
+              setAccountOpen(false);
+              event.currentTarget.blur();
+            }}><span className="account-option-icon"><MapPin size={18} aria-hidden="true" /></span>Addresses</NavLink>}
+            <button className="account-option account-option-logout" type="button" onClick={() => {
               setAccountOpen(false);
               logout();
-            }}>Sign out</button>
+            }}><span className="account-option-icon"><LogOut size={18} aria-hidden="true" /></span>Sign out</button>
           </div>
         </div> : <Link className="account" to="/login">Sign in</Link>}
         <Link aria-label="View shopping bag" className="bag" to="/cart">

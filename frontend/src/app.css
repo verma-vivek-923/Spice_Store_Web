@@ -6,11 +6,11 @@
 @layer base {
   :root {
     --ink: #342823;
-    --chili: #df1b22;
-    --chili-strong: #a9141a;
+    --chili: #DC1D1E;
+    --chili-strong: #a41319;
     --chili-wash: #f4d9d6;
     --leaf: #647553;
-    --saffron: #df1b22;
+    --saffron: #DC1D1E;
     --cream: #fffaf4;
     --turmeric: #e99d98;
     --parchment: #f4e9db;
@@ -402,7 +402,7 @@
     overflow: hidden;
     gap: 1rem;
     padding: clamp(2rem, 5vw, 4rem);
-    background: radial-gradient(ellipse at 95% 10%, #df1b2237, transparent 34%), linear-gradient(145deg, #263f32 0%, #1e382d 58%, #172d24 100%);
+    background: radial-gradient(ellipse at 95% 10%, #dc1d1e37, transparent 34%), linear-gradient(145deg, #263f32 0%, #1e382d 58%, #172d24 100%);
     color: #fffaf1;
   }
   .customer-app .auth-welcome::after {
@@ -781,14 +781,14 @@
     justify-content: center;
     gap: .65rem;
     padding: .15rem clamp(.5rem, 2.5vw, 1.5rem);
-    background: linear-gradient(105deg, #edc5c1, #d99490);
-    color: #57272a;
+    background: linear-gradient(105deg, #a9161b, #780d12);
+    color: #fffaf4;
     font-size: .66rem;
     letter-spacing: .035em;
   }
-  .customer-app .store-announcement > span { min-width: 0; color: #57272a; }
-  .customer-app .store-announcement a { display: inline-flex; min-height: 1.7rem; align-items: center; gap: .3rem; color: #8b2025; font-weight: 700; text-decoration: none; }
-  .customer-app .store-announcement a:hover { color: var(--ink); }
+  .customer-app .store-announcement > span { min-width: 0; color: #fffaf4; }
+  .customer-app .store-announcement a { display: inline-flex; min-height: 1.7rem; align-items: center; gap: .3rem; color: #fffaf4; font-weight: 700; text-decoration: none; }
+  .customer-app .store-announcement a:hover { color: #ffe4e1; }
   .customer-app .announcement-dismiss {
     display: grid;
     width: 1.7rem;
@@ -798,7 +798,7 @@
     border: 1px solid #8b202535;
     border-radius: 50%;
     background: #ffffff70;
-    color: #57272a;
+    color: #610c13;
     cursor: pointer;
     transition: background-color .18s ease, transform .18s ease;
   }
@@ -1001,7 +1001,7 @@
   }
   .customer-app .home-page .hero-content .hero-action-primary {
     border-color: #ffffffc7;
-    background-image: linear-gradient(110deg, #b6121bdf 0%, #ad151ddb 48%, #a9141ae8 100%);
+    background-image: linear-gradient(110deg, #b4171bdf 0%, #a51419db 48%, #941118e8 100%);
     color: white;
   }
   .customer-app .home-page .hero-content .hero-action-secondary {
@@ -1033,7 +1033,7 @@
     overflow: hidden;
     border: 1px solid #edcfbd;
     border-radius: 2rem;
-    background: radial-gradient(ellipse at 10% 10%, #dfaba6 0, transparent 48%), linear-gradient(125deg, #f2d9d5, #e4c2bd);
+    background: radial-gradient(ellipse at 10% 10%, #ad292b 0, transparent 48%), linear-gradient(125deg, #90181c, #650d12);
     box-shadow: 0 24px 65px #7a3e2618;
   }
   .customer-app .home-page .hero > div:first-child {
@@ -1045,7 +1045,9 @@
   .customer-app .home-page .hero h1 {
     max-width: 12ch;
     font-size: clamp(2.25rem, min(5.2vw, 7dvh), 4.5rem);
+    color: #fffaf4;
   }
+  .customer-app .home-page .hero-content .eyebrow { color: #ffe3df; }
   .customer-app .home-page .hero h1 {
     display: -webkit-box;
     overflow: hidden;
@@ -1054,6 +1056,7 @@
   }
   .customer-app .home-page .hero-copy {
     max-width: 38rem;
+    color: #fff2ef;
     display: -webkit-box;
     overflow: hidden;
     -webkit-box-orient: vertical;
@@ -1070,7 +1073,7 @@
   .customer-app .home-page .hero-image {
     position: relative;
     min-height: 0;
-    background: linear-gradient(145deg, #eccac6, #dfb5b0);
+    background: linear-gradient(145deg, #90181c, #650d12);
   }
   .customer-app .home-page .hero-image::after {
     position: absolute;
@@ -1096,7 +1099,7 @@
     transition: background-color .2s ease, transform .2s ease;
   }
   .customer-app .hero-dot:hover, .customer-app .hero-play:hover { background: var(--chili-wash); color: var(--chili-strong); transform: scale(1.08); }
-  .customer-app .home-page .hero h1 em { color: var(--chili-strong); }
+  .customer-app .home-page .hero h1 em { color: #ffe3df; }
   .customer-app .home-page .section-head { margin-bottom: clamp(1rem, 2.5vw, 1.75rem); }
   .customer-app .home-page .section-head h2 {
     margin: .15rem 0 .4rem;
@@ -1359,16 +1362,16 @@
     gap: clamp(1.5rem, 4vw, 4rem);
     border: 1px solid #efd3c2;
     border-radius: 2rem;
-    background: radial-gradient(ellipse at 100% 0, #dca5a0 0, transparent 38%), linear-gradient(125deg, #f2d9d5, #e5c2be);
+    background: radial-gradient(ellipse at 100% 0, #ad292b 0, transparent 38%), linear-gradient(125deg, #90181c, #650d12);
     padding: clamp(1.5rem, 5vw, 4rem);
     color: var(--ink);
     box-shadow: 0 20px 54px #783a2517;
   }
   .customer-app .contact-heading { max-width: 44rem; }
-  .customer-app .contact-heading .eyebrow { color: var(--chili-strong); }
-  .customer-app .contact-heading h2 { max-width: 20ch; margin: .55rem 0 .8rem; color: var(--ink); font-family: var(--display-font); font-size: clamp(2rem, 3.8vw, 3.1rem); line-height: 1.04; }
-  .customer-app .contact-heading h2 em { color: var(--chili-strong); }
-  .customer-app .contact-heading > p:not(.eyebrow) { max-width: 40rem; color: var(--store-muted); line-height: 1.7; }
+  .customer-app .contact-heading .eyebrow { color: #ffe3df; }
+  .customer-app .contact-heading h2 { max-width: 20ch; margin: .55rem 0 .8rem; color: #fffaf4; font-family: var(--display-font); font-size: clamp(2rem, 3.8vw, 3.1rem); line-height: 1.04; }
+  .customer-app .contact-heading h2 em { color: #ffe3df; }
+  .customer-app .contact-heading > p:not(.eyebrow) { max-width: 40rem; color: #fff2ef; line-height: 1.7; }
   .customer-app .contact-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
   .customer-app .contact-action { display: inline-flex; min-height: 3.25rem; align-items: center; justify-content: center; gap: .55rem; border-radius: 999px; background: var(--chili); padding: .7rem 1.25rem; color: white; font-weight: 750; text-decoration: none; box-shadow: 0 8px 20px #a9141a20; transition: transform .2s ease, background-color .2s ease, box-shadow .2s ease; }
   .customer-app .contact-action:hover { transform: translateY(-2px); background: var(--chili-strong); color: white; box-shadow: 0 12px 24px #b94b4030; }
@@ -1386,17 +1389,17 @@
   .customer-app .contact-card dd { min-width: 0; margin: .25rem 0 0 3.45rem; color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
   .customer-app .contact-card dd a { color: var(--ink); text-decoration: none; }
   .customer-app .contact-card dd a:hover { color: var(--chili-strong); text-decoration: underline; text-underline-offset: .25rem; }
-  .customer-app .contact-empty { border: 1px solid #ead9cc; border-radius: 1rem; padding: 1rem; color: var(--store-muted); }
+  .customer-app .contact-empty { border: 1px solid #ead9cc; border-radius: 1rem; padding: 1rem; color: #fff2ef; }
   .customer-app .home-page .testimonial-section {
     width: min(94%, 1400px);
     max-width: none;
     margin: 1.25rem auto;
     border-radius: 2rem;
-    background: radial-gradient(ellipse at 90% 0, #dfa9a4 0, transparent 38%), linear-gradient(135deg, #f4dedb, #e8c9c5);
-    color: var(--ink);
+    background: radial-gradient(ellipse at 90% 0, #ad292b 0, transparent 38%), linear-gradient(135deg, #90181c, #650d12);
+    color: #fffaf4;
   }
-  .customer-app .testimonial-section .eyebrow { color: var(--chili-strong); }
-  .customer-app .testimonial-section .section-head h2 { color: var(--ink); }
+  .customer-app .testimonial-section .eyebrow { color: #ffe3df; }
+  .customer-app .testimonial-section .section-head h2 { color: #fffaf4; }
   .customer-app .testimonial-section > div[aria-label="Sample review cards"] { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
   .customer-app .testimonial-section .review-card {
     position: relative;
@@ -1701,9 +1704,9 @@
       background: none;
       text-align: center;
     }
-    .customer-app .home-page .hero-content .eyebrow { color: var(--leaf); }
-    .customer-app .home-page .hero h1 { color: var(--ink); text-shadow: none; }
-    .customer-app .home-page .hero-copy { color: var(--store-muted); text-shadow: none; }
+    .customer-app .home-page .hero-content .eyebrow { color: #ffe3df; }
+    .customer-app .home-page .hero h1 { color: #fffaf4; text-shadow: none; }
+    .customer-app .home-page .hero-copy { color: #fff2ef; text-shadow: none; }
     .customer-app .home-page .hero-content > div:first-of-type { justify-content: center; }
     .customer-app .home-page .hero-content > div:last-child {
       position: static;

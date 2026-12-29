@@ -138,13 +138,13 @@ function Catalogue({ categories, products, ProductCard, add, content }) {
     <SectionHeading label={content.catalogue.label} title={content.catalogue.title}>
       <p className="max-w-2xl text-[color:var(--store-muted)]">{content.catalogue.copy}</p>
     </SectionHeading>
-    {categories.length > 0 && <div className="mb-5 flex flex-wrap gap-2" aria-label="Filter by collection">
+    {categories.length > 0 && <div className="collection-filters mb-5 flex flex-wrap gap-2" role="group" aria-label="Filter by collection">
       {[{ _id: '', name: 'All spices' }, ...categories].map(item => <button
         key={item._id}
         type="button"
         aria-pressed={category === item._id}
         onClick={() => setCategory(item._id)}
-        className="min-h-11 rounded-full border border-[color:var(--leaf)] px-4 text-sm font-semibold text-[color:var(--leaf)] aria-pressed:bg-[color:var(--leaf)] aria-pressed:text-white"
+        className="min-h-11 rounded-full border border-[color:var(--chili)] px-4 text-sm font-semibold text-[color:var(--chili-strong)] transition-colors hover:bg-[color:var(--chili-wash)] aria-pressed:bg-[color:var(--chili)] aria-pressed:text-white hover:aria-pressed:bg-[color:var(--chili-strong)]"
       >{item.name}</button>)}
     </div>}
     {visible.length > 0 ? <>

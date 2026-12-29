@@ -21,6 +21,20 @@ function PreviewBadge() {
   return <span className="inline-block rounded-full bg-[color:var(--parchment)] px-3 py-1 text-xs font-bold text-[color:var(--ink)]">Sample · Development only</span>;
 }
 
+function HeroImage({ slide, priority }) {
+  const [loaded, setLoaded] = useState(null);
+  const [backdrop, setBackdrop] = useState(null);
+  // Keep the last photo visible until the next one has loaded and faded in.
+  return <div className="hero-image">
+    {backdrop && backdrop !== slide.image && <img key={backdrop} src={backdrop} alt="" />}
+    <img key={slide.image} src={slide.image} alt={slide.alt} fetchpriority={priority ? 'high' : 'auto'}
+      className={backdrop === slide.image ? undefined : loaded === slide.image ? 'hero-image-ready' : 'hero-image-loading'}
+      onLoad={() => setLoaded(slide.image)}
+      onError={() => setBackdrop(slide.image)}
+      onAnimationEnd={() => setBackdrop(slide.image)} />
+  </div>;
+}
+
 function Hero({ content }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -34,10 +48,10 @@ function Hero({ content }) {
   }, [entries.length, paused]);
   if (!slide) return null;
   return <section className="hero" aria-label="Featured pantry picks">
-    <div key={selected} className="hero-content">
-      <p className="eyebrow" aria-live="polite">{slide.label} · {selected + 1}/{entries.length}</p>
-      <h1>{slide.title}</h1>
-      <p className="hero-copy">{slide.copy}</p>
+    <div className="hero-content">
+      <p className="eyebrow" aria-live="polite"><span key={selected}>{slide.label} · {selected + 1}/{entries.length}</span></p>
+      <h1 key={`title-${selected}`}>{slide.title}</h1>
+      <p key={`copy-${selected}`} className="hero-copy">{slide.copy}</p>
       <div className="flex flex-wrap items-center gap-2">
         {slide.target?.startsWith('/') ? <Link className="button button-glass hero-action-primary" to={slide.target}>{slide.action}</Link> : <a className="button button-glass hero-action-primary" href={slide.target || '#collections'}>{slide.action}</a>}
         <a className="button button-outline button-glass hero-action-secondary" href="#collections">Browse collections</a>
@@ -56,7 +70,7 @@ function Hero({ content }) {
           aria-label={`Show featured slide ${position + 1}: ${entry.label}`}
           aria-pressed={selected === position}
           onClick={() => setIndex(position)}
-        ><span className={selected === position ? 'size-3 rounded-full bg-[color:var(--chili)]' : 'size-2.5 rounded-full border border-[color:var(--leaf)]'} /></button>)}
+        ><span className={selected === position ? 'size-3 rounded-full' : 'size-2.5 rounded-full border'} /></button>)}
         {entries.length > 1 && <button
           type="button"
           className="hero-play grid size-11 place-items-center rounded-full"
@@ -72,7 +86,7 @@ function Hero({ content }) {
         >{paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}</button>}
       </div>
     </div>
-    <div className="hero-image"><img key={slide.image} src={slide.image} alt={slide.alt} fetchpriority={selected === 0 ? 'high' : 'auto'} /></div>
+    <HeroImage slide={slide} priority={selected === 0} />
   </section>;
 }
 

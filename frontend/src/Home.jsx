@@ -235,7 +235,7 @@ function Contact({ content, section }) {
         </div>}
       </div>
       {channels.length ? <dl className="contact-cards">
-        {channels.map(({ label, Icon, text, href, external }) => <div key={label} className="contact-card">
+        {channels.map(({ label, Icon, text, href, external }) => <div key={label} className={`contact-card contact-card-${label.toLowerCase()}`}>
           <dt><span className="contact-icon"><Icon size={19} className="shrink-0" aria-hidden="true" /></span><span>{label}</span></dt>
           <dd>{href ? <a
             href={href}
@@ -303,12 +303,12 @@ export default function Home({ ProductCard, add }) {
       : <Catalogue key={path} categories={categories} products={products} ProductCard={ProductCard} add={add} content={content} />}
     <ProcessVideos processVideo={processVideo} content={content} />
     <section id="story" className="section feature scroll-mt-24">
-      <div className="feature-art overflow-hidden rounded-2xl"><img src={content.story.image || wholeSpiceImage} alt={content.story.alt} loading="lazy" /></div>
-      <div>
+      <div className="feature-art overflow-hidden rounded-[1.5rem]"><img src={content.story.image || wholeSpiceImage} alt={content.story.alt} loading="lazy" /></div>
+      <div className="feature-copy">
         <p className="eyebrow">{content.story.label}</p>
         <h2>{content.story.title}</h2>
         <p>{content.story.copy}</p>
-        <Link to="/shop" className="button button-outline mt-5">{content.story.action}</Link>
+        <Link to="/shop" className="button feature-action mt-5">{content.story.action}</Link>
       </div>
     </section>
     {(sections.showReports || sections.showCertificates) && <section id="quality" className="section scroll-mt-24">

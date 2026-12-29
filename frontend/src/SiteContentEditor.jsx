@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpenText, Check, ChevronRight, CircleHelp, FileText, Image, LayoutTemplate, ListPlus, LoaderCircle, MessageCircle, PanelTop, Pencil, Save, ShieldCheck, Sparkles, Store, Trash2, X } from 'lucide-react';
+import { BookOpenText, Check, ChevronRight, CircleHelp, FileText, Image, LayoutTemplate, ListPlus, LoaderCircle, Mail, MessageCircle, PanelTop, Pencil, Phone, Save, ShieldCheck, Sparkles, Store, Trash2, Upload, Video, X } from 'lucide-react';
 import { apiUrl, mediaUrl, request as api } from './api.js';
 import { notify } from './notifications.js';
 import { defaultSiteContent, resolveSiteContent } from './siteContent.js';
@@ -24,7 +24,6 @@ const sections = [
 ];
 
 const fieldSets = {
-  branding: [['name', 'Store name'], ['accent', 'Name accent']],
   announcement: [['text', 'Message'], ['actionLabel', 'Button label'], ['actionUrl', 'Button link']],
   catalogue: [['label', 'Eyebrow'], ['title', 'Title'], ['copy', 'Description', 'textarea'], ['action', 'Button label']],
   process: [['title', 'Section heading']],
@@ -47,32 +46,95 @@ function InlineField({ label, value, onSave, saving }) {
 
 function MediaField({ label, value, onChange, video = false, onBusyChange }) {
   const [busy, setBusy] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [error, setError] = useState('');
+  const hintId = useId();
   const mounted = useRef(true);
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  const upload = async event => {
-    const file = event.target.files?.[0]; if (!file) return;
-    setBusy(true); onBusyChange?.(true);
+  // Apply the uploaded URL to the latest draft, including edits made during the request.
+  const applyChange = useRef(onChange);
+  useEffect(() => { applyChange.current = onChange; }, [onChange]);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; onBusyChange?.(false); };
+  }, [onBusyChange]);
+
+  const formats = video ? ['video/mp4', 'video/webm'] : ['image/jpeg', 'image/png', 'image/webp'];
+  const maxMB = video ? 50 : 5;
+  const formatLabel = video ? 'MP4 or WebM' : 'JPEG, PNG or WebP';
+  const upload = async files => {
+    if (busy || !files.length) return;
+    if (files.length !== 1) return setError('Choose one file at a time.');
+    const file = files[0];
+    if (!formats.includes(file.type)) return setError(`Choose a file in one of these formats — ${formatLabel}.`);
+    if (!file.size) return setError('This file is empty. Choose another file.');
+    if (file.size > maxMB * 1024 * 1024) return setError(`This file is too large. Choose a file of ${maxMB} MB or less.`);
+    setError('');
+    setBusy(true);
+    onBusyChange?.(true);
     try {
       const response = await fetch(apiUrl(`/admin/${video ? 'site-videos' : 'product-images'}`), { method: 'POST', credentials: 'include', headers: { 'Content-Type': file.type }, body: file });
-      const result = await response.json();
+      const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.data?.url) throw new Error(result.error?.message || 'Upload failed.');
       const uploadedUrl = result.data.url.startsWith('/') && /^https?:\/\//i.test(import.meta.env.VITE_API_BASE_URL || '') ? mediaUrl(result.data.url) : result.data.url;
-      if (mounted.current) { onChange(uploadedUrl); notify('success', `${label} uploaded. Save changes to show it on your store.`); }
-    } catch (error) { if (mounted.current) notify('error', error.message); } finally { if (mounted.current) { setBusy(false); onBusyChange?.(false); event.target.value = ''; } }
+      if (mounted.current) {
+        applyChange.current(uploadedUrl);
+        notify('success', `${label} uploaded. Save changes to show it on your store.`);
+      }
+    } catch (error) {
+      if (mounted.current) setError(error.message);
+    } finally {
+      if (mounted.current) { setBusy(false); onBusyChange?.(false); }
+    }
   };
-  return <div className="content-media"><div className="content-media-preview">{value ? video ? <video src={value} controls /> : <img src={value} alt="Current selection" /> : <Image size={30} />}</div><div><strong>{label}</strong><p>{video ? 'MP4 or WebM, up to 50 MB' : 'JPEG, PNG or WebP, up to 5 MB'}</p><label className="content-upload">{busy ? 'Uploading…' : value ? 'Replace file' : 'Choose file'}<input type="file" accept={video ? 'video/mp4,video/webm' : 'image/jpeg,image/png,image/webp'} disabled={busy} onChange={upload} /></label>{value && <button type="button" className="content-remove-media" onClick={() => onChange('')}>Remove</button>}</div></div>;
+  const EmptyIcon = video ? Video : Image;
+  return <div className={`content-media${dragging ? ' is-dragging' : ''}`} aria-busy={busy}
+    onDragOver={event => { event.preventDefault(); if (!busy && event.dataTransfer.types.includes('Files')) setDragging(true); }}
+    onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false); }}
+    onDrop={event => { event.preventDefault(); setDragging(false); upload(event.dataTransfer.files); }}>
+    <div className="content-media-row">
+      <div className="content-media-preview">
+        {!value ? <EmptyIcon size={24} aria-hidden="true" /> : video
+          ? <video src={value} controls preload="metadata" aria-label={label} />
+          : <img src={value} alt={label} />}
+      </div>
+      <div className="content-media-details">
+        <strong>{label}</strong>
+        <p id={hintId}>{formatLabel} up to {maxMB} MB</p>
+        <span className="content-drop-hint">{dragging ? 'Drop to upload' : 'Drag and drop here'}</span>
+      </div>
+      <div className="content-media-actions">
+        <label className="content-upload">
+          {busy ? <LoaderCircle className="animate-spin" size={16} /> : <Upload size={16} />}
+          {busy ? 'Uploading…' : value ? 'Replace file' : 'Choose file'}
+          <input type="file" accept={formats.join(',')} disabled={busy} aria-describedby={hintId}
+            onChange={event => { upload(event.target.files); event.target.value = ''; }} />
+        </label>
+        {value && <button type="button" className="content-remove-media" disabled={busy}
+          onClick={() => { setError(''); onChange(''); }}><Trash2 size={16} />Remove</button>}
+      </div>
+    </div>
+    {error && <p role="alert">{error}</p>}
+  </div>;
 }
 
 function ContactCards({ settings, onSave, saving, order, onMove }) {
   const [editing, setEditing] = useState(null);
   const [draft, setDraft] = useState('');
-  const cards = { supportPhone: ['Mobile', 'tel'], supportWhatsApp: ['WhatsApp', 'tel'], supportEmail: ['Email', 'email'] };
+  const cards = {
+    supportPhone: ['Mobile', 'tel', Phone],
+    supportWhatsApp: ['WhatsApp', 'tel', MessageCircle],
+    supportEmail: ['Email', 'email', Mail],
+  };
   return <div className="content-repeater">
     <div className="repeat-toolbar"><h3>Contact methods</h3></div>
     {order.map((key, index) => {
-    const [label, type] = cards[key];
+    const [label, type, Icon] = cards[key];
     return <article key={key} className="content-repeat-card">
-    <div className="content-repeat-head"><span className="repeat-position">{index + 1}</span><div className="content-summary"><strong>{label}</strong><span>{settings[key] || 'Not set'}</span></div><div className="content-card-actions">
+    <div className="content-repeat-head">
+      <span className="repeat-position">{index + 1}</span>
+      <span className="content-repeat-thumbnail" aria-hidden="true"><Icon size={21} /></span>
+      <div className="content-summary"><strong>{label}</strong><span>{settings[key] || 'Not set'}</span></div>
+      <div className="content-card-actions">
       {editing !== key && <MoveButtons name={label} index={index} count={order.length} disabled={editing !== null || saving} onMove={delta => onMove(moveItem(order, index, delta))} />}
       {editing === key ? <><button type="button" className="secondary" disabled={saving} onClick={() => setEditing(null)}>Cancel</button><button type="button" className="primary" disabled={saving} onClick={async () => { if (await onSave(key, draft.trim())) setEditing(null); }}>Save</button></> : <button type="button" className="secondary" disabled={editing !== null || saving} aria-expanded="false" onClick={() => { setDraft(settings[key] || ''); setEditing(key); }}><Pencil size={15} aria-hidden="true" />Edit</button>}</div></div>
     {editing === key && <div className="content-fields">{type === 'tel' ? <PhoneInput label={`${label} number`} value={draft} onChange={setDraft} /> : <Field label="Email address" type="email" value={draft} onChange={setDraft} />}<p className="content-editor-help">Clear the field to remove this contact method.</p></div>}
@@ -133,6 +195,7 @@ export default function SiteContentEditor() {
   const [settings, setSettings] = useState({});
   const [active, setActive] = useState('branding');
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [dirty, setDirty] = useState(false);
   useEffect(() => { if (data && !dirty) setContent(resolveSiteContent(data.content)); }, [data, dirty]);
   useEffect(() => { if (settingsData) setSettings(settingsData.settings || {}); }, [settingsData]);
@@ -164,15 +227,19 @@ export default function SiteContentEditor() {
   const [, ActiveIcon, activeTitle, activeDescription] = activeEntry;
   const headingFields = active === 'faq' ? [['label', 'Eyebrow'], ['title', 'Heading']] : (fieldSets[active] || []).filter(([key]) => ['label', 'title'].includes(key));
   return <div className="content-editor">
-    <div className="content-editor-intro"><div><p>STOREFRONT</p><h1>Website content</h1><span>Update the text, media and sections customers see.</span></div><div className="content-intro-actions"><span className={`content-save-state ${dirty ? 'is-dirty' : ''}`}><span aria-hidden="true" />{saving ? 'Publishing' : dirty ? 'Unsaved changes' : 'All changes published'}</span><a className="secondary" href="/" target="_blank" rel="noreferrer">Preview website <ChevronRight size={17} /></a><button type="submit" form="site-content-form" className="primary" disabled={saving}>{saving ? <LoaderCircle className="animate-spin" /> : <Save />} {saving ? 'Publishing…' : 'Publish changes'}</button></div></div>
+    <div className="content-editor-intro"><div><p>STOREFRONT</p><h1>Website content</h1><span>Update the text, media and sections customers see.</span></div><div className="content-intro-actions"><span className={`content-save-state ${dirty ? 'is-dirty' : ''}`}><span aria-hidden="true" />{saving ? 'Publishing' : dirty ? 'Unsaved changes' : 'All changes published'}</span><a className="secondary" href="/" target="_blank" rel="noreferrer">Preview website <ChevronRight size={17} /></a><button type="submit" form="site-content-form" className="primary" disabled={saving || uploading}>{saving ? <LoaderCircle className="animate-spin" /> : <Save />} {saving ? 'Publishing…' : 'Publish changes'}</button></div></div>
     <div className="content-editor-layout"><nav className="content-section-nav" aria-label="Website sections"><div className="content-nav-heading"><p>PAGE SECTIONS</p><span>{sections.length}</span></div>{[
       ['Store identity', ['branding', 'announcement']],
       ['Homepage', ['hero', 'benefits', 'catalogue', 'process', 'story', 'quality', 'contact', 'reviews']],
       ['Page footer', ['footerBenefits', 'faq']],
     ].map(([groupLabel, keys]) => <div className="content-nav-group" key={groupLabel}><p>{groupLabel}</p>{sections.filter(([key]) => keys.includes(key)).map(([key, Icon, label]) => <button type="button" key={key} className={key === active ? 'active' : ''} aria-current={key === active ? 'page' : undefined} onClick={() => setActive(key)}><Icon size={18} /><span>{label}</span><ChevronRight size={16} /></button>)}</div>)}</nav>
       <form id="site-content-form" className="content-form" onSubmit={save}><header className="content-section-header"><div className="content-section-title"><span className="content-icon"><ActiveIcon size={20} /></span><div><p>EDIT SECTION</p><h2>{activeTitle}</h2><small>{activeDescription}</small></div></div>{headingFields.length > 0 && <div className="content-section-headings">{headingFields.map(([key, label]) => <InlineField key={`${active}-${key}`} label={label} value={content[active][key]} saving={saving} onSave={async value => { if (await saveSectionField(active, key, value)) { updateField(active, key, value); return true; } return false; }} />)}</div>}</header>
-        {active === 'branding' && <div className="content-fields"><MediaField label="Store logo" value={content.branding.logoUrl} onChange={value => updateField('branding', 'logoUrl', value)} /></div>}
-        {active === 'story' && <div className="content-fields"><MediaField label="Story image" value={content.story.image} onChange={value => updateField('story', 'image', value)} /></div>}
+        {active === 'branding' && <div className="content-fields content-branding-fields">
+          <MediaField label="Store logo" value={content.branding.logoUrl} onBusyChange={setUploading} onChange={value => updateField('branding', 'logoUrl', value)} />
+          <Field label="Store name" value={content.branding.name} onChange={value => updateField('branding', 'name', value)} />
+          <Field label="Name accent" value={content.branding.accent} onChange={value => updateField('branding', 'accent', value)} />
+        </div>}
+        {active === 'story' && <div className="content-fields"><MediaField label="Story image" onBusyChange={setUploading} value={content.story.image} onChange={value => updateField('story', 'image', value)} /></div>}
         {active === 'process' && <Repeater key="video" kind="video" onSave={value => saveSectionField('process', 'videos', value)} saving={saving} items={content.process.videos ?? ((content.process.video ?? settings.processVideoUrl) ? [{ src: content.process.video ?? settings.processVideoUrl, title: content.process.videoTitle, description: content.process.videoDescription }] : [])} onChange={value => updateField('process', 'videos', value)} />}
         {active === 'catalogue' && <Showcase key="products" field="productIds" ids={content.catalogue.productIds}
           onChange={value => updateField('catalogue', 'productIds', value)} />}
@@ -193,7 +260,7 @@ export default function SiteContentEditor() {
         {active === 'hero' && <Repeater key="hero" kind="hero" onSave={value => saveSectionField('hero', 'slides', value)} saving={saving} items={content.hero.slides} onChange={value => updateField('hero', 'slides', value)} />}
         {['benefits', 'footerBenefits'].includes(active) && <Repeater key={active} kind="benefit" onSave={value => saveSectionField(active, null, value)} saving={saving} items={content[active]} onChange={value => updateSection(active, value)} />}
         {active === 'faq' && <Repeater key="faq" kind="faq" onSave={value => saveSectionField('faq', 'items', value)} saving={saving} items={content.faq.items} onChange={value => updateField('faq', 'items', value)} />}
-        <footer><span>{dirty ? 'You have unpublished changes.' : 'Your storefront is up to date.'}</span><button type="submit" className="primary" disabled={saving}>{saving ? <LoaderCircle className="animate-spin" /> : <Save />} {saving ? 'Publishing…' : 'Publish changes'}</button></footer>
+        <footer><span>{dirty ? 'You have unpublished changes.' : 'Your storefront is up to date.'}</span><button type="submit" className="primary" disabled={saving || uploading}>{saving ? <LoaderCircle className="animate-spin" /> : <Save />} {saving ? 'Publishing…' : 'Publish changes'}</button></footer>
       </form>
     </div>
   </div>;

@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { BadgeCheck, ChevronLeft, ChevronRight, FlaskConical, Leaf, Mail, MessageCircle, PackageCheck, Pause, Phone, Play, ShieldCheck, ShoppingBag, Truck } from 'lucide-react';
 import { request } from './api.js';
-import { homepageVisibility, publicLink } from './homepage.js';
+import { contactKeys, displayLimits, homepageVisibility, orderedKeys, productRequest, publicLink, qualityKeys, selectedItems } from './homepage.js';
 import { sampleCatalogue, sampleContact, sampleDocuments, sampleReviews } from './homepage-previews.js';
 import { resolveSiteContent } from './siteContent.js';
 
@@ -50,7 +50,7 @@ function Hero({ content }) {
           onClick={() => setIndex(position => (position - 1 + entries.length) % entries.length)}
         ><ChevronLeft size={18} aria-hidden="true" /></button>}
         {entries.map((entry, position) => <button
-          key={entry.label}
+          key={`${position}-${entry.label}`}
           type="button"
           className="hero-dot grid size-11 place-items-center rounded-full"
           aria-label={`Show featured slide ${position + 1}: ${entry.label}`}
@@ -136,7 +136,7 @@ function Catalogue({ categories, products, ProductCard, add, content }) {
     {visible.length > 0 ? <>
       {sliderControls}
       <div className="products product-rail" ref={rail}>
-      {visible.slice(0, 8).map(item => {
+      {visible.slice(0, displayLimits.productIds).map(item => {
         const variant = item.variants?.find(variant => variant.active && variant.onHand - variant.reserved - variant.allocated > 0);
         return <div key={item._id} className={`${card} home-product-tile flex flex-col gap-3`}>
           <ProductCard item={item} />
@@ -168,7 +168,7 @@ function QualityPanel({ title, label, type, Icon, documents }) {
     <h3 className="font-[family-name:var(--display-font)] text-2xl">{title}</h3>
     {documents.length > 0 ? <>
       <ul className="my-4 grid gap-2">
-        {documents.slice(0, 3).map(document => <li key={document._id} className="break-words border-b border-[color:var(--store-line)] pb-2">
+        {documents.map(document => <li key={document._id} className="break-words border-b border-[color:var(--store-line)] pb-2">
           <strong>{document.title}</strong>
           {(document.laboratoryName || document.issuingAuthority) && <p className="text-sm text-[color:var(--store-muted)]">{document.laboratoryName || document.issuingAuthority}</p>}
         </li>)}
@@ -188,11 +188,12 @@ function QualityPanel({ title, label, type, Icon, documents }) {
 
 function Contact({ content, section }) {
   const { supportPhone, supportWhatsApp, supportEmail } = content ?? {};
-  const channels = [
-    { label: 'Mobile', Icon: Phone, text: supportPhone, href: supportPhone && `tel:${supportPhone}` },
-    { label: 'WhatsApp', Icon: MessageCircle, text: 'Chat on WhatsApp', href: supportWhatsApp && `https://wa.me/${supportWhatsApp.slice(1)}`, external: true },
-    { label: 'Email', Icon: Mail, text: supportEmail, href: supportEmail && `mailto:${encodeURIComponent(supportEmail).replace('%40', '@')}` },
-  ].filter(channel => preview || channel.href);
+  const methods = {
+    supportPhone: { label: 'Mobile', Icon: Phone, text: supportPhone, href: supportPhone && `tel:${supportPhone}` },
+    supportWhatsApp: { label: 'WhatsApp', Icon: MessageCircle, text: 'Chat on WhatsApp', href: supportWhatsApp && `https://wa.me/${supportWhatsApp.slice(1)}`, external: true },
+    supportEmail: { label: 'Email', Icon: Mail, text: supportEmail, href: supportEmail && `mailto:${encodeURIComponent(supportEmail).replace('%40', '@')}` },
+  };
+  const channels = orderedKeys(contactKeys, section.contact.order).map(key => methods[key]).filter(channel => preview || channel.href);
   const contactLink = channels.find(channel => channel.label === 'Email' && channel.href)
     ?? channels.find(channel => channel.label === 'Mobile' && channel.href)
     ?? channels.find(channel => channel.label === 'WhatsApp' && channel.href);
@@ -239,11 +240,18 @@ function Contact({ content, section }) {
 export default function Home({ ProductCard, add }) {
   const { hash } = useLocation();
   const { data, isPending, refetch } = useQuery({ queryKey: ['home'], queryFn: () => request('/home') });
-  const { data: catalog } = useQuery({ queryKey: ['home-catalogue'], queryFn: () => request('/products?limit=100') });
   const sections = homepageVisibility(data, preview);
-  const featured = data?.featured ?? [];
-  const products = catalog?.items ?? featured;
   const content = resolveSiteContent(data?.homeContent?.siteContent);
+  const ids = content.catalogue.productIds;
+  const path = productRequest(ids);
+  const { data: catalog, isError: catalogError, refetch: retryCatalogue } = useQuery({
+    queryKey: ['home-catalogue', path], queryFn: () => request(path), enabled: Boolean(data && path),
+  });
+  const products = Array.isArray(ids)
+    ? selectedItems(catalog?.items ?? [], ids, displayLimits.productIds)
+    : catalog?.items ?? data?.featured ?? [];
+  const categories = (data?.categories ?? []).filter(item => !Array.isArray(ids)
+    || products.some(product => (product.category?._id ?? product.category) === item._id));
   const processVideo = content.process.video !== undefined ? content.process.video : publicLink(data?.homeContent?.processVideoUrl);
   useEffect(() => {
     if (hash && !isPending) window.document.getElementById(hash.slice(1))?.scrollIntoView();
@@ -276,7 +284,9 @@ export default function Home({ ProductCard, add }) {
         {content.benefits.map((item, index) => { const Icon = [Leaf, PackageCheck, Truck][index % 3]; return <li key={index} className="flex items-center gap-2"><Icon size={19} aria-hidden="true" /> {item}</li>; })}
       </ul>
     </div>
-    <Catalogue categories={data?.categories ?? []} products={products} ProductCard={ProductCard} add={add} content={content} />
+    {Array.isArray(ids) && path && !catalog
+      ? <section id="collections" className="section">{catalogError ? <button onClick={() => retryCatalogue()}>Retry loading products</button> : <p role="status">Loading products…</p>}</section>
+      : <Catalogue key={path} categories={categories} products={products} ProductCard={ProductCard} add={add} content={content} />}
     <ProcessVideos processVideo={processVideo} content={content} />
     <section id="story" className="section feature scroll-mt-24">
       <div className="feature-art overflow-hidden rounded-2xl"><img src={content.story.image || wholeSpiceImage} alt={content.story.alt} loading="lazy" /></div>
@@ -290,15 +300,16 @@ export default function Home({ ProductCard, add }) {
     {(sections.showReports || sections.showCertificates) && <section id="quality" className="section scroll-mt-24">
       <SectionHeading label={content.quality.label} title={content.quality.title} />
       <div className="grid gap-4 md:grid-cols-2">
-        {sections.showReports && <QualityPanel title="Laboratory reports" label="View laboratory reports" type="reports" Icon={FlaskConical} documents={sections.reports} />}
-        {sections.showCertificates && <QualityPanel title="Certificates" label="View certificates" type="certificates" Icon={BadgeCheck} documents={sections.certificates} />}
+        {orderedKeys(qualityKeys, content.quality.order).map(type => type === 'reports'
+          ? sections.showReports && <QualityPanel key={type} title="Laboratory reports" label="View laboratory reports" type={type} Icon={FlaskConical} documents={sections.reports} />
+          : sections.showCertificates && <QualityPanel key={type} title="Certificates" label="View certificates" type={type} Icon={BadgeCheck} documents={sections.certificates} />)}
       </div>
     </section>}
     <Contact content={data?.homeContent} section={content} />
     {sections.showReviews && <section id="reviews" className="section testimonial-section scroll-mt-24">
       <SectionHeading label={content.reviews.label} title={content.reviews.title} />
       {sections.testimonials.length > 0 && <div className="grid gap-4 md:grid-cols-3">
-        {sections.testimonials.slice(0, 6).map(review => <figure className={`review-card ${card}`} key={review._id}>
+        {sections.testimonials.map(review => <figure className={`review-card ${card}`} key={review._id}>
           <blockquote className="break-words leading-relaxed">{review.content}</blockquote>
           <figcaption className="mt-3 font-semibold">{review.reviewerName}{Number.isFinite(review.rating) ? ` · ${review.rating}/5` : ''}</figcaption>
           <a className="text-link mt-2" href={publicLink(review.sourceUrl)} target="_blank" rel="noreferrer">View original review</a>

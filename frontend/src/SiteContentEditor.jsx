@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpenText, Check, ChevronRight, CircleHelp, FileText, Image, LayoutTemplate, ListPlus, LoaderCircle, Mail, MessageCircle, PanelTop, Pencil, Phone, Save, ShieldCheck, Sparkles, Store, Trash2, Upload, Video, X } from 'lucide-react';
+import { BookOpenText, Check, ChevronRight, CircleHelp, CloudUpload, ExternalLink, FileText, Image, LayoutTemplate, ListPlus, LoaderCircle, Mail, MessageCircle, PanelTop, Pencil, Phone, ShieldCheck, Sparkles, Store, Trash2, Upload, Video, X } from 'lucide-react';
 import { apiUrl, mediaUrl, request as api } from './api.js';
 import { notify } from './notifications.js';
 import { defaultSiteContent, resolveSiteContent } from './siteContent.js';
@@ -226,8 +226,23 @@ export default function SiteContentEditor() {
   if (isError) return <button className="secondary" onClick={() => refetch()}>Retry loading content</button>;
   const [, ActiveIcon, activeTitle, activeDescription] = activeEntry;
   const headingFields = active === 'faq' ? [['label', 'Eyebrow'], ['title', 'Heading']] : (fieldSets[active] || []).filter(([key]) => ['label', 'title'].includes(key));
+  const publishButton = <button type="submit" form="site-content-form" className="primary content-publish" disabled={saving || uploading}>
+    {saving ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <CloudUpload aria-hidden="true" />}
+    {saving ? 'Publishing…' : 'Publish changes'}
+  </button>;
   return <div className="content-editor">
-    <div className="content-editor-intro"><div><p>STOREFRONT</p><h1>Website content</h1><span>Update the text, media and sections customers see.</span></div><div className="content-intro-actions"><span className={`content-save-state ${dirty ? 'is-dirty' : ''}`}><span aria-hidden="true" />{saving ? 'Publishing' : dirty ? 'Unsaved changes' : 'All changes published'}</span><a className="secondary" href="/" target="_blank" rel="noreferrer">Preview website <ChevronRight size={17} /></a><button type="submit" form="site-content-form" className="primary" disabled={saving || uploading}>{saving ? <LoaderCircle className="animate-spin" /> : <Save />} {saving ? 'Publishing…' : 'Publish changes'}</button></div></div>
+    <div className="content-editor-intro">
+      <div><p>STOREFRONT</p><h1>Website content</h1><span>Update the text, media and sections customers see.</span></div>
+      <div className="content-intro-actions">
+        <span className={`content-save-state ${dirty ? 'is-dirty' : ''}`} role="status">
+          <span aria-hidden="true" />{saving ? 'Publishing' : dirty ? 'Unsaved changes' : 'All changes published'}
+        </span>
+        <a className="secondary content-preview" href="/" target="_blank" rel="noreferrer">
+          <ExternalLink size={17} aria-hidden="true" />Preview website
+        </a>
+        {publishButton}
+      </div>
+    </div>
     <div className="content-editor-layout"><nav className="content-section-nav" aria-label="Website sections"><div className="content-nav-heading"><p>PAGE SECTIONS</p><span>{sections.length}</span></div>{[
       ['Store identity', ['branding', 'announcement']],
       ['Homepage', ['hero', 'benefits', 'catalogue', 'process', 'story', 'quality', 'contact', 'reviews']],
@@ -260,7 +275,7 @@ export default function SiteContentEditor() {
         {active === 'hero' && <Repeater key="hero" kind="hero" onSave={value => saveSectionField('hero', 'slides', value)} saving={saving} items={content.hero.slides} onChange={value => updateField('hero', 'slides', value)} />}
         {['benefits', 'footerBenefits'].includes(active) && <Repeater key={active} kind="benefit" onSave={value => saveSectionField(active, null, value)} saving={saving} items={content[active]} onChange={value => updateSection(active, value)} />}
         {active === 'faq' && <Repeater key="faq" kind="faq" onSave={value => saveSectionField('faq', 'items', value)} saving={saving} items={content.faq.items} onChange={value => updateField('faq', 'items', value)} />}
-        <footer><span>{dirty ? 'You have unpublished changes.' : 'Your storefront is up to date.'}</span><button type="submit" className="primary" disabled={saving || uploading}>{saving ? <LoaderCircle className="animate-spin" /> : <Save />} {saving ? 'Publishing…' : 'Publish changes'}</button></footer>
+        <footer><span>{dirty ? 'You have unpublished changes.' : 'Your storefront is up to date.'}</span>{publishButton}</footer>
       </form>
     </div>
   </div>;

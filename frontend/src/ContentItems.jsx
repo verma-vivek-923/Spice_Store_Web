@@ -112,23 +112,28 @@ export function Showcase({ field, ids, onChange, hidden, children }) {
   const order = automatic ? [...byId.keys()].slice(0, limit) : ids;
   const change = next => { onChange(next); setChoosing(false); };
   return <section className="content-repeater content-showcase" aria-label={source.label}>
-    <div className="picker-between">
-      <h3>{source.label} {data && <span className="picker-count">{order.length}</span>}</h3>
-      {children}
-      <button type="button" className="secondary" disabled={!data?.length}
-        onClick={() => setChoosing(true)}>Choose {source.label.toLowerCase()}</button>
+    <div className="repeat-toolbar">
+      <div>
+        <h3>{source.label} {data && <span className="picker-count">{order.length} / {limit}</span>}</h3>
+        {data && <p>{automatic ? 'Automatic' : 'Custom order'} · Published items only</p>}
+      </div>
+      <div className="content-card-actions">
+        {children}
+        <button type="button" className="content-add" disabled={!data?.length}
+          onClick={() => setChoosing(true)}>Choose {source.label.toLowerCase()}</button>
+      </div>
     </div>
     {hidden && <p className="picker-warning">Hidden by store settings. <a href="/admin/settings" target="_blank" rel="noreferrer">Enable visibility</a> to show these items.</p>}
     {isPending ? <p role="status">Loading {source.label.toLowerCase()}…</p> : isError ?
       <button type="button" className="secondary" onClick={() => refetch()}>Retry loading {source.label.toLowerCase()}</button> :
       <>
-        <p>{automatic ? 'Automatic' : 'Custom order'} · Up to {limit} items. Only eligible published items appear.</p>
         {order.map((id, index) => {
           const { title, description, media, unavailable } = describe(byId.get(id), source.Icon);
           return <article key={id} className="content-repeat-card">
             <div className="content-repeat-head">
+              <span className="repeat-position">{index + 1}</span>
               {media && <div className="content-repeat-thumbnail">{media}</div>}
-              <div className="content-summary"><small>POSITION {index + 1}</small><strong>{title}</strong>
+              <div className="content-summary"><strong>{title}</strong>
                 <span className={unavailable ? 'picker-warning' : ''}>{description}</span>
               </div>
               <div className="content-card-actions">

@@ -67,12 +67,14 @@ function ContactCards({ settings, onSave, saving, order, onMove }) {
   const [editing, setEditing] = useState(null);
   const [draft, setDraft] = useState('');
   const cards = { supportPhone: ['Mobile', 'tel'], supportWhatsApp: ['WhatsApp', 'tel'], supportEmail: ['Email', 'email'] };
-  return <div className="content-repeater">{order.map((key, index) => {
+  return <div className="content-repeater">
+    <div className="repeat-toolbar"><h3>Contact methods</h3></div>
+    {order.map((key, index) => {
     const [label, type] = cards[key];
     return <article key={key} className="content-repeat-card">
-    <div className="content-repeat-head"><div className="content-summary"><small>CONTACT METHOD</small><strong>{label}</strong><span>{settings[key] || 'Not set'}</span></div><div className="content-card-actions">
-      <MoveButtons name={label} index={index} count={order.length} disabled={editing !== null || saving} onMove={delta => onMove(moveItem(order, index, delta))} />
-      {editing === key ? <><button type="button" className="secondary" disabled={saving} onClick={() => setEditing(null)}>Cancel</button><button type="button" className="primary" disabled={saving} onClick={async () => { if (await onSave(key, draft.trim())) setEditing(null); }}>Save</button></> : <button type="button" className="secondary" disabled={editing !== null || saving} aria-expanded="false" onClick={() => { setDraft(settings[key] || ''); setEditing(key); }}>Edit</button>}</div></div>
+    <div className="content-repeat-head"><span className="repeat-position">{index + 1}</span><div className="content-summary"><strong>{label}</strong><span>{settings[key] || 'Not set'}</span></div><div className="content-card-actions">
+      {editing !== key && <MoveButtons name={label} index={index} count={order.length} disabled={editing !== null || saving} onMove={delta => onMove(moveItem(order, index, delta))} />}
+      {editing === key ? <><button type="button" className="secondary" disabled={saving} onClick={() => setEditing(null)}>Cancel</button><button type="button" className="primary" disabled={saving} onClick={async () => { if (await onSave(key, draft.trim())) setEditing(null); }}>Save</button></> : <button type="button" className="secondary" disabled={editing !== null || saving} aria-expanded="false" onClick={() => { setDraft(settings[key] || ''); setEditing(key); }}><Pencil size={15} aria-hidden="true" />Edit</button>}</div></div>
     {editing === key && <div className="content-fields">{type === 'tel' ? <PhoneInput label={`${label} number`} value={draft} onChange={setDraft} /> : <Field label="Email address" type="email" value={draft} onChange={setDraft} />}<p className="content-editor-help">Clear the field to remove this contact method.</p></div>}
   </article>; })}</div>;
 }
@@ -90,14 +92,37 @@ function Repeater({ items, onChange, kind, onSave, saving }) {
   };
   const update = (_index, value) => setDraft(value);
   const displayedItems = editing === items.length ? [...items, draft] : items;
-  return <div className="content-repeater">{displayedItems.map((savedItem, index) => { const item = editing === index ? draft : savedItem; return <article key={keys[index] ?? 'new'} className="content-repeat-card">
-    <div className="content-repeat-head">{(kind === 'hero' || kind === 'video') && <div className="content-repeat-thumbnail" aria-hidden="true">{kind === 'hero' && item.image ? <img src={item.image} alt="" /> : kind === 'video' && item.src ? <video src={item.src} preload="metadata" muted playsInline /> : <Image size={20} />}</div>}<div className="content-summary"><small>{kind === 'hero' ? 'SLIDE' : kind === 'video' ? 'VIDEO' : kind === 'faq' ? 'QUESTION' : 'BENEFIT'} {index + 1}</small><strong>{typeof item === 'string' ? item : item.title || item.question || 'Untitled'}</strong><span>{item.copy || item.description || item.answer}</span></div><div className="content-card-actions">
-      {index < items.length && <MoveButtons index={index} count={items.length}
+  const listTitle = { hero: 'Slides', video: 'Videos', faq: 'Questions', benefit: 'Benefits' }[kind];
+  const newCard = useRef(null);
+  useEffect(() => {
+    if (editing === items.length) newCard.current?.querySelector('input:not([type=file]), textarea')?.focus();
+  }, [editing, items.length]);
+  return <div className="content-repeater">
+    <div className="repeat-toolbar">
+      <h3>{listTitle} <span className="picker-count">{displayedItems.length}</span></h3>
+      <button type="button" className="content-add" disabled={editing !== null} onClick={add}><ListPlus size={18} />Add {kind === 'faq' ? 'question' : kind === 'hero' ? 'hero slide' : kind === 'video' ? 'video' : 'benefit'}</button>
+    </div>
+    {!displayedItems.length && <p className="content-editor-help">No items yet.</p>}
+    {displayedItems.map((savedItem, index) => {
+      const item = editing === index ? draft : savedItem;
+      const description = item.copy || item.description || item.answer;
+      return <article key={keys[index] ?? 'new'} ref={index === items.length ? newCard : null} className="content-repeat-card">
+    <div className="content-repeat-head">
+      <span className="repeat-position">{index + 1}</span>
+      {(kind === 'hero' || kind === 'video') && <div className="content-repeat-thumbnail" aria-hidden="true">{kind === 'hero' && item.image ? <img src={item.image} alt="" /> : kind === 'video' && item.src ? <video src={item.src} preload="metadata" muted playsInline /> : <Image size={20} />}</div>}
+      <div className="content-summary">
+        <strong>{typeof item === 'string' ? item : item.title || item.question || 'Untitled'}</strong>
+        {description && editing !== index && <span title={description}>{description}</span>}
+      </div>
+      <div className="content-card-actions">
+      {editing !== index && index < items.length && <MoveButtons index={index} count={items.length}
         name={typeof item === 'string' ? item : item.title || item.question || kind + ' ' + (index + 1)}
         disabled={editing !== null || saving} onMove={delta => move(index, delta)} />}
-      {index < items.length && <button type="button" className="content-delete-icon" aria-label={`Delete ${kind} ${index + 1}`} title="Delete" disabled={saving || (editing !== null && editing !== index)} onClick={() => { if (!window.confirm('Remove this item? Publish changes to apply the removal.')) return; setKeys(keys.filter((_, position) => position !== index)); onChange(items.filter((_, i) => i !== index)); setEditing(null); setDraft(null); setUploading(false); }}><Trash2 size={18} /></button>}{editing === index ? <><button type="button" className="secondary" disabled={saving} onClick={() => { setEditing(null); setDraft(null); setUploading(false); }}>Cancel</button><button type="button" className="primary" disabled={saving || uploading} onClick={async () => { const next = index === items.length ? [...items, draft] : items.map((entry, i) => i === index ? draft : entry); if (await onSave(next)) { if (index === items.length) setKeys([...keys, nextKey.current++]); onChange(next); setEditing(null); setDraft(null); } }}>Save</button></> : <button type="button" className="secondary" disabled={editing !== null} aria-expanded="false" onClick={() => { setDraft(typeof savedItem === 'object' ? { ...savedItem } : savedItem); setEditing(index); }}>Edit</button>}</div></div>
+      {editing === index ? <><button type="button" className="secondary" disabled={saving} onClick={() => { setEditing(null); setDraft(null); setUploading(false); }}>Cancel</button><button type="button" className="primary" disabled={saving || uploading} onClick={async () => { const next = index === items.length ? [...items, draft] : items.map((entry, i) => i === index ? draft : entry); if (await onSave(next)) { if (index === items.length) setKeys([...keys, nextKey.current++]); onChange(next); setEditing(null); setDraft(null); } }}>Save</button></> : <button type="button" className="secondary" disabled={editing !== null} aria-expanded="false" onClick={() => { setDraft(typeof savedItem === 'object' ? { ...savedItem } : savedItem); setEditing(index); }}><Pencil size={15} aria-hidden="true" />Edit</button>}
+      {index < items.length && <button type="button" className="content-delete-icon" aria-label={`Delete ${kind} ${index + 1}`} title="Delete" disabled={saving || (editing !== null && editing !== index)} onClick={() => { if (!window.confirm('Remove this item? Publish changes to apply the removal.')) return; setKeys(keys.filter((_, position) => position !== index)); onChange(items.filter((_, i) => i !== index)); setEditing(null); setDraft(null); setUploading(false); }}><Trash2 size={18} /></button>}
+    </div></div>
     {editing === index && <div className="content-fields">{kind === 'hero' ? <><MediaField label="Slide image" onBusyChange={setUploading} value={item.image} onChange={value => update(index, { ...item, image: value })} />{[['copy', 'Description', 'textarea'], ['title', 'Heading'], ['label', 'Eyebrow'], ['alt', 'Image description'], ['action', 'Button label'], ['target', 'Button link']].map(([key, label, type]) => <Field key={key} label={label} type={type} value={item[key]} onChange={value => update(index, { ...item, [key]: value })} />)}</> : kind === 'video' ? <><MediaField label="Video" video onBusyChange={setUploading} value={item.src} onChange={value => update(index, { ...item, src: value })} /><Field label="Caption" value={item.title} onChange={value => update(index, { ...item, title: value })} /><Field label="Description" type="textarea" value={item.description} onChange={value => update(index, { ...item, description: value })} /></> : kind === 'faq' ? <><Field label="Question" value={item.question} onChange={value => update(index, { ...item, question: value })} /><Field label="Answer" type="textarea" value={item.answer} onChange={value => update(index, { ...item, answer: value })} /></> : <Field label="Benefit text" value={item} onChange={value => update(index, value)} />}</div>}
-  </article>; })}<button type="button" className="content-add" disabled={editing !== null} onClick={add}><ListPlus size={18} />Add {kind === 'faq' ? 'question' : kind === 'hero' ? 'hero slide' : kind === 'video' ? 'video' : 'benefit'}</button></div>;
+  </article>; })}</div>;
 }
 
 export default function SiteContentEditor() {

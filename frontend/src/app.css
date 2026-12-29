@@ -740,44 +740,64 @@
   .admin-app .editor-flags label { @apply flex items-center gap-2; }
   .admin-app .editor-error { @apply border border-[#efc4bd] bg-[#fff0ed] p-3 text-sm font-bold text-[#a12e25]; }
   .admin-app .catalogue-hero {
-    position: relative; isolation: isolate; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 1.5rem;
-    overflow: hidden; margin-bottom: 1rem; border: 1px solid #2c4d3a; border-radius: 1.3rem;
+    position: relative; isolation: isolate; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.25rem;
+    overflow: hidden; margin-bottom: .8rem; border: 1px solid #2c4d3a; border-radius: 1.05rem;
     background: radial-gradient(circle at 92% 0%, #ffbe5759 0, transparent 36%), radial-gradient(circle at 6% 100%, #dc1d1e3d 0, transparent 42%), linear-gradient(120deg, #1f3a2c 0%, #2e5a40 52%, #714227 100%);
-    padding: clamp(1.2rem, 3vw, 2rem); color: #fff7e9;
-    box-shadow: 0 18px 40px #1f3a2c2e;
+    padding: .8rem clamp(1rem, 2.2vw, 1.4rem); color: #fff7e9;
+    box-shadow: 0 14px 32px #1f3a2c26;
     animation: catalogue-hero-enter .5s cubic-bezier(.2,.75,.25,1) both;
   }
   .admin-app .catalogue-hero::after {
     position: absolute; z-index: -1; right: -4.5rem; top: -5.5rem; width: 15rem; height: 15rem; border: 1px solid #ffffff26; border-radius: 50%;
     box-shadow: 0 0 0 2rem #ffffff0f, 0 0 0 4rem #ffffff08; content: ""; pointer-events: none;
   }
-  .admin-app .catalogue-hero-copy { min-width: 0; max-width: 44rem; }
+  .admin-app .catalogue-hero-copy { display: grid; gap: .1rem; min-width: 0; max-width: 36rem; }
   .admin-app .catalogue-hero-eyebrow {
-    display: inline-flex; align-items: center; gap: .4rem; margin: 0;
-    color: #ffcf80; font-size: .68rem; font-weight: 800; letter-spacing: .15em;
+    display: inline-flex; align-items: center; gap: .3rem; margin: 0;
+    color: #ffcf80; font-size: .58rem; font-weight: 800; letter-spacing: .16em;
   }
   .admin-app .catalogue-hero h1 {
-    margin: .35rem 0 .4rem; color: #fff7e9; font-family: var(--display-font);
-    font-size: clamp(1.9rem, 3.4vw, 2.8rem); font-weight: 500; line-height: 1.04; letter-spacing: -.035em;
+    margin: 0; color: #fff7e9; font-family: var(--display-font);
+    font-size: clamp(1.55rem, 2.4vw, 2.05rem); font-weight: 500; line-height: 1.05; letter-spacing: -.03em;
   }
-  .admin-app .catalogue-hero-text { margin: 0; max-width: 40rem; color: #e3eedd; font-size: .9rem; line-height: 1.55; }
-  .admin-app .catalogue-hero-stats { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .9rem; }
+  .admin-app .catalogue-hero-text { margin: .05rem 0 0; color: #dcead6; font-size: .78rem; line-height: 1.45; }
+  .admin-app .catalogue-hero-side { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem .65rem; }
+  .admin-app .catalogue-hero-stats { display: flex; flex-wrap: wrap; gap: .3rem; }
   .admin-app .catalogue-hero-stat {
-    display: inline-flex; align-items: baseline; gap: .35rem; border: 1px solid #ffffff26; border-radius: 999px;
-    background: #ffffff12; padding: .28rem .7rem; color: #e3eedd; font-size: .74rem; font-weight: 700;
+    display: inline-flex; align-items: baseline; gap: .25rem; border: 1px solid #ffffff26; border-radius: 999px;
+    background: #ffffff12; padding: .16rem .5rem; color: #e3eedd; font-size: .62rem; font-weight: 700;
     backdrop-filter: blur(6px); transition: background-color .2s ease, border-color .2s ease, transform .2s ease;
   }
   .admin-app .catalogue-hero-stat:hover { background: #ffffff22; border-color: #ffffff55; transform: translateY(-1px); }
-  .admin-app .catalogue-hero-stat b { color: white; font-size: .92rem; font-variant-numeric: tabular-nums; }
+  .admin-app .catalogue-hero-stat b { color: white; font-size: .76rem; font-variant-numeric: tabular-nums; }
   .admin-app .catalogue-hero-stat-published b { color: #9fe6b4; }
   .admin-app .catalogue-hero-stat-draft b { color: #ffd489; }
   .admin-app .catalogue-hero-stat-archived b { color: #d9d2ca; }
-  .admin-app .catalogue-hero .primary {
-    border-color: #ffcf80; background: linear-gradient(135deg, #ffd68f, #ffbe57); color: #3d1e09;
-    box-shadow: 0 10px 24px #1a0d053d; transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease;
+  .admin-app .catalogue-hero-action {
+    position: relative; overflow: hidden; min-height: 2.55rem; border: 1px solid #ffe2ab; border-radius: 999px;
+    background: linear-gradient(135deg, #ffe0a1 0%, #ffbe57 55%, #f3a43c 100%); color: #3a1a06;
+    padding: .45rem 1rem; font-size: .82rem; font-weight: 800; letter-spacing: .01em;
+    box-shadow: inset 0 1px 0 #fff6ddcc, 0 8px 20px #1a0d0540;
+    transition: transform .22s cubic-bezier(.2,.75,.25,1), box-shadow .22s ease, filter .22s ease;
   }
-  .admin-app .catalogue-hero .primary:hover { transform: translateY(-2px); background: #ffe0a8; box-shadow: 0 14px 28px #1a0d0552; }
+  .admin-app .catalogue-hero-action::after {
+    position: absolute; inset: 0; background: linear-gradient(110deg, transparent 32%, #fff8e0b8 50%, transparent 68%);
+    content: ""; pointer-events: none; transform: translateX(-100%);
+  }
+  .admin-app .catalogue-hero-action svg { transition: transform .25s ease; }
+  .admin-app .catalogue-hero-action:hover {
+    transform: translateY(-2px); filter: brightness(1.04);
+    box-shadow: inset 0 1px 0 #fff6dddd, 0 12px 26px #1a0d0552, 0 0 0 4px #ffcf8033;
+  }
+  .admin-app .catalogue-hero-action:hover svg { transform: rotate(90deg); }
+  .admin-app .catalogue-hero-action:hover::after { animation: catalogue-btn-glint .6s ease-out; }
+  .admin-app .catalogue-hero-action:active { transform: scale(.97); }
+  .admin-app .catalogue-hero-action:focus-visible { outline: 2px solid #ffe8b8; outline-offset: 3px; }
+  @keyframes catalogue-btn-glint { to { transform: translateX(100%); } }
   @keyframes catalogue-hero-enter { from { opacity: 0; transform: translateY(-.5rem); } to { opacity: 1; transform: translateY(0); } }
+  @media (max-width: 720px) {
+    .admin-app .catalogue-hero-side { justify-content: flex-start; }
+  }
   .admin-app .catalogue-toolbar {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem;
     margin-bottom: .85rem; border: 1px solid #e8ded2; border-radius: 1rem;

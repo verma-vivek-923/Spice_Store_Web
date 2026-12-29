@@ -74,14 +74,16 @@ function Products() {
   return <>
     <header className="catalogue-hero">
       <div className="catalogue-hero-copy">
-        <p className="catalogue-hero-eyebrow"><Package size={14} aria-hidden="true"/>CATALOGUE</p>
+        <p className="catalogue-hero-eyebrow"><Package size={13} aria-hidden="true"/>CATALOGUE</p>
         <h1>Products</h1>
-        <p className="catalogue-hero-text">Add, edit, and manage every product in your store. Publish a product to show it on the storefront.</p>
+        <p className="catalogue-hero-text">Add, edit, and manage every product in your store.</p>
+      </div>
+      <div className="catalogue-hero-side">
         {data && <div className="catalogue-hero-stats">
           {[['ALL', 'Total'], ['PUBLISHED', 'Published'], ['DRAFT', 'Draft'], ['ARCHIVED', 'Archived']].map(([key, label]) => <span key={key} className={`catalogue-hero-stat catalogue-hero-stat-${key.toLowerCase()}`}><b>{counts[key]}</b> {label}</span>)}
         </div>}
+        <button className="primary catalogue-hero-action" onClick={() => setEditing('new')}><Plus aria-hidden="true"/>New product</button>
       </div>
-      <button className="primary" onClick={() => setEditing('new')}><Plus/>New product</button>
     </header>
     <section className="catalogue-toolbar" aria-label="Product filters">
       <label className="catalogue-search"><Search size={18} aria-hidden="true"/><input type="search" aria-label="Search products" placeholder="Search by name, category or slug" value={query} onChange={e => setQuery(e.target.value)}/></label>

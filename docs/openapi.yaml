@@ -4,7 +4,8 @@ servers: [{ url: /api/v1 }]
 paths:
   /health: { get: { summary: Health check, responses: { '200': { description: OK } } } }
   /auth/register: { post: { summary: Register customer, responses: { '201': { description: Customer created } } } }
-  /auth/login: { post: { summary: Sign in customer or admin, responses: { '200': { description: Signed in } } } }
+  /auth/login: { post: { summary: Sign in customer or admin, responses: { '200': { description: Returns user and redirectTo for the dashboard or requested storefront returnTo path }, '401': { description: Invalid credentials } } } }
+  /auth/admin/login: { post: { summary: Sign in through the dedicated admin form, responses: { '200': { description: Returns admin user and redirectTo }, '401': { description: Invalid credentials }, '403': { description: Not an administrator } } } }
   /cart: { get: { summary: Read the signed-in account cart or anonymous guest cart, responses: { '200': { description: Cart } } } }
   /addresses: { get: { summary: List the signed-in customer's saved delivery addresses, responses: { '200': { description: Addresses } } }, post: { summary: Save a delivery address with its recipient and mobile number, responses: { '201': { description: Address saved } } } }
   /addresses/{id}: { patch: { summary: Update a saved address or make it default, responses: { '200': { description: Address updated } } }, delete: { summary: Delete a saved address, responses: { '200': { description: Address deleted } } } }

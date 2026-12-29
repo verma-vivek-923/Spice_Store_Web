@@ -23,7 +23,7 @@ export default function AdminLogin({ onLogin }) {
 
     setBusy(true);
     try {
-      const { user } = await request('/auth/login', {
+      const { user } = await request('/auth/admin/login', {
         method: 'POST',
         body: { email: email.value.trim(), password: password.value },
       });
@@ -34,7 +34,7 @@ export default function AdminLogin({ onLogin }) {
       onLogin(user);
       notify('success', 'Signed in to the admin workspace.');
     } catch (error) {
-      notify('error', error.message);
+      notify(error.code === 'FORBIDDEN' ? 'warning' : 'error', error.message);
     } finally {
       setBusy(false);
     }

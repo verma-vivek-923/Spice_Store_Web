@@ -63,12 +63,12 @@ function Products() {
   const price = item => item.variants.length ? `From ${money(Math.min(...item.variants.map(v => v.sellingPrice)))}` : 'No variants';
   const media = item => item.images?.[0]?.url ? <img src={item.images[0].url} alt="" loading="lazy"/> : <Package aria-hidden="true"/>;
   const actions = item => <div className="catalogue-card-actions">
-    <button type="button" onClick={() => setEditing(item)}><Pencil size={16} aria-hidden="true"/>Edit</button>
-    {item.status === 'PUBLISHED' && <a href={`/shop/${item.slug}`} target="_blank" rel="noreferrer"><Eye size={16} aria-hidden="true"/>View</a>}
-    {item.status === 'DRAFT' && <button type="button" onClick={() => publish(item, 'PUBLISHED')}><Send size={16} aria-hidden="true"/>Publish</button>}
-    {item.status === 'PUBLISHED' && <button type="button" onClick={() => publish(item, 'DRAFT')}><EyeOff size={16} aria-hidden="true"/>Unpublish</button>}
+    <button type="button" className="catalogue-act-edit" onClick={() => setEditing(item)}><Pencil size={16} aria-hidden="true"/>Edit</button>
+    {item.status === 'PUBLISHED' && <a className="catalogue-act-view" href={`/shop/${item.slug}`} target="_blank" rel="noreferrer"><Eye size={16} aria-hidden="true"/>View</a>}
+    {item.status === 'DRAFT' && <button type="button" className="catalogue-act-publish" onClick={() => publish(item, 'PUBLISHED')}><Send size={16} aria-hidden="true"/>Publish</button>}
+    {item.status === 'PUBLISHED' && <button type="button" className="catalogue-act-unpublish" onClick={() => publish(item, 'DRAFT')}><EyeOff size={16} aria-hidden="true"/>Unpublish</button>}
     {item.status === 'ARCHIVED'
-      ? <button type="button" onClick={() => publish(item, 'DRAFT')}><RotateCcw size={16} aria-hidden="true"/>Restore</button>
+      ? <button type="button" className="catalogue-act-restore" onClick={() => publish(item, 'DRAFT')}><RotateCcw size={16} aria-hidden="true"/>Restore</button>
       : <button type="button" className="catalogue-archive" onClick={() => publish(item, 'ARCHIVED')}><Archive size={16} aria-hidden="true"/>Archive</button>}
   </div>;
   return <>

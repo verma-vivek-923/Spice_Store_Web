@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { BadgeCheck, ChevronLeft, ChevronRight, FlaskConical, Leaf, Mail, MessageCircle, PackageCheck, Pause, Phone, Play, ShieldCheck, ShoppingBag, Truck } from 'lucide-react';
 import { request } from './api.js';
-import { homepageVisibility, publicLink } from './homepage.js';
+import { contactKeys, displayLimits, homepageVisibility, orderedKeys, productRequest, publicLink, qualityKeys, selectedItems } from './homepage.js';
 import { sampleCatalogue, sampleContact, sampleDocuments, sampleReviews } from './homepage-previews.js';
 import { resolveSiteContent } from './siteContent.js';
 
@@ -21,6 +21,20 @@ function PreviewBadge() {
   return <span className="inline-block rounded-full bg-[color:var(--parchment)] px-3 py-1 text-xs font-bold text-[color:var(--ink)]">Sample · Development only</span>;
 }
 
+function HeroImage({ slide, priority }) {
+  const [loaded, setLoaded] = useState(null);
+  const [backdrop, setBackdrop] = useState(null);
+  // Keep the last photo visible until the next one has loaded and faded in.
+  return <div className="hero-image">
+    {backdrop && backdrop !== slide.image && <img key={backdrop} src={backdrop} alt="" />}
+    <img key={slide.image} src={slide.image} alt={slide.alt} fetchpriority={priority ? 'high' : 'auto'}
+      className={backdrop === slide.image ? undefined : loaded === slide.image ? 'hero-image-ready' : 'hero-image-loading'}
+      onLoad={() => setLoaded(slide.image)}
+      onError={() => setBackdrop(slide.image)}
+      onAnimationEnd={() => setBackdrop(slide.image)} />
+  </div>;
+}
+
 function Hero({ content }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -34,10 +48,10 @@ function Hero({ content }) {
   }, [entries.length, paused]);
   if (!slide) return null;
   return <section className="hero" aria-label="Featured pantry picks">
-    <div key={selected} className="hero-content">
-      <p className="eyebrow" aria-live="polite">{slide.label} · {selected + 1}/{entries.length}</p>
-      <h1>{slide.title}</h1>
-      <p className="hero-copy">{slide.copy}</p>
+    <div className="hero-content">
+      <p className="eyebrow" aria-live="polite"><span key={selected}>{slide.label} · {selected + 1}/{entries.length}</span></p>
+      <h1 key={`title-${selected}`}>{slide.title}</h1>
+      <p key={`copy-${selected}`} className="hero-copy">{slide.copy}</p>
       <div className="flex flex-wrap items-center gap-2">
         {slide.target?.startsWith('/') ? <Link className="button button-glass hero-action-primary" to={slide.target}>{slide.action}</Link> : <a className="button button-glass hero-action-primary" href={slide.target || '#collections'}>{slide.action}</a>}
         <a className="button button-outline button-glass hero-action-secondary" href="#collections">Browse collections</a>
@@ -50,13 +64,13 @@ function Hero({ content }) {
           onClick={() => setIndex(position => (position - 1 + entries.length) % entries.length)}
         ><ChevronLeft size={18} aria-hidden="true" /></button>}
         {entries.map((entry, position) => <button
-          key={entry.label}
+          key={`${position}-${entry.label}`}
           type="button"
           className="hero-dot grid size-11 place-items-center rounded-full"
           aria-label={`Show featured slide ${position + 1}: ${entry.label}`}
           aria-pressed={selected === position}
           onClick={() => setIndex(position)}
-        ><span className={selected === position ? 'size-3 rounded-full bg-[color:var(--chili)]' : 'size-2.5 rounded-full border border-[color:var(--leaf)]'} /></button>)}
+        ><span className={selected === position ? 'size-3 rounded-full' : 'size-2.5 rounded-full border'} /></button>)}
         {entries.length > 1 && <button
           type="button"
           className="hero-play grid size-11 place-items-center rounded-full"
@@ -72,7 +86,7 @@ function Hero({ content }) {
         >{paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}</button>}
       </div>
     </div>
-    <div className="hero-image"><img key={slide.image} src={slide.image} alt={slide.alt} fetchpriority={selected === 0 ? 'high' : 'auto'} /></div>
+    <HeroImage slide={slide} priority={selected === 0} />
   </section>;
 }
 
@@ -124,19 +138,19 @@ function Catalogue({ categories, products, ProductCard, add, content }) {
     <SectionHeading label={content.catalogue.label} title={content.catalogue.title}>
       <p className="max-w-2xl text-[color:var(--store-muted)]">{content.catalogue.copy}</p>
     </SectionHeading>
-    {categories.length > 0 && <div className="mb-5 flex flex-wrap gap-2" aria-label="Filter by collection">
+    {categories.length > 0 && <div className="collection-filters mb-5 flex flex-wrap gap-2" role="group" aria-label="Filter by collection">
       {[{ _id: '', name: 'All spices' }, ...categories].map(item => <button
         key={item._id}
         type="button"
         aria-pressed={category === item._id}
         onClick={() => setCategory(item._id)}
-        className="min-h-11 rounded-full border border-[color:var(--leaf)] px-4 text-sm font-semibold text-[color:var(--leaf)] aria-pressed:bg-[color:var(--leaf)] aria-pressed:text-white"
+        className="min-h-11 rounded-full border border-[color:var(--chili)] px-4 text-sm font-semibold text-[color:var(--chili-strong)] transition-colors hover:bg-[color:var(--chili-wash)] aria-pressed:bg-[color:var(--chili)] aria-pressed:text-white hover:aria-pressed:bg-[color:var(--chili-strong)]"
       >{item.name}</button>)}
     </div>}
     {visible.length > 0 ? <>
       {sliderControls}
       <div className="products product-rail" ref={rail}>
-      {visible.slice(0, 8).map(item => {
+      {visible.slice(0, displayLimits.productIds).map(item => {
         const variant = item.variants?.find(variant => variant.active && variant.onHand - variant.reserved - variant.allocated > 0);
         return <div key={item._id} className={`${card} home-product-tile flex flex-col gap-3`}>
           <ProductCard item={item} />
@@ -168,7 +182,7 @@ function QualityPanel({ title, label, type, Icon, documents }) {
     <h3 className="font-[family-name:var(--display-font)] text-2xl">{title}</h3>
     {documents.length > 0 ? <>
       <ul className="my-4 grid gap-2">
-        {documents.slice(0, 3).map(document => <li key={document._id} className="break-words border-b border-[color:var(--store-line)] pb-2">
+        {documents.map(document => <li key={document._id} className="break-words border-b border-[color:var(--store-line)] pb-2">
           <strong>{document.title}</strong>
           {(document.laboratoryName || document.issuingAuthority) && <p className="text-sm text-[color:var(--store-muted)]">{document.laboratoryName || document.issuingAuthority}</p>}
         </li>)}
@@ -188,11 +202,12 @@ function QualityPanel({ title, label, type, Icon, documents }) {
 
 function Contact({ content, section }) {
   const { supportPhone, supportWhatsApp, supportEmail } = content ?? {};
-  const channels = [
-    { label: 'Mobile', Icon: Phone, text: supportPhone, href: supportPhone && `tel:${supportPhone}` },
-    { label: 'WhatsApp', Icon: MessageCircle, text: 'Chat on WhatsApp', href: supportWhatsApp && `https://wa.me/${supportWhatsApp.slice(1)}`, external: true },
-    { label: 'Email', Icon: Mail, text: supportEmail, href: supportEmail && `mailto:${encodeURIComponent(supportEmail).replace('%40', '@')}` },
-  ].filter(channel => preview || channel.href);
+  const methods = {
+    supportPhone: { label: 'Mobile', Icon: Phone, text: supportPhone, href: supportPhone && `tel:${supportPhone}` },
+    supportWhatsApp: { label: 'WhatsApp', Icon: MessageCircle, text: 'Chat on WhatsApp', href: supportWhatsApp && `https://wa.me/${supportWhatsApp.slice(1)}`, external: true },
+    supportEmail: { label: 'Email', Icon: Mail, text: supportEmail, href: supportEmail && `mailto:${encodeURIComponent(supportEmail).replace('%40', '@')}` },
+  };
+  const channels = orderedKeys(contactKeys, section.contact.order).map(key => methods[key]).filter(channel => preview || channel.href);
   const contactLink = channels.find(channel => channel.label === 'Email' && channel.href)
     ?? channels.find(channel => channel.label === 'Mobile' && channel.href)
     ?? channels.find(channel => channel.label === 'WhatsApp' && channel.href);
@@ -220,7 +235,7 @@ function Contact({ content, section }) {
         </div>}
       </div>
       {channels.length ? <dl className="contact-cards">
-        {channels.map(({ label, Icon, text, href, external }) => <div key={label} className="contact-card">
+        {channels.map(({ label, Icon, text, href, external }) => <div key={label} className={`contact-card contact-card-${label.toLowerCase()}`}>
           <dt><span className="contact-icon"><Icon size={19} className="shrink-0" aria-hidden="true" /></span><span>{label}</span></dt>
           <dd>{href ? <a
             href={href}
@@ -239,11 +254,18 @@ function Contact({ content, section }) {
 export default function Home({ ProductCard, add }) {
   const { hash } = useLocation();
   const { data, isPending, refetch } = useQuery({ queryKey: ['home'], queryFn: () => request('/home') });
-  const { data: catalog } = useQuery({ queryKey: ['home-catalogue'], queryFn: () => request('/products?limit=100') });
   const sections = homepageVisibility(data, preview);
-  const featured = data?.featured ?? [];
-  const products = catalog?.items ?? featured;
   const content = resolveSiteContent(data?.homeContent?.siteContent);
+  const ids = content.catalogue.productIds;
+  const path = productRequest(ids);
+  const { data: catalog, isError: catalogError, refetch: retryCatalogue } = useQuery({
+    queryKey: ['home-catalogue', path], queryFn: () => request(path), enabled: Boolean(data && path),
+  });
+  const products = Array.isArray(ids)
+    ? selectedItems(catalog?.items ?? [], ids, displayLimits.productIds)
+    : catalog?.items ?? data?.featured ?? [];
+  const categories = (data?.categories ?? []).filter(item => !Array.isArray(ids)
+    || products.some(product => (product.category?._id ?? product.category) === item._id));
   const processVideo = content.process.video !== undefined ? content.process.video : publicLink(data?.homeContent?.processVideoUrl);
   useEffect(() => {
     if (hash && !isPending) window.document.getElementById(hash.slice(1))?.scrollIntoView();
@@ -276,29 +298,32 @@ export default function Home({ ProductCard, add }) {
         {content.benefits.map((item, index) => { const Icon = [Leaf, PackageCheck, Truck][index % 3]; return <li key={index} className="flex items-center gap-2"><Icon size={19} aria-hidden="true" /> {item}</li>; })}
       </ul>
     </div>
-    <Catalogue categories={data?.categories ?? []} products={products} ProductCard={ProductCard} add={add} content={content} />
+    {Array.isArray(ids) && path && !catalog
+      ? <section id="collections" className="section">{catalogError ? <button onClick={() => retryCatalogue()}>Retry loading products</button> : <p role="status">Loading products…</p>}</section>
+      : <Catalogue key={path} categories={categories} products={products} ProductCard={ProductCard} add={add} content={content} />}
     <ProcessVideos processVideo={processVideo} content={content} />
     <section id="story" className="section feature scroll-mt-24">
-      <div className="feature-art overflow-hidden rounded-2xl"><img src={content.story.image || wholeSpiceImage} alt={content.story.alt} loading="lazy" /></div>
-      <div>
+      <div className="feature-art overflow-hidden rounded-[1.5rem]"><img src={content.story.image || wholeSpiceImage} alt={content.story.alt} loading="lazy" /></div>
+      <div className="feature-copy">
         <p className="eyebrow">{content.story.label}</p>
         <h2>{content.story.title}</h2>
         <p>{content.story.copy}</p>
-        <Link to="/shop" className="button button-outline mt-5">{content.story.action}</Link>
+        <Link to="/shop" className="button feature-action mt-5">{content.story.action}</Link>
       </div>
     </section>
     {(sections.showReports || sections.showCertificates) && <section id="quality" className="section scroll-mt-24">
       <SectionHeading label={content.quality.label} title={content.quality.title} />
       <div className="grid gap-4 md:grid-cols-2">
-        {sections.showReports && <QualityPanel title="Laboratory reports" label="View laboratory reports" type="reports" Icon={FlaskConical} documents={sections.reports} />}
-        {sections.showCertificates && <QualityPanel title="Certificates" label="View certificates" type="certificates" Icon={BadgeCheck} documents={sections.certificates} />}
+        {orderedKeys(qualityKeys, content.quality.order).map(type => type === 'reports'
+          ? sections.showReports && <QualityPanel key={type} title="Laboratory reports" label="View laboratory reports" type={type} Icon={FlaskConical} documents={sections.reports} />
+          : sections.showCertificates && <QualityPanel key={type} title="Certificates" label="View certificates" type={type} Icon={BadgeCheck} documents={sections.certificates} />)}
       </div>
     </section>}
     <Contact content={data?.homeContent} section={content} />
     {sections.showReviews && <section id="reviews" className="section testimonial-section scroll-mt-24">
       <SectionHeading label={content.reviews.label} title={content.reviews.title} />
       {sections.testimonials.length > 0 && <div className="grid gap-4 md:grid-cols-3">
-        {sections.testimonials.slice(0, 6).map(review => <figure className={`review-card ${card}`} key={review._id}>
+        {sections.testimonials.map(review => <figure className={`review-card ${card}`} key={review._id}>
           <blockquote className="break-words leading-relaxed">{review.content}</blockquote>
           <figcaption className="mt-3 font-semibold">{review.reviewerName}{Number.isFinite(review.rating) ? ` · ${review.rating}/5` : ''}</figcaption>
           <a className="text-link mt-2" href={publicLink(review.sourceUrl)} target="_blank" rel="noreferrer">View original review</a>

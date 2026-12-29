@@ -156,7 +156,7 @@ function Header({ site: initialSite } = {}) {
               logout();
             }}><span className="account-option-icon"><LogOut size={18} aria-hidden="true" /></span>Sign out</button>
           </div>
-        </div> : <Link className="account" to="/login">Sign in</Link>}
+        </div> : <Link className="account" to="/login" state={{ returnTo: location.pathname + location.search + location.hash }}>Sign in</Link>}
         <Link aria-label="View shopping bag" className="bag" to="/cart">
           <ShoppingBag size={20} aria-hidden="true" />
           <i>{cart.items.reduce((n, x) => n + x.quantity, 0)}</i>
@@ -274,7 +274,7 @@ function Addresses() {
   const [form, setForm] = useState(emptyAddress);
   const [busy, setBusy] = useState(false);
   const { data, isLoading, refetch } = useQuery({ queryKey: ['addresses', user?.id], queryFn: () => request('/addresses'), enabled: Boolean(user) });
-  if (!user) return <main className="section empty"><p>Sign in to save delivery addresses.</p><Link className="button saffron" to="/login">Sign in</Link></main>;
+  if (!user) return <main className="section empty"><p>Sign in to save delivery addresses.</p><Link className="button saffron" to="/login" state={{ returnTo: '/addresses' }}>Sign in</Link></main>;
   const addresses = data?.items ?? [];
   const save = async event => { event.preventDefault(); setBusy(true); try { await request('/addresses', { method: 'POST', body: form }); setForm(emptyAddress); await refetch(); notify('success', 'Address saved.'); } catch (error) { notify('error', error.message); } finally { setBusy(false); } };
   const makeDefault = async id => { try { await request(`/addresses/${id}`, { method: 'PATCH', body: { isDefault: true } }); await refetch(); } catch (error) { notify('error', error.message); } };
@@ -286,22 +286,29 @@ function Addresses() {
 function Login() {
   const { setUser, refresh } = useStore();
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const [busy, setBusy] = useState(false);
   const [register, setRegister] = useState(false);
   const [values, setValues] = useState({ name: '', email: '', password: '' });
   const submit = async event => {
     event.preventDefault();
+    if (busy) return;
+    setBusy(true);
     try {
-      const response = await request(register ? '/auth/register' : '/auth/login', {
+      const { user, redirectTo } = await request(register ? '/auth/register' : '/auth/login', {
         method: 'POST',
-        body: register ? values : { email: values.email, password: values.password },
+        body: register ? values : { email: values.email, password: values.password, returnTo: state?.returnTo },
       });
-      if (response.user.role === 'ADMIN') throw new Error('Please use the administrator application.');
-      setUser(response.user);
-      await refresh();
+      if (user.role === 'CUSTOMER') {
+        setUser(user);
+        await refresh();
+      }
       notify('success', register ? 'Account created.' : 'Signed in.');
-      navigate('/');
+      navigate(redirectTo ?? (user.role === 'ADMIN' ? '/admin' : '/'), { replace: true });
     } catch (error) {
       notify('error', error.message);
+    } finally {
+      setBusy(false);
     }
   };
   return <main className="auth section customer-auth">
@@ -325,8 +332,8 @@ function Login() {
       {register && <label>Full name<input required minLength="2" value={values.name} onChange={event => setValues({ ...values, name: event.target.value })} autoComplete="name" /></label>}
       <label>Email address<input required type="email" value={values.email} onChange={event => setValues({ ...values, email: event.target.value })} autoComplete="username" /></label>
       <label>Password<input required type="password" minLength="8" value={values.password} onChange={event => setValues({ ...values, password: event.target.value })} autoComplete={register ? 'new-password' : 'current-password'} /></label>
-      <button className="button saffron wide" type="submit">{register ? 'Create account' : 'Sign in'} <ArrowRight size={18} aria-hidden="true" /></button>
-      <button type="button" className="switch" onClick={() => setRegister(!register)}>{register ? 'Already have an account? Sign in' : 'New here? Create an account'}</button>
+      <button className="button saffron wide" type="submit" disabled={busy}>{register ? 'Create account' : 'Sign in'} <ArrowRight size={18} aria-hidden="true" /></button>
+      <button type="button" className="switch" disabled={busy} onClick={() => setRegister(!register)}>{register ? 'Already have an account? Sign in' : 'New here? Create an account'}</button>
     </form>
   </main>;
 }

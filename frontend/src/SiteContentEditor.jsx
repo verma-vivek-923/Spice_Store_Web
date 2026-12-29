@@ -1,15 +1,18 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpenText, Check, ChevronRight, CircleHelp, FileText, Image, LayoutTemplate, ListPlus, LoaderCircle, MessageCircle, PanelTop, Pencil, Save, ShieldCheck, Sparkles, Store, Trash2, X } from 'lucide-react';
+import { BookOpenText, Check, ChevronRight, CircleHelp, CloudUpload, ExternalLink, FileText, Image, LayoutTemplate, ListPlus, LoaderCircle, Mail, MessageCircle, PanelTop, Pencil, Phone, ShieldCheck, Sparkles, Store, Trash2, Upload, Video, X } from 'lucide-react';
 import { apiUrl, mediaUrl, request as api } from './api.js';
 import { notify } from './notifications.js';
 import { defaultSiteContent, resolveSiteContent } from './siteContent.js';
 import PhoneInput from './PhoneInput.jsx';
+import { contactKeys, moveItem, orderedKeys, qualityKeys } from './homepage.js';
+import { MoveButtons, Showcase } from './ContentItems.jsx';
 
 const sections = [
   ['branding', Store, 'App name & logo', 'Set the name and logo shown in the store header.'],
   ['announcement', PanelTop, 'Announcement bar', 'The small message at the very top of the storefront.'],
   ['hero', Sparkles, 'Hero', 'Create, edit, reorder, or remove homepage hero slides.'],
+  ['benefits', ShieldCheck, 'Top benefits', 'The reassurance row below the hero.'],
   ['catalogue', LayoutTemplate, 'Catalogue', 'The heading and call-to-action above your products.'],
   ['process', Image, 'Process', 'The title above your process video.'],
   ['story', BookOpenText, 'Our story', 'The image and copy introducing your store.'],
@@ -21,7 +24,6 @@ const sections = [
 ];
 
 const fieldSets = {
-  branding: [['name', 'Store name'], ['accent', 'Name accent']],
   announcement: [['text', 'Message'], ['actionLabel', 'Button label'], ['actionUrl', 'Button link']],
   catalogue: [['label', 'Eyebrow'], ['title', 'Title'], ['copy', 'Description', 'textarea'], ['action', 'Button label']],
   process: [['title', 'Section heading']],
@@ -44,30 +46,99 @@ function InlineField({ label, value, onSave, saving }) {
 
 function MediaField({ label, value, onChange, video = false, onBusyChange }) {
   const [busy, setBusy] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [error, setError] = useState('');
+  const hintId = useId();
   const mounted = useRef(true);
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  const upload = async event => {
-    const file = event.target.files?.[0]; if (!file) return;
-    setBusy(true); onBusyChange?.(true);
+  // Apply the uploaded URL to the latest draft, including edits made during the request.
+  const applyChange = useRef(onChange);
+  useEffect(() => { applyChange.current = onChange; }, [onChange]);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; onBusyChange?.(false); };
+  }, [onBusyChange]);
+
+  const formats = video ? ['video/mp4', 'video/webm'] : ['image/jpeg', 'image/png', 'image/webp'];
+  const maxMB = video ? 50 : 5;
+  const formatLabel = video ? 'MP4 or WebM' : 'JPEG, PNG or WebP';
+  const upload = async files => {
+    if (busy || !files.length) return;
+    if (files.length !== 1) return setError('Choose one file at a time.');
+    const file = files[0];
+    if (!formats.includes(file.type)) return setError(`Choose a file in one of these formats — ${formatLabel}.`);
+    if (!file.size) return setError('This file is empty. Choose another file.');
+    if (file.size > maxMB * 1024 * 1024) return setError(`This file is too large. Choose a file of ${maxMB} MB or less.`);
+    setError('');
+    setBusy(true);
+    onBusyChange?.(true);
     try {
       const response = await fetch(apiUrl(`/admin/${video ? 'site-videos' : 'product-images'}`), { method: 'POST', credentials: 'include', headers: { 'Content-Type': file.type }, body: file });
-      const result = await response.json();
+      const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.data?.url) throw new Error(result.error?.message || 'Upload failed.');
       const uploadedUrl = result.data.url.startsWith('/') && /^https?:\/\//i.test(import.meta.env.VITE_API_BASE_URL || '') ? mediaUrl(result.data.url) : result.data.url;
-      if (mounted.current) { onChange(uploadedUrl); notify('success', `${label} uploaded. Save changes to show it on your store.`); }
-    } catch (error) { if (mounted.current) notify('error', error.message); } finally { if (mounted.current) { setBusy(false); onBusyChange?.(false); event.target.value = ''; } }
+      if (mounted.current) {
+        applyChange.current(uploadedUrl);
+        notify('success', `${label} uploaded. Save changes to show it on your store.`);
+      }
+    } catch (error) {
+      if (mounted.current) setError(error.message);
+    } finally {
+      if (mounted.current) { setBusy(false); onBusyChange?.(false); }
+    }
   };
-  return <div className="content-media"><div className="content-media-preview">{value ? video ? <video src={value} controls /> : <img src={value} alt="Current selection" /> : <Image size={30} />}</div><div><strong>{label}</strong><p>{video ? 'MP4 or WebM, up to 50 MB' : 'JPEG, PNG or WebP, up to 5 MB'}</p><label className="content-upload">{busy ? 'Uploading…' : value ? 'Replace file' : 'Choose file'}<input type="file" accept={video ? 'video/mp4,video/webm' : 'image/jpeg,image/png,image/webp'} disabled={busy} onChange={upload} /></label>{value && <button type="button" className="content-remove-media" onClick={() => onChange('')}>Remove</button>}</div></div>;
+  const EmptyIcon = video ? Video : Image;
+  return <div className={`content-media${dragging ? ' is-dragging' : ''}`} aria-busy={busy}
+    onDragOver={event => { event.preventDefault(); if (!busy && event.dataTransfer.types.includes('Files')) setDragging(true); }}
+    onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false); }}
+    onDrop={event => { event.preventDefault(); setDragging(false); upload(event.dataTransfer.files); }}>
+    <div className="content-media-row">
+      <div className="content-media-preview">
+        {!value ? <EmptyIcon size={24} aria-hidden="true" /> : video
+          ? <video src={value} controls preload="metadata" aria-label={label} />
+          : <img src={value} alt={label} />}
+      </div>
+      <div className="content-media-details">
+        <strong>{label}</strong>
+        <p id={hintId}>{formatLabel} up to {maxMB} MB</p>
+        <span className="content-drop-hint">{dragging ? 'Drop to upload' : 'Drag and drop here'}</span>
+      </div>
+      <div className="content-media-actions">
+        <label className="content-upload">
+          {busy ? <LoaderCircle className="animate-spin" size={16} /> : <Upload size={16} />}
+          {busy ? 'Uploading…' : value ? 'Replace file' : 'Choose file'}
+          <input type="file" accept={formats.join(',')} disabled={busy} aria-describedby={hintId}
+            onChange={event => { upload(event.target.files); event.target.value = ''; }} />
+        </label>
+        {value && <button type="button" className="content-remove-media" disabled={busy}
+          onClick={() => { setError(''); onChange(''); }}><Trash2 size={16} />Remove</button>}
+      </div>
+    </div>
+    {error && <p role="alert">{error}</p>}
+  </div>;
 }
 
-function ContactCards({ settings, onSave, saving }) {
+function ContactCards({ settings, onSave, saving, order, onMove }) {
   const [editing, setEditing] = useState(null);
   const [draft, setDraft] = useState('');
-  const cards = [['supportPhone', 'Mobile', 'tel'], ['supportWhatsApp', 'WhatsApp', 'tel'], ['supportEmail', 'Email', 'email']];
-  return <div className="content-repeater">{cards.map(([key, label, type]) => <article key={key} className="content-repeat-card">
-    <div className="content-repeat-head"><div className="content-summary"><small>CONTACT METHOD</small><strong>{label}</strong><span>{settings[key] || 'Not set'}</span></div><div className="content-card-actions">{editing === key ? <><button type="button" className="secondary" disabled={saving} onClick={() => setEditing(null)}>Cancel</button><button type="button" className="primary" disabled={saving} onClick={async () => { if (await onSave(key, draft.trim())) setEditing(null); }}>Save</button></> : <button type="button" className="secondary" disabled={editing !== null || saving} aria-expanded="false" onClick={() => { setDraft(settings[key] || ''); setEditing(key); }}>Edit</button>}</div></div>
+  const cards = {
+    supportPhone: ['Mobile', 'tel', Phone],
+    supportWhatsApp: ['WhatsApp', 'tel', MessageCircle],
+    supportEmail: ['Email', 'email', Mail],
+  };
+  return <div className="content-repeater">
+    <div className="repeat-toolbar"><h3>Contact methods</h3></div>
+    {order.map((key, index) => {
+    const [label, type, Icon] = cards[key];
+    return <article key={key} className="content-repeat-card">
+    <div className="content-repeat-head">
+      <span className="repeat-position">{index + 1}</span>
+      <span className="content-repeat-thumbnail" aria-hidden="true"><Icon size={21} /></span>
+      <div className="content-summary"><strong>{label}</strong><span>{settings[key] || 'Not set'}</span></div>
+      <div className="content-card-actions">
+      {editing !== key && <MoveButtons name={label} index={index} count={order.length} disabled={editing !== null || saving} onMove={delta => onMove(moveItem(order, index, delta))} />}
+      {editing === key ? <><button type="button" className="secondary" disabled={saving} onClick={() => setEditing(null)}>Cancel</button><button type="button" className="primary" disabled={saving} onClick={async () => { if (await onSave(key, draft.trim())) setEditing(null); }}>Save</button></> : <button type="button" className="secondary" disabled={editing !== null || saving} aria-expanded="false" onClick={() => { setDraft(settings[key] || ''); setEditing(key); }}><Pencil size={15} aria-hidden="true" />Edit</button>}</div></div>
     {editing === key && <div className="content-fields">{type === 'tel' ? <PhoneInput label={`${label} number`} value={draft} onChange={setDraft} /> : <Field label="Email address" type="email" value={draft} onChange={setDraft} />}<p className="content-editor-help">Clear the field to remove this contact method.</p></div>}
-  </article>)}</div>;
+  </article>; })}</div>;
 }
 
 function Repeater({ items, onChange, kind, onSave, saving }) {
@@ -75,12 +146,45 @@ function Repeater({ items, onChange, kind, onSave, saving }) {
   const [draft, setDraft] = useState(null);
   const [uploading, setUploading] = useState(false);
   const add = () => { setDraft(kind === 'hero' ? { label: '', title: 'New slide', copy: '', image: '', alt: '', action: '', target: '/shop' } : kind === 'video' ? { src: '', title: 'New video', description: '' } : kind === 'faq' ? { question: 'New question', answer: '' } : 'New benefit'); setEditing(items.length); };
+  const [keys, setKeys] = useState(() => items.map((_, index) => index));
+  const nextKey = useRef(items.length);
+  const move = (index, delta) => {
+    setKeys(moveItem(keys, index, delta));
+    onChange(moveItem(items, index, delta));
+  };
   const update = (_index, value) => setDraft(value);
   const displayedItems = editing === items.length ? [...items, draft] : items;
-  return <div className="content-repeater">{displayedItems.map((savedItem, index) => { const item = editing === index ? draft : savedItem; return <article key={`${kind}-${index}`} className="content-repeat-card">
-    <div className="content-repeat-head">{(kind === 'hero' || kind === 'video') && <div className="content-repeat-thumbnail" aria-hidden="true">{kind === 'hero' && item.image ? <img src={item.image} alt="" /> : kind === 'video' && item.src ? <video src={item.src} preload="metadata" muted playsInline /> : <Image size={20} />}</div>}<div className="content-summary"><small>{kind === 'hero' ? 'SLIDE' : kind === 'video' ? 'VIDEO' : kind === 'faq' ? 'QUESTION' : 'BENEFIT'} {index + 1}</small><strong>{typeof item === 'string' ? item : item.title || item.question || 'Untitled'}</strong><span>{item.copy || item.description || item.answer}</span></div><div className="content-card-actions">{index < items.length && <button type="button" className="content-delete-icon" aria-label={`Delete ${kind} ${index + 1}`} title="Delete" disabled={saving || (editing !== null && editing !== index)} onClick={() => { if (!window.confirm('Remove this item? Publish changes to apply the removal.')) return; onChange(items.filter((_, i) => i !== index)); setEditing(null); setDraft(null); setUploading(false); }}><Trash2 size={18} /></button>}{editing === index ? <><button type="button" className="secondary" disabled={saving} onClick={() => { setEditing(null); setDraft(null); setUploading(false); }}>Cancel</button><button type="button" className="primary" disabled={saving || uploading} onClick={async () => { const next = index === items.length ? [...items, draft] : items.map((entry, i) => i === index ? draft : entry); if (await onSave(next)) { onChange(next); setEditing(null); setDraft(null); } }}>Save</button></> : <button type="button" className="secondary" disabled={editing !== null} aria-expanded="false" onClick={() => { setDraft(typeof savedItem === 'object' ? { ...savedItem } : savedItem); setEditing(index); }}>Edit</button>}</div></div>
+  const listTitle = { hero: 'Slides', video: 'Videos', faq: 'Questions', benefit: 'Benefits' }[kind];
+  const newCard = useRef(null);
+  useEffect(() => {
+    if (editing === items.length) newCard.current?.querySelector('input:not([type=file]), textarea')?.focus();
+  }, [editing, items.length]);
+  return <div className="content-repeater">
+    <div className="repeat-toolbar">
+      <h3>{listTitle} <span className="picker-count">{displayedItems.length}</span></h3>
+      <button type="button" className="content-add" disabled={editing !== null} onClick={add}><ListPlus size={18} />Add {kind === 'faq' ? 'question' : kind === 'hero' ? 'hero slide' : kind === 'video' ? 'video' : 'benefit'}</button>
+    </div>
+    {!displayedItems.length && <p className="content-editor-help">No items yet.</p>}
+    {displayedItems.map((savedItem, index) => {
+      const item = editing === index ? draft : savedItem;
+      const description = item.copy || item.description || item.answer;
+      return <article key={keys[index] ?? 'new'} ref={index === items.length ? newCard : null} className="content-repeat-card">
+    <div className="content-repeat-head">
+      <span className="repeat-position">{index + 1}</span>
+      {(kind === 'hero' || kind === 'video') && <div className="content-repeat-thumbnail" aria-hidden="true">{kind === 'hero' && item.image ? <img src={item.image} alt="" /> : kind === 'video' && item.src ? <video src={item.src} preload="metadata" muted playsInline /> : <Image size={20} />}</div>}
+      <div className="content-summary">
+        <strong>{typeof item === 'string' ? item : item.title || item.question || 'Untitled'}</strong>
+        {description && editing !== index && <span title={description}>{description}</span>}
+      </div>
+      <div className="content-card-actions">
+      {editing !== index && index < items.length && <MoveButtons index={index} count={items.length}
+        name={typeof item === 'string' ? item : item.title || item.question || kind + ' ' + (index + 1)}
+        disabled={editing !== null || saving} onMove={delta => move(index, delta)} />}
+      {editing === index ? <><button type="button" className="secondary" disabled={saving} onClick={() => { setEditing(null); setDraft(null); setUploading(false); }}>Cancel</button><button type="button" className="primary" disabled={saving || uploading} onClick={async () => { const next = index === items.length ? [...items, draft] : items.map((entry, i) => i === index ? draft : entry); if (await onSave(next)) { if (index === items.length) setKeys([...keys, nextKey.current++]); onChange(next); setEditing(null); setDraft(null); } }}>Save</button></> : <button type="button" className="secondary" disabled={editing !== null} aria-expanded="false" onClick={() => { setDraft(typeof savedItem === 'object' ? { ...savedItem } : savedItem); setEditing(index); }}><Pencil size={15} aria-hidden="true" />Edit</button>}
+      {index < items.length && <button type="button" className="content-delete-icon" aria-label={`Delete ${kind} ${index + 1}`} title="Delete" disabled={saving || (editing !== null && editing !== index)} onClick={() => { if (!window.confirm('Remove this item? Publish changes to apply the removal.')) return; setKeys(keys.filter((_, position) => position !== index)); onChange(items.filter((_, i) => i !== index)); setEditing(null); setDraft(null); setUploading(false); }}><Trash2 size={18} /></button>}
+    </div></div>
     {editing === index && <div className="content-fields">{kind === 'hero' ? <><MediaField label="Slide image" onBusyChange={setUploading} value={item.image} onChange={value => update(index, { ...item, image: value })} />{[['copy', 'Description', 'textarea'], ['title', 'Heading'], ['label', 'Eyebrow'], ['alt', 'Image description'], ['action', 'Button label'], ['target', 'Button link']].map(([key, label, type]) => <Field key={key} label={label} type={type} value={item[key]} onChange={value => update(index, { ...item, [key]: value })} />)}</> : kind === 'video' ? <><MediaField label="Video" video onBusyChange={setUploading} value={item.src} onChange={value => update(index, { ...item, src: value })} /><Field label="Caption" value={item.title} onChange={value => update(index, { ...item, title: value })} /><Field label="Description" type="textarea" value={item.description} onChange={value => update(index, { ...item, description: value })} /></> : kind === 'faq' ? <><Field label="Question" value={item.question} onChange={value => update(index, { ...item, question: value })} /><Field label="Answer" type="textarea" value={item.answer} onChange={value => update(index, { ...item, answer: value })} /></> : <Field label="Benefit text" value={item} onChange={value => update(index, value)} />}</div>}
-  </article>; })}<button type="button" className="content-add" disabled={editing !== null} onClick={add}><ListPlus size={18} />Add {kind === 'faq' ? 'question' : kind === 'hero' ? 'hero slide' : kind === 'video' ? 'video' : 'benefit'}</button></div>;
+  </article>; })}</div>;
 }
 
 export default function SiteContentEditor() {
@@ -91,9 +195,11 @@ export default function SiteContentEditor() {
   const [settings, setSettings] = useState({});
   const [active, setActive] = useState('branding');
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [dirty, setDirty] = useState(false);
-  useEffect(() => { if (data) setContent(resolveSiteContent(data.content)); }, [data]);
+  useEffect(() => { if (data && !dirty) setContent(resolveSiteContent(data.content)); }, [data, dirty]);
   useEffect(() => { if (settingsData) setSettings(settingsData.settings || {}); }, [settingsData]);
+  const panels = orderedKeys(qualityKeys, content.quality.order);
   const activeEntry = sections.find(([key]) => key === active);
   const updateSection = (key, value) => { setDirty(true); setContent(current => ({ ...current, [key]: value })); };
   const updateField = (key, field, value) => updateSection(key, { ...content[key], [field]: value });
@@ -103,6 +209,7 @@ export default function SiteContentEditor() {
       const latest = resolveSiteContent((await api('/admin/site-content')).content);
       const next = { ...latest, [section]: field === null ? value : { ...latest[section], [field]: value } };
       await api('/admin/site-content', { method: 'PUT', body: { content: next } });
+      queryClient.setQueryData(['admin', 'site-content'], { content: next });
       queryClient.invalidateQueries({ queryKey: ['home'] });
       notify('success', 'Saved to your website.');
       return true;
@@ -114,29 +221,61 @@ export default function SiteContentEditor() {
     setSaving(true);
     try { await api('/admin/settings', { method: 'PUT', body: { [key]: value || null } }); setSettings(current => ({ ...current, [key]: value || null })); queryClient.invalidateQueries({ queryKey: ['home'] }); queryClient.invalidateQueries({ queryKey: ['admin', 'settings'] }); notify('success', 'Contact method saved.'); return true; } catch (error) { notify('error', error.message); return false; } finally { setSaving(false); }
   };
-  const save = async event => { event?.preventDefault(); setSaving(true); try { await api('/admin/site-content', { method: 'PUT', body: { content } }); setDirty(false); queryClient.invalidateQueries({ queryKey: ['home'] }); notify('success', 'Website content published.'); return true; } catch (error) { notify('error', error.message); return false; } finally { setSaving(false); } };
+  const save = async event => { event?.preventDefault(); setSaving(true); try { await api('/admin/site-content', { method: 'PUT', body: { content } }); queryClient.setQueryData(['admin', 'site-content'], { content }); setDirty(false); queryClient.invalidateQueries({ queryKey: ['home'] }); notify('success', 'Website content published.'); return true; } catch (error) { notify('error', error.message); return false; } finally { setSaving(false); } };
   if (isPending) return <p role="status">Loading website content…</p>;
   if (isError) return <button className="secondary" onClick={() => refetch()}>Retry loading content</button>;
   const [, ActiveIcon, activeTitle, activeDescription] = activeEntry;
   const headingFields = active === 'faq' ? [['label', 'Eyebrow'], ['title', 'Heading']] : (fieldSets[active] || []).filter(([key]) => ['label', 'title'].includes(key));
+  const publishButton = <button type="submit" form="site-content-form" className="primary content-publish" disabled={saving || uploading}>
+    {saving ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <CloudUpload aria-hidden="true" />}
+    {saving ? 'Publishing…' : 'Publish changes'}
+  </button>;
   return <div className="content-editor">
-    <div className="content-editor-intro"><div><p>STOREFRONT</p><h1>Website content</h1><span>Update the text, media and sections customers see.</span></div><div className="content-intro-actions"><span className={`content-save-state ${dirty ? 'is-dirty' : ''}`}><span aria-hidden="true" />{saving ? 'Publishing' : dirty ? 'Unsaved changes' : 'All changes published'}</span><a className="secondary" href="/" target="_blank" rel="noreferrer">Preview website <ChevronRight size={17} /></a><button type="submit" form="site-content-form" className="primary" disabled={saving}>{saving ? <LoaderCircle className="animate-spin" /> : <Save />} {saving ? 'Publishing…' : 'Publish changes'}</button></div></div>
+    <div className="content-editor-intro">
+      <div><p>STOREFRONT</p><h1>Website content</h1><span>Update the text, media and sections customers see.</span></div>
+      <div className="content-intro-actions">
+        <span className={`content-save-state ${dirty ? 'is-dirty' : ''}`} role="status">
+          <span aria-hidden="true" />{saving ? 'Publishing' : dirty ? 'Unsaved changes' : 'All changes published'}
+        </span>
+        <a className="secondary content-preview" href="/" target="_blank" rel="noreferrer">
+          <ExternalLink size={17} aria-hidden="true" />Preview website
+        </a>
+        {publishButton}
+      </div>
+    </div>
     <div className="content-editor-layout"><nav className="content-section-nav" aria-label="Website sections"><div className="content-nav-heading"><p>PAGE SECTIONS</p><span>{sections.length}</span></div>{[
       ['Store identity', ['branding', 'announcement']],
-      ['Homepage', ['hero', 'catalogue', 'process', 'story', 'quality', 'contact', 'reviews']],
+      ['Homepage', ['hero', 'benefits', 'catalogue', 'process', 'story', 'quality', 'contact', 'reviews']],
       ['Page footer', ['footerBenefits', 'faq']],
     ].map(([groupLabel, keys]) => <div className="content-nav-group" key={groupLabel}><p>{groupLabel}</p>{sections.filter(([key]) => keys.includes(key)).map(([key, Icon, label]) => <button type="button" key={key} className={key === active ? 'active' : ''} aria-current={key === active ? 'page' : undefined} onClick={() => setActive(key)}><Icon size={18} /><span>{label}</span><ChevronRight size={16} /></button>)}</div>)}</nav>
       <form id="site-content-form" className="content-form" onSubmit={save}><header className="content-section-header"><div className="content-section-title"><span className="content-icon"><ActiveIcon size={20} /></span><div><p>EDIT SECTION</p><h2>{activeTitle}</h2><small>{activeDescription}</small></div></div>{headingFields.length > 0 && <div className="content-section-headings">{headingFields.map(([key, label]) => <InlineField key={`${active}-${key}`} label={label} value={content[active][key]} saving={saving} onSave={async value => { if (await saveSectionField(active, key, value)) { updateField(active, key, value); return true; } return false; }} />)}</div>}</header>
-        {active === 'branding' && <div className="content-fields"><MediaField label="Store logo" value={content.branding.logoUrl} onChange={value => updateField('branding', 'logoUrl', value)} /></div>}
-        {active === 'story' && <div className="content-fields"><MediaField label="Story image" value={content.story.image} onChange={value => updateField('story', 'image', value)} /></div>}
+        {active === 'branding' && <div className="content-fields content-branding-fields">
+          <MediaField label="Store logo" value={content.branding.logoUrl} onBusyChange={setUploading} onChange={value => updateField('branding', 'logoUrl', value)} />
+          <Field label="Store name" value={content.branding.name} onChange={value => updateField('branding', 'name', value)} />
+          <Field label="Name accent" value={content.branding.accent} onChange={value => updateField('branding', 'accent', value)} />
+        </div>}
+        {active === 'story' && <div className="content-fields"><MediaField label="Story image" onBusyChange={setUploading} value={content.story.image} onChange={value => updateField('story', 'image', value)} /></div>}
         {active === 'process' && <Repeater key="video" kind="video" onSave={value => saveSectionField('process', 'videos', value)} saving={saving} items={content.process.videos ?? ((content.process.video ?? settings.processVideoUrl) ? [{ src: content.process.video ?? settings.processVideoUrl, title: content.process.videoTitle, description: content.process.videoDescription }] : [])} onChange={value => updateField('process', 'videos', value)} />}
-        {['catalogue', 'quality', 'reviews'].includes(active) && <div className="content-manage"><strong>{active === 'catalogue' ? 'Manage the products customers see' : active === 'quality' ? 'Manage reports and certificates' : 'Manage customer reviews'}</strong><p>{active === 'catalogue' ? 'Add and edit products and their images in your catalogue.' : active === 'quality' ? 'Add documents and control which are published.' : 'Review links are configured in store settings.'}</p><a href={active === 'catalogue' ? '/admin/catalogue' : active === 'quality' ? '/admin/quality' : '/admin/settings'}>Open {active === 'catalogue' ? 'products' : active === 'quality' ? 'quality documents' : 'settings'} →</a></div>}
+        {active === 'catalogue' && <Showcase key="products" field="productIds" ids={content.catalogue.productIds}
+          onChange={value => updateField('catalogue', 'productIds', value)} />}
+        {active === 'reviews' && <Showcase key="reviews" field="reviewIds" ids={content.reviews.reviewIds}
+          onChange={value => updateField('reviews', 'reviewIds', value)} />}
+        {active === 'quality' && panels.map((type, index) => {
+          const reports = type === 'reports';
+          const field = reports ? 'reportIds' : 'certificateIds';
+          return <Showcase key={type} field={field} ids={content.quality[field]}
+            hidden={settingsData && !(reports ? settings.showLabReports : settings.showCertificates)}
+            onChange={value => updateField('quality', field, value)}>
+            <MoveButtons name={type + ' panel'} index={index} count={panels.length} disabled={saving}
+              onMove={delta => updateField('quality', 'order', moveItem(panels, index, delta))} />
+          </Showcase>;
+        })}
         {fieldSets[active]?.some(([key]) => !['title', 'label'].includes(key)) && <div className={`content-fields${active === 'contact' ? ' content-contact-fields' : ''}`}>{fieldSets[active].filter(([key]) => !['title', 'label'].includes(key)).map(([key, label, type]) => <Field key={key} label={label} type={type} value={content[active][key]} onChange={value => updateField(active, key, value)} />)}</div>}
-        {active === 'contact' && (settingsData ? <ContactCards settings={settings} onSave={saveContact} saving={saving} /> : settingsError ? <div className="content-fields"><p role="alert">Contact details could not be loaded.</p><button type="button" className="secondary" onClick={() => refetchSettings()}>Try again</button></div> : <p className="content-editor-help">Loading contact details…</p>)}
-        {active === 'hero' && <Repeater kind="hero" onSave={value => saveSectionField('hero', 'slides', value)} saving={saving} items={content.hero.slides} onChange={value => updateField('hero', 'slides', value)} />}
-        {active === 'footerBenefits' && <Repeater kind="benefit" onSave={value => saveSectionField('footerBenefits', null, value)} saving={saving} items={content[active]} onChange={value => updateSection(active, value)} />}
-        {active === 'faq' && <Repeater kind="faq" onSave={value => saveSectionField('faq', 'items', value)} saving={saving} items={content.faq.items} onChange={value => updateField('faq', 'items', value)} />}
-        <footer><span>{dirty ? 'You have unpublished changes.' : 'Your storefront is up to date.'}</span><button type="submit" className="primary" disabled={saving}>{saving ? <LoaderCircle className="animate-spin" /> : <Save />} {saving ? 'Publishing…' : 'Publish changes'}</button></footer>
+        {active === 'contact' && (settingsData ? <ContactCards order={orderedKeys(contactKeys, content.contact.order)} onMove={order => updateField('contact', 'order', order)} settings={settings} onSave={saveContact} saving={saving} /> : settingsError ? <div className="content-fields"><p role="alert">Contact details could not be loaded.</p><button type="button" className="secondary" onClick={() => refetchSettings()}>Try again</button></div> : <p className="content-editor-help">Loading contact details…</p>)}
+        {active === 'hero' && <Repeater key="hero" kind="hero" onSave={value => saveSectionField('hero', 'slides', value)} saving={saving} items={content.hero.slides} onChange={value => updateField('hero', 'slides', value)} />}
+        {['benefits', 'footerBenefits'].includes(active) && <Repeater key={active} kind="benefit" onSave={value => saveSectionField(active, null, value)} saving={saving} items={content[active]} onChange={value => updateSection(active, value)} />}
+        {active === 'faq' && <Repeater key="faq" kind="faq" onSave={value => saveSectionField('faq', 'items', value)} saving={saving} items={content.faq.items} onChange={value => updateField('faq', 'items', value)} />}
+        <footer><span>{dirty ? 'You have unpublished changes.' : 'Your storefront is up to date.'}</span>{publishButton}</footer>
       </form>
     </div>
   </div>;

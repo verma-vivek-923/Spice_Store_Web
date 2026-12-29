@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { BarChart3, Boxes, ClipboardList, FileCheck2, FolderTree, LayoutDashboard, LogOut, Package, Settings, ShieldCheck, Tag, Truck, Plus, X, PanelsTopLeft } from 'lucide-react';
+import { Archive, BarChart3, Boxes, ClipboardList, Eye, EyeOff, FileCheck2, FolderTree, House, LayoutDashboard, LayoutGrid, List, LogOut, Package, PanelsTopLeft, Pencil, Plus, RotateCcw, Search, Send, Settings, ShieldCheck, Tag, Truck, X } from 'lucide-react';
 import AdminLogin from './AdminLogin.jsx';
 import ProductEditor from './ProductEditor.jsx';
 import SiteContentEditor from './SiteContentEditor.jsx';
@@ -10,7 +10,11 @@ import { request as api } from './api.js';
 import { notify, withFeedback } from './notifications.js';
 const money = n => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format((n || 0) / 100);
 const nav=[['/admin',LayoutDashboard,'Dashboard'],['/admin/content',PanelsTopLeft,'Website content'],['/admin/catalogue',Package,'Products'],['/admin/categories',FolderTree,'Categories'],['/admin/orders',ClipboardList,'Orders'],['/admin/shipping',Truck,'Shipping'],['/admin/quality',FileCheck2,'Quality docs'],['/admin/coupons',Tag,'Coupons'],['/admin/settings',Settings,'Settings'],['/admin/audit',ShieldCheck,'Audit logs']];
-function Shell({ user, onLogout }) { return <div className="shell"><aside><div className="identity"><b>S&S</b><span>SPICE & STEM<br/><small>STORE ADMIN</small></span></div><nav>{nav.map(([to,Icon,label])=><NavLink key={label} to={to} end={to==='/admin'}><Icon size={18}/>{label}</NavLink>)}</nav><div className="side-bottom"><span>{user.name}<small>{user.email}</small></span><button onClick={onLogout}><LogOut size={18}/>Sign out</button></div></aside><div className="mobile-nav">{nav.slice(0,5).map(([to,Icon,label])=><NavLink key={label} to={to} end={to==='/admin'}><Icon size={18}/><small>{label}</small></NavLink>)}</div><section className="workspace"><Routes><Route path="/admin" element={<Dashboard/>}/><Route path="/admin/dashboard" element={<Dashboard/>}/><Route path="/admin/login" element={<Dashboard/>}/><Route path="/admin/content" element={<SiteContentEditor/>}/><Route path="/admin/products" element={<Products/>}/><Route path="/admin/lab-reports" element={<Quality/>}/><Route path="/admin/certificates" element={<Quality/>}/><Route path="/admin/catalogue" element={<Products/>}/><Route path="/admin/categories" element={<Categories/>}/><Route path="/admin/orders" element={<Orders/>}/><Route path="/admin/shipping" element={<Shipping/>}/><Route path="/admin/quality" element={<Quality/>}/><Route path="/admin/coupons" element={<Coupons/>}/><Route path="/admin/settings" element={<SettingsPage/>}/><Route path="/admin/audit" element={<Audit/>}/></Routes></section></div> }
+function Shell({ user, onLogout }) { return <div className="shell"><aside><div className="identity"><b>S&S</b><span>SPICE & STEM<br/><small>STORE ADMIN</small></span></div><nav>
+  <Link to="/"><House size={18} aria-hidden="true"/>Home</Link>
+  {nav.map(([to,Icon,label])=><NavLink key={label} to={to} end={to==='/admin'}><Icon size={18}/>{label}</NavLink>)}</nav><div className="side-bottom"><div className="side-user" title={user.email}><b aria-hidden="true">{(user.name || 'A').trim().charAt(0).toUpperCase()}</b><span>{user.name}</span></div><button onClick={onLogout} aria-label="Sign out" title="Sign out"><LogOut size={17} aria-hidden="true"/></button></div></aside><div className="mobile-nav">{nav.slice(0,5).map(([to,Icon,label])=><NavLink key={label} to={to} end={to==='/admin'}><Icon size={18}/><small>{label}</small></NavLink>)}</div><section className="workspace">
+  <Link to="/" className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold lg:hidden"><House size={18} aria-hidden="true"/>Home</Link>
+  <Routes><Route path="/admin" element={<Dashboard/>}/><Route path="/admin/dashboard" element={<Dashboard/>}/><Route path="/admin/login" element={<Dashboard/>}/><Route path="/admin/content" element={<SiteContentEditor/>}/><Route path="/admin/products" element={<Products/>}/><Route path="/admin/lab-reports" element={<Quality/>}/><Route path="/admin/certificates" element={<Quality/>}/><Route path="/admin/catalogue" element={<Products/>}/><Route path="/admin/categories" element={<Categories/>}/><Route path="/admin/orders" element={<Orders/>}/><Route path="/admin/shipping" element={<Shipping/>}/><Route path="/admin/quality" element={<Quality/>}/><Route path="/admin/coupons" element={<Coupons/>}/><Route path="/admin/settings" element={<SettingsPage/>}/><Route path="/admin/audit" element={<Audit/>}/></Routes></section></div> }
 function Page({ eyebrow, title, action, children }) { return <><div className="page-head"><div><p>{eyebrow}</p><h1>{title}</h1></div>{action}</div>{children}</> }
 function Dashboard() {
   const { data, isPending, isFetching, refetch } = useQuery({
@@ -44,15 +48,88 @@ function Products() {
   const { data, isPending, isError, refetch } = useQuery({ queryKey: ['admin', 'products'], queryFn: () => api('/admin/products?limit=100') });
   const { data: cats } = useQuery({ queryKey: ['admin', 'categories'], queryFn: () => api('/admin/categories') });
   const [editing, setEditing] = useState(null);
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState('ALL');
+  const [view, setView] = useState('list');
   const invalidate = () => { qc.invalidateQueries({ queryKey: ['admin', 'products'] }); qc.invalidateQueries({ queryKey: ['products'] }); qc.invalidateQueries({ queryKey: ['home'] }); qc.invalidateQueries({ queryKey: ['home-catalogue'] }); };
   const publish = withFeedback(async (item, status) => { await api(`/admin/products/${item._id}/publication`, { method: 'PATCH', body: { status } }); invalidate(); }, 'Product status updated.');
   if (editing) return <ProductEditor product={editing === 'new' ? null : editing} categories={cats?.items || []} onBack={() => setEditing(null)} onSaved={message => { invalidate(); setEditing(null); notify('success', message); }}/>;
-  return <Page eyebrow="CATALOGUE" title="Products" action={<button className="primary" onClick={() => setEditing('new')}><Plus/>New product</button>}>
-    <section className="panel table">
-      {isPending && <p>Loading products…</p>}{isError && <button className="secondary" onClick={() => refetch()}>Retry loading products</button>}
-      {data?.items.map(item => <div className="row product-row" key={item._id}><span>{item.images?.[0]?.url && <img src={item.images[0].url} alt="" className="mb-1 h-12 w-12 object-cover"/>}<b>{item.name}</b><small>{item.category?.name} · {item.variants.length} variant(s)</small><small>{item.status} · {item.variants.reduce((sum, v) => sum + (v.active ? Math.max(0, v.onHand - v.reserved - v.allocated) : 0), 0)} packets available</small></span><strong>{item.variants.length ? `From ${money(Math.min(...item.variants.map(v => v.sellingPrice)))}` : 'No variants'}</strong><div className="flex flex-wrap gap-2">{item.status === 'PUBLISHED' && <a className="secondary" href={`/shop/${item.slug}`} target="_blank" rel="noreferrer">View</a>}<button className="secondary" onClick={() => setEditing(item)}>Edit</button>{item.status === 'DRAFT' && <button className="secondary" onClick={() => publish(item, 'PUBLISHED')}>Publish</button>}{item.status === 'PUBLISHED' && <button className="secondary" onClick={() => publish(item, 'DRAFT')}>Unpublish</button>}{item.status === 'ARCHIVED' ? <button className="secondary" onClick={() => publish(item, 'DRAFT')}>Restore to draft</button> : <button className="secondary" onClick={() => publish(item, 'ARCHIVED')}>Archive</button>}</div></div>)}
+  const items = data?.items ?? [];
+  const term = query.trim().toLowerCase();
+  const counts = { ALL: items.length, PUBLISHED: items.filter(item => item.status === 'PUBLISHED').length, DRAFT: items.filter(item => item.status === 'DRAFT').length, ARCHIVED: items.filter(item => item.status === 'ARCHIVED').length };
+  const visible = items.filter(item => (status === 'ALL' || item.status === status)
+    && [item.name, item.category?.name, item.slug].some(value => value?.toLowerCase().includes(term)));
+  const packets = item => item.variants.reduce((sum, v) => sum + (v.active ? Math.max(0, v.onHand - v.reserved - v.allocated) : 0), 0);
+  const price = item => item.variants.length ? `From ${money(Math.min(...item.variants.map(v => v.sellingPrice)))}` : 'No variants';
+  const media = item => item.images?.[0]?.url ? <img src={item.images[0].url} alt="" loading="lazy"/> : <Package aria-hidden="true"/>;
+  const actions = item => <div className="catalogue-card-actions">
+    <button type="button" className="catalogue-act-edit" onClick={() => setEditing(item)}><Pencil size={16} aria-hidden="true"/>Edit</button>
+    {item.status === 'PUBLISHED' && <a className="catalogue-act-view" href={`/shop/${item.slug}`} target="_blank" rel="noreferrer"><Eye size={16} aria-hidden="true"/>View</a>}
+    {item.status === 'DRAFT' && <button type="button" className="catalogue-act-publish" onClick={() => publish(item, 'PUBLISHED')}><Send size={16} aria-hidden="true"/>Publish</button>}
+    {item.status === 'PUBLISHED' && <button type="button" className="catalogue-act-unpublish" onClick={() => publish(item, 'DRAFT')}><EyeOff size={16} aria-hidden="true"/>Unpublish</button>}
+    {item.status === 'ARCHIVED'
+      ? <button type="button" className="catalogue-act-restore" onClick={() => publish(item, 'DRAFT')}><RotateCcw size={16} aria-hidden="true"/>Restore</button>
+      : <button type="button" className="catalogue-archive" onClick={() => publish(item, 'ARCHIVED')}><Archive size={16} aria-hidden="true"/>Archive</button>}
+  </div>;
+  return <>
+    <header className="catalogue-hero">
+      <div className="catalogue-hero-copy">
+        <p className="catalogue-hero-eyebrow"><Package size={13} aria-hidden="true"/>CATALOGUE</p>
+        <h1>Products</h1>
+        <p className="catalogue-hero-text">Add, edit, and manage every product in your store.</p>
+      </div>
+      <div className="catalogue-hero-side">
+        {data && <div className="catalogue-hero-stats">
+          {[['ALL', 'Total'], ['PUBLISHED', 'Published'], ['DRAFT', 'Draft'], ['ARCHIVED', 'Archived']].map(([key, label]) => <span key={key} className={`catalogue-hero-stat catalogue-hero-stat-${key.toLowerCase()}`}><b>{counts[key]}</b> {label}</span>)}
+        </div>}
+        <button className="primary catalogue-hero-action" onClick={() => setEditing('new')}><Plus aria-hidden="true"/>New product</button>
+      </div>
+    </header>
+    <section className="catalogue-toolbar" aria-label="Product filters">
+      <label className="catalogue-search"><Search size={18} aria-hidden="true"/><input type="search" aria-label="Search products" placeholder="Search by name, category or slug" value={query} onChange={e => setQuery(e.target.value)}/></label>
+      <div className="catalogue-filters" role="group" aria-label="Filter by status">
+        {[['ALL', 'All'], ['PUBLISHED', 'Published'], ['DRAFT', 'Draft'], ['ARCHIVED', 'Archived']].map(([key, label]) => <button key={key} type="button" className={status === key ? 'on' : ''} aria-pressed={status === key} onClick={() => setStatus(key)}>{label}<span>{counts[key]}</span></button>)}
+      </div>
+      <div className="catalogue-view" role="group" aria-label="Product layout">
+        <button type="button" className={view === 'list' ? 'on' : ''} aria-pressed={view === 'list'} onClick={() => setView('list')}><List size={17} aria-hidden="true"/>List</button>
+        <button type="button" className={view === 'grid' ? 'on' : ''} aria-pressed={view === 'grid'} onClick={() => setView('grid')}><LayoutGrid size={17} aria-hidden="true"/>Grid</button>
+      </div>
     </section>
-  </Page>;
+    {isPending && <p role="status">Loading products…</p>}{isError && <button className="secondary" onClick={() => refetch()}>Retry loading products</button>}
+    {data && <>
+      <p className="catalogue-count" role="status">Showing {visible.length} of {items.length} product{items.length === 1 ? '' : 's'}</p>
+      {visible.length ? (view === 'list' ? <div className="catalogue-list">
+        {visible.map(item => {
+          const available = packets(item);
+          return <article className="catalogue-row" key={item._id}>
+            <div className="catalogue-row-thumb">{media(item)}</div>
+            <div className="catalogue-row-main">
+              <div className="catalogue-row-title"><strong>{item.name}</strong><span className={`catalogue-status catalogue-status-${item.status.toLowerCase()}`}>{item.status}</span></div>
+              <small>{item.category?.name || 'Uncategorised'} · {item.variants.length} variant{item.variants.length === 1 ? '' : 's'}</small>
+              <div className="catalogue-row-facts"><span>{price(item)}</span><span className={available <= 0 ? 'is-empty' : ''}>{available} packets available</span></div>
+            </div>
+            {actions(item)}
+          </article>;
+        })}
+      </div> : <div className="catalogue-grid">
+        {visible.map(item => {
+          const available = packets(item);
+          return <article className="catalogue-card" key={item._id}>
+            <div className="catalogue-thumb">{media(item)}</div>
+            <div className="catalogue-card-head">
+              <div className="catalogue-title"><strong>{item.name}</strong><small>{item.category?.name || 'Uncategorised'} · {item.variants.length} variant{item.variants.length === 1 ? '' : 's'}</small></div>
+              <span className={`catalogue-status catalogue-status-${item.status.toLowerCase()}`}>{item.status}</span>
+            </div>
+            <dl className="catalogue-meta">
+              <div><dt>Price</dt><dd>{price(item)}</dd></div>
+              <div><dt>Packets available</dt><dd className={available <= 0 ? 'is-empty' : ''}>{available}</dd></div>
+            </dl>
+            {actions(item)}
+          </article>;
+        })}
+      </div>) : <div className="catalogue-empty"><Package size={28} aria-hidden="true"/><p>{items.length ? 'No products match this search or filter.' : 'No products yet. Add your first product.'}</p></div>}
+    </>}
+  </>;
 }
 function OrderDetails({ order }) { const address = order.deliveryAddress || {}; const timeline = [...(order.timeline || [])].sort((a, b) => new Date(b.at) - new Date(a.at)); const addressLines = [address.recipient, address.phone, address.line1, address.line2, [address.city, address.state, address.postalCode].filter(Boolean).join(', '), address.country].filter(Boolean); return <div className="order-details"><section><h3>Customer</h3><p><b>{order.customerSnapshot?.name || address.recipient || 'Guest customer'}</b></p><p>{order.customerSnapshot?.email || 'No email provided'}</p><p>{order.customerSnapshot?.phone || address.phone || 'No mobile number provided'}</p></section><section><h3>Delivery address</h3>{addressLines.length ? addressLines.map((line, index) => <p key={`${line}-${index}`}>{line}</p>) : <p>No delivery address saved.</p>}</section><section><h3>Items</h3>{order.items?.map(item => <div className="order-detail-item" key={item._id || `${item.sku}-${item.variantId}`}><span><b>{item.name}</b><small>{item.variant} · SKU {item.sku}</small></span><span>{item.quantity} × {money(item.unitPrice)}<b>{money(item.lineTotal)}</b></span></div>)}<div className="order-detail-total"><span>Subtotal</span><b>{money(order.subtotal)}</b><span>Shipping</span><b>{money(order.shipping)}</b><span>Total</span><b>{money(order.total)}</b></div></section><section><h3>Payment</h3><p>{order.paymentMethod} · {order.paymentStatus}</p></section><section><h3>Shipment</h3>{order.shipment?.awb ? <><p><b>{order.shipment.courier}</b> · {order.shipment.awb}</p>{order.shipment.estimatedDelivery && <p>Estimated delivery: {new Date(order.shipment.estimatedDelivery).toLocaleDateString('en-IN')}</p>}{order.shipment.notes && <p>{order.shipment.notes}</p>}{order.shipment.trackingUrl && <a href={order.shipment.trackingUrl} target="_blank" rel="noreferrer">Open courier tracking</a>}</> : <p>No shipment details have been added.</p>}</section><section><h3>Order updates</h3><ol className="order-detail-timeline">{timeline.map((entry, index) => <li key={`${entry.status}-${entry.at}-${index}`}><b>{entry.status.replaceAll('_', ' ')}</b><span>{entry.note}</span><time>{new Date(entry.at).toLocaleString('en-IN')}</time></li>)}</ol></section></div> }
 function Orders(){const qc=useQueryClient(),{data}=useQuery({queryKey:['admin','orders'],queryFn:()=>api('/admin/orders?limit=100')});const[selected,setSelected]=useState(null);const next={PLACED:'CONFIRMED',CONFIRMED:'PROCESSING',PROCESSING:'PACKED',PACKED:'SHIPPED',SHIPPED:'OUT_FOR_DELIVERY',OUT_FOR_DELIVERY:'DELIVERED'};const move=withFeedback(async(o)=>{await api(`/admin/orders/${o._id}/status`,{method:'PATCH',body:{status:next[o.status]}});qc.invalidateQueries({queryKey:['admin','orders']});setSelected(current=>current?{...current,status:next[o.status],timeline:[...(current.timeline||[]),{status:next[o.status],note:'Status updated by store',at:new Date().toISOString()}]}:current)}, "Order status updated.");return <Page eyebrow="SALES" title="Orders"><section className="panel table">{data?.items.map(o=><div className="order-row" key={o._id}><button type="button" className="order-summary" onClick={()=>setSelected(o)} aria-label={`View details for ${o.orderNumber}`}><b>{o.orderNumber}</b><small>{o.customerSnapshot?.name || o.deliveryAddress?.recipient || 'Guest customer'} · {o.customerSnapshot?.phone || o.deliveryAddress?.phone || 'No phone'}</small><small>{o.items.map(x=>`${x.name} (${x.quantity})`).join(', ')}</small><span>View details</span></button><em>{o.status.replaceAll('_',' ')}</em><strong>{money(o.total)}</strong>{next[o.status]?<button className="secondary" onClick={()=>move(o)}>Mark {next[o.status].replaceAll('_',' ')}</button>:<span/>}</div>)}{!data?.items.length&&<p className="muted">No orders yet.</p>}</section>{selected&&<Modal title={`Order · ${selected.orderNumber}`} onClose={()=>setSelected(null)}><OrderDetails order={selected}/></Modal>}</Page>}

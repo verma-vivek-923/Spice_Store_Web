@@ -643,15 +643,18 @@
     background: radial-gradient(circle at 0% 0%, #ffbe5726 0, transparent 42%), radial-gradient(circle at 100% 100%, #4f8a6233 0, transparent 46%), linear-gradient(180deg, #2f3f34 0%, #26332b 48%, #1d2721 100%);
     border-right: 1px solid #ffffff14;
     box-shadow: 6px 0 24px #16211a1c;
-    scrollbar-width: thin; scrollbar-color: #ffffff33 transparent;
+    scrollbar-width: none; -ms-overflow-style: none;
   }
-  .admin-app .shell aside::-webkit-scrollbar { width: 6px; }
-  .admin-app .shell aside::-webkit-scrollbar-thumb { border-radius: 999px; background: #ffffff2e; }
-  .admin-app .shell aside::-webkit-scrollbar-track { background: transparent; }
-  .admin-app .shell aside .identity { position: relative; padding-bottom: 1.15rem; margin-bottom: .9rem; }
+  .admin-app .shell aside::-webkit-scrollbar, .admin-app .shell aside nav::-webkit-scrollbar { display: none; }
+  .admin-app .shell aside { overflow: hidden; padding-bottom: 0; }
+  .admin-app .shell aside .identity { position: relative; flex: none; padding-bottom: .8rem; margin-bottom: .65rem; }
   .admin-app .shell aside .identity::after {
     position: absolute; left: .5rem; right: .5rem; bottom: 0; height: 1px;
     background: linear-gradient(90deg, #ffbe5766, #ffffff1f 45%, transparent); content: "";
+  }
+  .admin-app .shell aside nav {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    padding-right: 0; scrollbar-width: none; -ms-overflow-style: none;
   }
   .admin-app .shell aside .identity b {
     background: radial-gradient(circle at 30% 25%, #ffe0a8, #ffbe57 55%, #d98a2b); color: #33200d;
@@ -679,16 +682,27 @@
     background: linear-gradient(180deg, #ffe0a8, #ffbe57); content: ""; transform: translateY(-50%);
   }
   .admin-app .shell aside nav a.active svg { color: #ffcf80; }
-  .admin-app .shell aside .side-bottom { border-top-color: #ffffff1c; }
-  .admin-app .shell aside .side-bottom span { color: #fff7e9; font-weight: 600; }
-  .admin-app .shell aside .side-bottom small { color: #b7c9bc; font-weight: 400; }
+  .admin-app .shell aside .side-bottom {
+    display: flex; flex: none; align-items: center; justify-content: space-between; gap: .45rem;
+    margin-top: 0; border-top-color: #ffffff1c; padding: .55rem .35rem .75rem;
+  }
+  .admin-app .shell aside .side-user { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+  .admin-app .shell aside .side-user b {
+    display: grid; width: 2rem; height: 2rem; flex: none; place-items: center; border-radius: 50%;
+    background: radial-gradient(circle at 30% 25%, #ffe0a8, #ffbe57 55%, #d98a2b); color: #33200d;
+    font-family: var(--display-font); font-size: .9rem; box-shadow: 0 0 0 2px #ffbe5726;
+  }
+  .admin-app .shell aside .side-user span {
+    display: block; min-width: 0; overflow: hidden; color: #fff7e9; font-size: .8rem; font-weight: 600;
+    line-height: 1.2; text-overflow: ellipsis; white-space: nowrap;
+  }
   .admin-app .shell aside .side-bottom button {
-    min-height: 2.5rem; border-radius: .7rem; padding: .35rem .5rem; color: #e3b7ae;
+    display: grid; width: 2.1rem; height: 2.1rem; min-height: 0; flex: none; place-items: center;
+    border-radius: 50%; background: #ffffff0d; padding: 0; color: #e3b7ae;
     transition: background-color .2s ease, color .2s ease, transform .2s ease;
   }
-  .admin-app .shell aside .side-bottom button:hover { background: #dc1d1e2e; color: #ffd9d4; transform: translateX(2px); }
-  .admin-app .shell aside .side-bottom button svg { transition: transform .2s ease; }
-  .admin-app .shell aside .side-bottom button:hover svg { transform: translateX(2px); }
+  .admin-app .shell aside .side-bottom button:hover { background: #dc1d1e42; color: #ffe3de; transform: translateY(-1px) scale(1.06); }
+  .admin-app .shell aside .side-bottom button:active { transform: scale(.94); }
   .admin-app .mobile-nav { @apply fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 bg-[color:var(--pine)] px-1 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))] text-[#c9d6cc] lg:hidden; }
   .admin-app .mobile-nav a { @apply grid min-h-11 min-w-0 place-items-center px-0.5 text-center text-xs leading-tight; }
   .admin-app .mobile-nav small { @apply max-w-full break-words text-[.65rem]; }

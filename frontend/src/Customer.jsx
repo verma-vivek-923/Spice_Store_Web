@@ -492,10 +492,10 @@ function OrderCard({ order, expanded, toggle }) {
     if (expanded) trackingRef.current.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   }, [expanded]);
   return <article className="order-card">
-    <div className="order-meta">
+    <div className="order-meta" onClick={toggle}>
       <div><h2>{order.orderNumber}</h2><p>Placed {orderDate(order.createdAt)}</p></div>
       <OrderStatus status={order.status}/>
-      <button type="button" className="order-link" aria-expanded={expanded} aria-controls={trackingId} onClick={toggle}>
+      <button type="button" className="order-link" aria-expanded={expanded} aria-controls={trackingId}>
         {expanded ? 'Hide tracking' : 'View tracking'} <ChevronRight size={16} aria-hidden="true"/>
       </button>
     </div>

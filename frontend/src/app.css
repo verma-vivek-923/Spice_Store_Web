@@ -630,26 +630,29 @@
   .orders-page .orders-layout {
     @apply grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-7;
   }
-  .orders-page .order-history { @apply grid min-w-0 grid-cols-1 gap-3; }
+  .orders-page .order-history { @apply grid min-w-0 grid-cols-1 gap-4; }
   .customer-app .orders-page h1 { @apply m-0 text-3xl font-bold leading-tight sm:text-4xl; }
   .orders-page :is(.guest-tracking, .order-card, .orders-empty) {
     @apply min-w-0 rounded-2xl border border-[color:var(--store-line)] bg-white;
-    box-shadow: 0 6px 24px #63271909;
+    box-shadow: 0 8px 26px #493b3312;
   }
   .orders-page .orders-empty {
     @apply flex flex-col items-center gap-3 px-5 py-10 text-center text-[color:var(--store-muted)];
   }
   .orders-page .orders-empty h2 { @apply text-2xl font-bold text-[color:var(--ink)]; }
   .orders-page .orders-empty .button { @apply mt-2; }
-  .orders-page .order-card { @apply px-3 sm:px-4; container-type: inline-size; }
+  .orders-page .order-card { @apply overflow-hidden px-3 sm:px-4; container-type: inline-size; }
   .orders-page .order-card > [id] { scroll-margin-top: 9rem; }
   .orders-page .order-meta { @apply flex flex-wrap items-center justify-between gap-2 border-b border-[color:var(--store-line)] py-4; }
   .orders-page .order-meta h2 { @apply font-sans text-base font-bold tracking-normal; }
   .orders-page .order-meta p { @apply text-sm text-[color:var(--store-muted)]; }
-  .orders-page .order-card .order-meta { @apply gap-x-4 py-2.5; }
-  .orders-page .order-card .order-meta > div { margin-right: auto; }
-  .orders-page .order-meta .order-link { @apply rounded-full bg-[#fff3ee] px-3; }
-  .orders-page .order-actions { @apply py-2 text-right; }
+  .orders-page .order-card .order-meta { @apply cursor-pointer gap-x-3 gap-y-2 py-3 transition-colors hover:bg-[color:var(--cream)]; }
+  .orders-page .order-card .order-meta > div { @apply min-w-0; margin-right: auto; }
+  .orders-page .order-meta .order-link {
+    @apply min-h-8 rounded-full border border-[color:var(--chili-wash)] bg-[color:var(--cream)] px-3.5 text-xs font-bold text-[color:var(--chili)] no-underline transition-colors;
+  }
+  .orders-page .order-meta .order-link:hover { @apply bg-[color:var(--chili-wash)] text-[color:var(--chili-strong)] no-underline; }
+  .orders-page .order-actions { @apply flex items-center justify-end border-t border-[color:var(--store-line)] py-3; }
   .orders-page .order-total { @apply text-sm text-[color:var(--store-muted)]; }
   .orders-page .order-total strong { @apply ml-1 text-lg text-[color:var(--ink)]; }
   @container (max-width: 36rem) {
@@ -663,21 +666,22 @@
     .orders-page .order-card .order-meta { @apply flex gap-2; }
     .orders-page .order-meta .order-link { @apply w-full; }
   }
-  .orders-page .order-status { @apply rounded-full bg-[#fbeddd] px-3 py-1.5 text-xs font-bold text-[#81421c]; }
+  .orders-page .order-status { @apply inline-flex min-h-8 items-center whitespace-nowrap rounded-full border border-[color:var(--chili-wash)] bg-[color:var(--cream)] px-3 text-xs font-bold leading-none text-[color:var(--chili)]; }
   .orders-page .order-status:is([data-status="DELIVERED"],[data-status="SHIPPED"],[data-status="OUT_FOR_DELIVERY"]) {
-    @apply bg-[#e7f3e3] text-[#315d38];
+    @apply border-[#cfe0c6] bg-[#e8efdf] text-[color:var(--moss)];
   }
   .orders-page .order-status:is([data-status="CANCELLED"],[data-status^="RETURN"]) {
-    @apply bg-[#fce7e3] text-[color:var(--chili)];
+    @apply border-[#efc4be] bg-[color:var(--chili-wash)] text-[color:var(--chili-strong)];
   }
   .orders-page .order-product {
-    @apply flex min-h-11 w-full items-center gap-2.5 border-b border-[#f1e6db] py-1.5 text-left;
+    @apply flex min-h-11 w-full items-center gap-2.5 rounded-md border-b border-[color:var(--store-line)] py-1.5 text-left transition-colors;
   }
   .orders-page .order-product:is(:hover, :focus-visible) { background: var(--cream); }
   .orders-page .order-product > svg { @apply shrink-0 text-[color:var(--chili)]; }
   .orders-page .order-product[aria-expanded="true"] > svg { transform: rotate(-90deg); }
+  .orders-page .order-card ul > li:last-child .order-product { @apply border-b-0; }
   .orders-page .order-image {
-    @apply grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-[color:var(--parchment)];
+    @apply grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-[color:var(--store-line)] bg-[color:var(--parchment)];
   }
   .orders-page .order-image img { @apply size-full min-h-0 min-w-0 object-contain; }
   .orders-page .order-item-copy { @apply flex min-w-0 flex-1 flex-col text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-x-3; }

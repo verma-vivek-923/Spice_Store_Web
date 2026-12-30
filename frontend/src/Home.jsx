@@ -119,7 +119,7 @@ function ProcessVideos({ processVideo, content }) {
   </section>;
 }
 
-function Catalogue({ categories, products, ProductCard, add, content }) {
+function Catalogue({ categories, products, ProductCard, content }) {
   const [category, setCategory] = useState('');
   const rail = useRef(null);
   const visible = category ? products.filter(product => (product.category?._id ?? product.category) === category) : products;
@@ -150,15 +150,7 @@ function Catalogue({ categories, products, ProductCard, add, content }) {
     {visible.length > 0 ? <>
       {sliderControls}
       <div className="products product-rail" ref={rail}>
-      {visible.slice(0, displayLimits.productIds).map(item => {
-        const variant = item.variants?.find(variant => variant.active && variant.onHand - variant.reserved - variant.allocated > 0);
-        return <div key={item._id} className={`${card} home-product-tile flex flex-col gap-3`}>
-          <ProductCard item={item} homepage />
-          {variant && <button type="button" className="button button-outline mt-auto" aria-label={`Add ${item.name}, ${variant.label}, to bag`} onClick={() => add(item._id, variant._id)}>
-            <ShoppingBag size={16} aria-hidden="true" /> Add {variant.label}
-          </button>}
-        </div>;
-      })}
+        {visible.slice(0, displayLimits.productIds).map(item => <ProductCard key={item._id} item={item}/>)}
       </div>
     </> : preview && !category ? <>
       {sliderControls}
@@ -251,7 +243,7 @@ function Contact({ content, section }) {
   </section>;
 }
 
-export default function Home({ ProductCard, add }) {
+export default function Home({ ProductCard }) {
   const { hash } = useLocation();
   const { data, isPending, refetch } = useQuery({ queryKey: ['home'], queryFn: () => request('/home') });
   const sections = homepageVisibility(data, preview);
@@ -300,7 +292,7 @@ export default function Home({ ProductCard, add }) {
     </div>
     {Array.isArray(ids) && path && !catalog
       ? <section id="collections" className="section">{catalogError ? <button onClick={() => retryCatalogue()}>Retry loading products</button> : <p role="status">Loading products…</p>}</section>
-      : <Catalogue key={path} categories={categories} products={products} ProductCard={ProductCard} add={add} content={content} />}
+      : <Catalogue key={path} categories={categories} products={products} ProductCard={ProductCard} content={content} />}
     <ProcessVideos processVideo={processVideo} content={content} />
     <section id="story" className="section feature scroll-mt-24">
       <div className="feature-art overflow-hidden rounded-[1.5rem]"><img src={content.story.image || wholeSpiceImage} alt={content.story.alt} loading="lazy" /></div>

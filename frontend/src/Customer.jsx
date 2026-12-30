@@ -170,46 +170,132 @@ function Header({ site: initialSite } = {}) {
     </header>
   </>;
 }
-function ProductCard({ item, homepage = false }) {
+function ProductCard({ item }) {
+  const { add } = useStore();
+  const [adding, setAdding] = useState(false);
   const variants = (item.variants || []).filter(v => v.active);
   const available = variants.find(v => v.onHand - v.reserved - v.allocated > 0);
   const variant = available || variants[0];
-  const ingredients = homepage && item.ingredients?.map(value => value?.trim()).filter(Boolean).join(', ');
-  return <article className="product-card">
-    <Link to={`/shop/${item.slug}`}>
-      <div className="product-card-visual">
-        <img src={item.images?.[0]?.url} alt={item.images?.[0]?.alt || item.name} loading="lazy" />
-        <div className="tag-row">
-          {item.bestseller && <span>Best seller</span>}
-          {item.newArrival && <span>New</span>}
+  const ingredients = item.ingredients?.map(value => value?.trim()).filter(Boolean).join(', ');
+
+  const addPack = async () => {
+    setAdding(true);
+    try {
+      await add(item._id, available._id);
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  return <div className="home-product-tile flex min-w-0 flex-col gap-3 border">
+    <article className="product-card">
+      <Link to={`/shop/${item.slug}`}>
+        <div className="product-card-visual">
+          <ProductPhoto src={item.images?.[0]?.url || variant?.image} alt={item.images?.[0]?.alt || item.name} thumbnail/>
+          <div className="tag-row">
+            {item.bestseller && <span>Best seller</span>}
+            {item.newArrival && <span>New</span>}
+          </div>
         </div>
-      </div>
-      {homepage && item.category?.name && <span className="product-category">{item.category.name}</span>}
-      <h3>{item.name}</h3>
-      {homepage
-        ? ingredients && <p className="product-ingredients" title={ingredients}>{ingredients}</p>
-        : <p>{item.shortDescription}</p>}
-      {variant && <Price variant={variant} homepage={homepage} />}
-      {(!homepage || !available) && <small className={available ? 'in-stock' : 'out-stock'}>
-        {available ? 'Available' : 'Out of stock'}
-      </small>}
-    </Link>
-  </article>;
+        {item.category?.name && <span className="product-category">{item.category.name}</span>}
+        <h3>{item.name}</h3>
+        {ingredients && <p className="product-ingredients" title={ingredients}>{ingredients}</p>}
+        {variant && <Price variant={variant} showPack/>}
+        {!available && <small className="out-stock">Out of stock</small>}
+      </Link>
+    </article>
+    {available && <button type="button" className="button button-outline mt-auto" disabled={adding}
+      aria-label={`Add ${item.name}, ${available.label}, to bag`} onClick={addPack}>
+      <ShoppingBag size={16} aria-hidden="true"/>{adding ? 'Adding…' : `Add ${available.label}`}
+    </button>}
+  </div>;
 }
 function StorefrontHome() {
-  const { add } = useStore();
-  return <Home ProductCard={ProductCard} add={add} />;
+  return <Home ProductCard={ProductCard}/>;
 }
-function Shop() { const [searchParams, setSearchParams] = useSearchParams(); const search = searchParams.get('q') || ''; const category = searchParams.get('category') || ''; const { data: cats } = useQuery({ queryKey: ['cats'], queryFn: () => request('/categories') }); const { data, isLoading, refetch } = useQuery({ queryKey: ['products', search, category], queryFn: () => request(`/products?limit=30${search ? `&q=${encodeURIComponent(search)}` : ''}${category ? `&category=${encodeURIComponent(category)}` : ''}`) }); const updateFilter = (key, value) => setSearchParams(params => { const next = new URLSearchParams(params); if (value) next.set(key, value); else next.delete(key); return next; }, { replace: true }); return <main className="shop section"><p className="eyebrow">THE SPICE CUPBOARD</p><h1>Find your next favourite.</h1><div className="filters"><input aria-label="Search spices" placeholder="Search turmeric, pepper, masala…" value={search} onChange={e => updateFilter('q', e.target.value)}/><select value={category} onChange={e => updateFilter('category', e.target.value)}><option value="">All collections</option>{cats?.items.map(x => <option key={x._id} value={x._id}>{x.name}</option>)}</select></div>{isLoading ? <p>Loading products…</p> : !data ? <button onClick={() => refetch()}>Retry loading products</button> : <div className="products">{data.items.map(x => <ProductCard key={x._id} item={x}/>)}</div>}{data && !data.items.length && <p className="empty">Nothing matched that search. Try a different spice or collection.</p>}</main> }
-function Price({ variant, homepage = false }) {
+function Shop() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const search = searchParams.get('q') || '';
+  const category = searchParams.get('category') || '';
+  const collectionBar = useRef(null);
+  const page = Math.max(1, parseInt(searchParams.get('page'), 10) || 1);
+  const { data: cats } = useQuery({ queryKey: ['cats'], queryFn: () => request('/categories') });
+  const { data, isLoading, refetch } = useQuery({
+    queryKey: ['products', search, category, page],
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams({ limit: '30', page: String(page) });
+      if (search) params.set('q', search);
+      if (category) params.set('category', category);
+      return request(`/products?${params}`, { signal });
+    },
+  });
+
+  const updateFilter = (key, value) => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('page');
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setSearchParams(next, { replace: key !== 'page' });
+  };
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [page]);
+  useEffect(() => {
+    const bar = collectionBar.current;
+    const active = bar.querySelector('[aria-pressed="true"]');
+    if (active && bar.scrollWidth > bar.clientWidth) {
+      bar.scrollLeft = active.offsetLeft - (bar.clientWidth - active.offsetWidth) / 2;
+    }
+  }, [category, cats]);
+  const count = data?.pagination?.total ?? data?.items.length;
+  const pages = data?.pagination?.pages || 1;
+
+  return <main className="shop">
+    <div className="detail-links">
+      <Link className="detail-home" to="/"><House size={17} aria-hidden="true"/>Home</Link>
+    </div>
+    <div className="shop-heading">
+      <div>
+        <p className="eyebrow">THE SPICE CUPBOARD</p>
+        <h1>Find your next favourite.</h1>
+      </div>
+      <label className="shop-search">
+        <Search size={19} aria-hidden="true"/>
+        <input type="search" aria-label="Search the catalogue" placeholder="Search turmeric, pepper, masala…"
+          value={search} onChange={e => updateFilter('q', e.target.value)}/>
+      </label>
+    </div>
+    <div className="shop-toolbar">
+      <div className="shop-collections" ref={collectionBar} role="group" aria-label="Filter by collection">
+        <button aria-pressed={!category} onClick={() => updateFilter('category', '')}>All collections</button>
+        {cats?.items.map(item => <button key={item._id} aria-pressed={category === item._id}
+          onClick={() => updateFilter('category', item._id)}>{item.name}</button>)}
+      </div>
+      <span role="status">{count != null && `${count} ${count === 1 ? 'product' : 'products'}`}</span>
+    </div>
+    {isLoading ? <p className="shop-message" role="status">Loading products…</p>
+      : !data ? <div className="shop-message"><p>We couldn’t load the products.</p>
+        <button className="button saffron" onClick={() => refetch()}>Try again</button></div>
+      : data.items.length ? <div className="products">
+        {data.items.map(item => <ProductCard key={item._id} item={item}/>)}
+      </div> : <div className="shop-message">
+        <p>No spices found. Try a different search or collection.</p>
+        <button className="button saffron" onClick={() => setSearchParams({}, { replace: true })}>Clear filters</button>
+      </div>}
+    {pages > 1 && <div className="shop-pages">
+      <button disabled={page <= 1} onClick={() => updateFilter('page', page - 1)}>Previous</button>
+      <span>Page {page} of {pages}</span>
+      <button disabled={page >= pages} onClick={() => updateFilter('page', page + 1)}>Next</button>
+    </div>}
+  </main>;
+}
+function Price({ variant, showPack = false }) {
   const savings = variant.mrp - variant.sellingPrice;
   const discount = savings > 0 && variant.mrp > 0 ? Math.round(savings / variant.mrp * 100) : 0;
   const price = <div className="product-price">
     <strong>{money(variant.sellingPrice)}</strong>
     {discount > 0 && <del>{money(variant.mrp)}</del>}
-    {!homepage && discount > 0 && <span>{discount}% OFF</span>}
+    {!showPack && discount > 0 && <span>{discount}% OFF</span>}
   </div>;
-  if (!homepage) return price;
+  if (!showPack) return price;
   return <div className="product-offer">
     {price}
     <span className="product-weight">{variant.weightGrams ? `${variant.weightGrams} g` : variant.label}</span>
@@ -233,11 +319,15 @@ function Detail() {
   </main>;
 }
 
-function ProductPhoto({ src, alt }) {
-  const [failed, setFailed] = useState(false);
-  return src && !failed
-    ? <img src={src} alt={alt} onError={() => setFailed(true)}/>
-    : <span className="detail-placeholder"><Leaf aria-hidden="true"/>{alt && 'Image unavailable'}</span>;
+function ProductPhoto({ src, alt, thumbnail = false }) {
+  const [failed, setFailed] = useState();
+  if (!src || failed === src) {
+    return <span className="detail-placeholder"><Leaf aria-hidden="true"/>{alt && 'Image unavailable'}</span>;
+  }
+  // Resize only standard, versioned Cloudinary uploads. Keep the original as a fallback.
+  const preview = thumbnail && src.replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(?=v\d+\/)/, '$1c_limit,w_600,f_auto,q_auto/');
+  const url = preview && failed !== preview ? preview : src;
+  return <img src={url} alt={alt} loading={thumbnail ? 'lazy' : undefined} onError={() => setFailed(url)}/>;
 }
 
 function ProductDetails({ product: p }) {

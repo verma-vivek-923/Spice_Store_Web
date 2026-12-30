@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, BarChart3, Boxes, ClipboardList, Eye, EyeOff, FileCheck2, FolderTree, House, LayoutDashboard, LayoutGrid, List, LogOut, Package, PanelsTopLeft, Pencil, Plus, RotateCcw, Search, Send, Settings, ShieldCheck, Tag, Truck, X } from 'lucide-react';
+import { Archive, BarChart3, Boxes, ClipboardList, Eye, EyeOff, FileCheck2, FolderTree, House, LayoutDashboard, LayoutGrid, List, LogOut, Package, PanelsTopLeft, Pencil, Plus, Printer, RotateCcw, Search, Send, Settings, ShieldCheck, Tag, Truck, X } from 'lucide-react';
 import AdminLogin from './AdminLogin.jsx';
 import ProductEditor from './ProductEditor.jsx';
 import SiteContentEditor from './SiteContentEditor.jsx';
@@ -9,6 +9,59 @@ import PhoneInput from './PhoneInput.jsx';
 import { request as api } from './api.js';
 import { notify, withFeedback } from './notifications.js';
 const money = n => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format((n || 0) / 100);
+const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+function printReceipt(order) {
+  const address = order.deliveryAddress || {};
+  const customer = order.customerSnapshot || {};
+  const addressLines = [address.recipient, address.phone, address.line1, address.line2, [address.city, address.state, address.postalCode].filter(Boolean).join(', '), address.country].filter(Boolean);
+  const rows = (order.items || []).map(item => '<tr><td><b>' + escapeHtml(item.name) + '</b>' + (item.variant || item.sku ? '<small>' + escapeHtml([item.variant, item.sku && 'SKU ' + item.sku].filter(Boolean).join(' · ')) + '</small>' : '') + '</td><td class="num">' + escapeHtml(item.quantity) + '</td><td class="num">' + escapeHtml(money(item.unitPrice)) + '</td><td class="num"><b>' + escapeHtml(money(item.lineTotal)) + '</b></td></tr>').join('');
+  const placed = order.createdAt ? new Date(order.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Receipt ${escapeHtml(order.orderNumber)}</title><style>
+    *{box-sizing:border-box}body{margin:0;padding:24px;font-family:Georgia,'Times New Roman',serif;color:#2e2722;background:#fff}
+    .receipt{max-width:680px;margin:0 auto}
+    header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:2px solid #2e5a40;padding-bottom:12px}
+    h1{margin:0;font-size:24px;letter-spacing:.04em}h1 small{display:block;font-family:Arial,sans-serif;font-size:10px;letter-spacing:.22em;color:#714227;margin-top:4px}
+    .meta{text-align:right;font-family:Arial,sans-serif;font-size:12px;color:#5c5049;line-height:1.6}
+    .meta b{color:#2e2722;font-size:14px}
+    .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+    .box{border:1px solid #e3d6c8;border-radius:8px;padding:10px 12px;font-family:Arial,sans-serif;font-size:12px;line-height:1.6}
+    .box h2{margin:0 0 4px;font-family:Arial,sans-serif;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#714227}
+    .box p{margin:0}
+    table{width:100%;border-collapse:collapse;margin-top:8px;font-family:Arial,sans-serif;font-size:12px}
+    th{text-align:left;padding:8px 6px;border-bottom:1.5px solid #2e5a40;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#2e5a40}
+    td{padding:8px 6px;border-bottom:1px solid #eee3d7;vertical-align:top}
+    td small{display:block;margin-top:2px;color:#76675c;font-size:10px}
+    .num{text-align:right;white-space:nowrap}
+    .totals{margin-left:auto;margin-top:10px;width:260px;font-family:Arial,sans-serif;font-size:12px}
+    .totals div{display:flex;justify-content:space-between;padding:4px 0}
+    .totals .grand{border-top:1.5px solid #2e5a40;margin-top:4px;padding-top:8px;font-size:14px;font-weight:700}
+    footer{margin-top:22px;border-top:1px dashed #d9cbb8;padding-top:10px;font-family:Arial,sans-serif;font-size:10px;color:#76675c;text-align:center;line-height:1.6}
+    @media print{body{padding:0}.receipt{max-width:none}}
+  </style></head><body><div class="receipt">
+    <header><h1>SPICE &amp; STEM<small>ORDER RECEIPT</small></h1>
+      <div class="meta"><b>${escapeHtml(order.orderNumber)}</b><br>Placed: ${escapeHtml(placed)}<br>Status: ${escapeHtml((order.status || '').replaceAll('_', ' '))}</div></header>
+    <div class="cols">
+      <div class="box"><h2>Customer</h2><p><b>${escapeHtml(customer.name || address.recipient || 'Guest customer')}</b><br>${escapeHtml(customer.email || 'No email provided')}<br>${escapeHtml(customer.phone || address.phone || 'No mobile number provided')}</p></div>
+      <div class="box"><h2>Delivery address</h2>${addressLines.length ? addressLines.map(line => '<p>' + escapeHtml(line) + '</p>').join('') : '<p>No delivery address saved.</p>'}</div>
+    </div>
+    <table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="totals">
+      <div><span>Subtotal</span><span>${escapeHtml(money(order.subtotal))}</span></div>
+      ${order.discount ? '<div><span>Discount</span><span>-' + escapeHtml(money(order.discount)) + '</span></div>' : ''}
+      <div><span>Shipping</span><span>${escapeHtml(money(order.shipping))}</span></div>
+      <div class="grand"><span>Total</span><span>${escapeHtml(money(order.total))}</span></div>
+    </div>
+    <div class="box" style="margin-top:16px"><h2>Payment</h2><p>${escapeHtml(order.paymentMethod || 'COD')} · ${escapeHtml(order.paymentStatus || 'PENDING')}${order.couponCode ? ' · Coupon ' + escapeHtml(order.couponCode) : ''}</p>${order.shipment?.awb ? '<p>Shipment: ' + escapeHtml(order.shipment.courier || 'Courier') + ' · ' + escapeHtml(order.shipment.awb) + '</p>' : ''}</div>
+    <footer>Spice &amp; Stem · Small-batch spice essentials for a more delicious everyday.<br>This is a computer-generated receipt.</footer>
+  </div></body></html>`;
+  const win = window.open('', '_blank', 'width=760,height=920');
+  if (!win) { notify('error', 'Allow pop-ups in your browser to print the receipt.'); return; }
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
+  win.focus();
+  setTimeout(() => win.print(), 300);
+}
 const nav=[['/admin',LayoutDashboard,'Dashboard'],['/admin/content',PanelsTopLeft,'Website content'],['/admin/catalogue',Package,'Products'],['/admin/categories',FolderTree,'Categories'],['/admin/orders',ClipboardList,'Orders'],['/admin/shipping',Truck,'Shipping'],['/admin/quality',FileCheck2,'Quality docs'],['/admin/coupons',Tag,'Coupons'],['/admin/settings',Settings,'Settings'],['/admin/audit',ShieldCheck,'Audit logs']];
 function Shell({ user, onLogout }) { return <div className="shell"><aside><div className="identity"><b>S&S</b><span>SPICE & STEM<br/><small>STORE ADMIN</small></span></div><nav>
   <Link to="/"><House size={18} aria-hidden="true"/>Home</Link>
@@ -41,7 +94,18 @@ function Dashboard() {
   const m = data.metrics;
   return <Page eyebrow="OVERVIEW" title="Good morning, store team."><div className="metrics">{[['Total sales',money(m.totalSales),BarChart3],['Orders awaiting fulfilment',m.pendingOrders,ClipboardList],['Active products',m.activeProducts,Package],['Low-stock variants',m.lowStockVariants,Boxes]].map(([l,v,I])=><article key={l}><I/><small>{l}</small><strong>{v}</strong></article>)}</div><div className="dash-grid"><section className="panel"><h2>Recent orders</h2>{data.recent.map(x=><div className="row" key={x._id}><span><b>{x.orderNumber}</b><small>{x.customerSnapshot?.name||'Guest'}</small></span><em>{x.status.replaceAll('_',' ')}</em><strong>{money(x.total)}</strong></div>)}{!data.recent.length&&<p className="muted">Orders will appear here once customers begin checking out.</p>}</section><section className="panel"><h2>Stock attention</h2>{data.lowStock.slice(0,7).map(x=><div className="row" key={x._id}><span><b>{x.name}</b><small>{x.sku}</small></span><em className={x.available<=0?'danger':''}>{x.available<=0?'Out of stock':'Low stock'}</em><strong>{x.available}</strong></div>)}{!data.lowStock.length&&<p className="muted">All variants are above their configured thresholds.</p>}</section></div></Page>;
 }
-function Modal({title,children,onClose}){return <div className="modal-back"><section className="modal"><button className="close" onClick={onClose} aria-label="Close"><X/></button><h2>{title}</h2>{children}</section></div>}
+function Modal({ title, children, onClose, actions }) {
+  return <div className="modal-back" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+    <section className="modal" role="dialog" aria-modal="true" aria-label={title}>
+      <header className="modal-head">
+        <h2>{title}</h2>
+        {actions}
+        <button type="button" className="close" onClick={onClose} aria-label="Close"><X aria-hidden="true"/></button>
+      </header>
+      <div className="modal-body">{children}</div>
+    </section>
+  </div>;
+}
 function Categories(){const qc=useQueryClient(),{data}=useQuery({queryKey:['admin','categories'],queryFn:()=>api('/admin/categories')});const[form,setForm]=useState(false),[value,setValue]=useState({name:'',description:'',status:'PUBLISHED'});const save=withFeedback(async e=>{e.preventDefault();await api('/admin/categories',{method:'POST',body:value});qc.invalidateQueries({queryKey:['admin','categories']});setForm(false)}, "Category created.");return <Page eyebrow="CATALOGUE" title="Categories" action={<button className="primary" onClick={()=>setForm(true)}><Plus/>New category</button>}><section className="panel table">{data?.items.map(x=><div className="row" key={x._id}><span><b>{x.name}</b><small>/{x.slug}</small></span><em>{x.status}</em><p>{x.description}</p></div>)}</section>{form&&<Modal title="Add category" onClose={()=>setForm(false)}><form onSubmit={save}><label>Name<input required value={value.name} onChange={e=>setValue({...value,name:e.target.value})}/></label><label>Description<textarea value={value.description} onChange={e=>setValue({...value,description:e.target.value})}/></label><label>Status<select value={value.status} onChange={e=>setValue({...value,status:e.target.value})}><option>PUBLISHED</option><option>DRAFT</option></select></label><button className="primary">Save category</button></form></Modal>}</Page>}
 function Products() {
   const qc = useQueryClient();
@@ -131,7 +195,7 @@ function Products() {
     </>}
   </>;
 }
-function OrderDetails({ order }) { const address = order.deliveryAddress || {}; const timeline = [...(order.timeline || [])].sort((a, b) => new Date(b.at) - new Date(a.at)); const addressLines = [address.recipient, address.phone, address.line1, address.line2, [address.city, address.state, address.postalCode].filter(Boolean).join(', '), address.country].filter(Boolean); return <div className="order-details"><section><h3>Customer</h3><p><b>{order.customerSnapshot?.name || address.recipient || 'Guest customer'}</b></p><p>{order.customerSnapshot?.email || 'No email provided'}</p><p>{order.customerSnapshot?.phone || address.phone || 'No mobile number provided'}</p></section><section><h3>Delivery address</h3>{addressLines.length ? addressLines.map((line, index) => <p key={`${line}-${index}`}>{line}</p>) : <p>No delivery address saved.</p>}</section><section><h3>Items</h3>{order.items?.map(item => <div className="order-detail-item" key={item._id || `${item.sku}-${item.variantId}`}><span><b>{item.name}</b><small>{item.variant} · SKU {item.sku}</small></span><span>{item.quantity} × {money(item.unitPrice)}<b>{money(item.lineTotal)}</b></span></div>)}<div className="order-detail-total"><span>Subtotal</span><b>{money(order.subtotal)}</b><span>Shipping</span><b>{money(order.shipping)}</b><span>Total</span><b>{money(order.total)}</b></div></section><section><h3>Payment</h3><p>{order.paymentMethod} · {order.paymentStatus}</p></section><section><h3>Shipment</h3>{order.shipment?.awb ? <><p><b>{order.shipment.courier}</b> · {order.shipment.awb}</p>{order.shipment.estimatedDelivery && <p>Estimated delivery: {new Date(order.shipment.estimatedDelivery).toLocaleDateString('en-IN')}</p>}{order.shipment.notes && <p>{order.shipment.notes}</p>}{order.shipment.trackingUrl && <a href={order.shipment.trackingUrl} target="_blank" rel="noreferrer">Open courier tracking</a>}</> : <p>No shipment details have been added.</p>}</section><section><h3>Order updates</h3><ol className="order-detail-timeline">{timeline.map((entry, index) => <li key={`${entry.status}-${entry.at}-${index}`}><b>{entry.status.replaceAll('_', ' ')}</b><span>{entry.note}</span><time>{new Date(entry.at).toLocaleString('en-IN')}</time></li>)}</ol></section></div> }
+function OrderDetails({ order }) { const address = order.deliveryAddress || {}; const timeline = [...(order.timeline || [])].sort((a, b) => new Date(b.at) - new Date(a.at)); const addressLines = [address.recipient, address.phone, address.line1, address.line2, [address.city, address.state, address.postalCode].filter(Boolean).join(', '), address.country].filter(Boolean); return <div className="order-details"><section><h3>Customer</h3><p><b>{order.customerSnapshot?.name || address.recipient || 'Guest customer'}</b></p><p>{order.customerSnapshot?.email || 'No email provided'}</p><p>{order.customerSnapshot?.phone || address.phone || 'No mobile number provided'}</p></section><section><h3>Delivery address</h3>{addressLines.length ? addressLines.map((line, index) => <p key={`${line}-${index}`}>{line}</p>) : <p>No delivery address saved.</p>}</section><section><h3>Items</h3>{order.items?.map(item => <div className="order-detail-item" key={item._id || `${item.sku}-${item.variantId}`}><span className="order-detail-goods"><span className="order-detail-thumb">{item.image ? <img src={item.image} alt="" loading="lazy"/> : <Package size={16} aria-hidden="true"/>}</span><span><b>{item.name}</b><small>{item.variant} · SKU {item.sku}</small></span></span><span>{item.quantity} × {money(item.unitPrice)}<b>{money(item.lineTotal)}</b></span></div>)}<div className="order-detail-total"><span>Subtotal</span><b>{money(order.subtotal)}</b><span>Shipping</span><b>{money(order.shipping)}</b><span>Total</span><b>{money(order.total)}</b></div></section><section><h3>Payment</h3><p>{order.paymentMethod} · {order.paymentStatus}</p></section><section><h3>Shipment</h3>{order.shipment?.awb ? <><p><b>{order.shipment.courier}</b> · {order.shipment.awb}</p>{order.shipment.estimatedDelivery && <p>Estimated delivery: {new Date(order.shipment.estimatedDelivery).toLocaleDateString('en-IN')}</p>}{order.shipment.notes && <p>{order.shipment.notes}</p>}{order.shipment.trackingUrl && <a href={order.shipment.trackingUrl} target="_blank" rel="noreferrer">Open courier tracking</a>}</> : <p>No shipment details have been added.</p>}</section><section><h3>Order updates</h3><ol className="order-detail-timeline">{timeline.map((entry, index) => <li key={`${entry.status}-${entry.at}-${index}`}><b>{entry.status.replaceAll('_', ' ')}</b><span>{entry.note}</span><time>{new Date(entry.at).toLocaleString('en-IN')}</time></li>)}</ol></section></div> }
 function Orders() {
   const qc = useQueryClient();
   const { data, isPending } = useQuery({ queryKey: ['admin', 'orders'], queryFn: () => api('/admin/orders?limit=100') });
@@ -150,7 +214,15 @@ function Orders() {
       {items.map(o => <article className="order-item" key={o._id}>
         <button type="button" className="order-summary" onClick={() => setSelected(o)} aria-label={`View details for ${o.orderNumber}`}>
           <span className="order-summary-head"><b>{o.orderNumber}</b><small>{o.customerSnapshot?.name || o.deliveryAddress?.recipient || 'Guest customer'} · {o.customerSnapshot?.phone || o.deliveryAddress?.phone || 'No phone'}</small></span>
-          <small className="order-summary-items">{o.items.map(x => `${x.name} (${x.quantity})`).join(', ')}</small>
+          <span className="order-goods">
+            <span className="order-thumbs">
+              {o.items.slice(0, 4).map((x, index) => <span className="order-thumb" key={x._id || `${x.sku}-${x.variantId}-${index}`} title={`${x.name} (${x.quantity})`}>
+                {x.image ? <img src={x.image} alt={x.name} loading="lazy"/> : <Package size={14} aria-hidden="true"/>}
+              </span>)}
+              {o.items.length > 4 && <span className="order-thumb-more">+{o.items.length - 4}</span>}
+            </span>
+            <small className="order-summary-items">{o.items.map(x => `${x.name} (${x.quantity})`).join(', ')}</small>
+          </span>
           <span className="order-summary-link">View details</span>
         </button>
         <span className={`order-state order-state-${o.status.toLowerCase()}`}>{o.status.replaceAll('_', ' ')}</span>
@@ -158,7 +230,7 @@ function Orders() {
         {next[o.status] ? <button type="button" className="secondary order-advance" onClick={() => move(o)}>Mark {next[o.status].replaceAll('_', ' ')}</button> : <span className="order-done">Final status</span>}
       </article>)}
     </div>}
-    {selected && <Modal title={`Order · ${selected.orderNumber}`} onClose={() => setSelected(null)}><OrderDetails order={selected}/></Modal>}
+    {selected && <Modal title={`Order · ${selected.orderNumber}`} onClose={() => setSelected(null)} actions={<button type="button" className="modal-print" onClick={() => printReceipt(selected)}><Printer size={15} aria-hidden="true"/>Print receipt</button>}><OrderDetails order={selected}/></Modal>}
   </Page>;
 }
 function Shipping(){const qc=useQueryClient(),{data}=useQuery({queryKey:['admin','shipping'],queryFn:()=>api('/admin/orders?limit=100')});const[editing,setEditing]=useState(null),[v,setV]=useState({courier:'',awb:'',trackingUrl:'',notes:''});const save=withFeedback(async e=>{e.preventDefault();await api(`/admin/orders/${editing._id}/shipment`,{method:'PATCH',body:{...v, trackingUrl:v.trackingUrl || undefined}});qc.invalidateQueries({queryKey:['admin','shipping']});setEditing(null)}, "Shipment saved.");return <Page eyebrow="FULFILMENT" title="Manual shipping"><p className="intro">No courier integration is connected. Enter the external courier details after packing; customers will see only the details you enter.</p><section className="panel table">{data?.items.filter(x=>['PACKED','SHIPPED','OUT_FOR_DELIVERY'].includes(x.status)).map(x=><div className="order-row" key={x._id}><div><b>{x.orderNumber}</b><small>{x.customerSnapshot?.name} · {x.status.replaceAll('_',' ')}</small></div><span>{x.shipment?.awb?`${x.shipment.courier} · ${x.shipment.awb}`:'No shipment details'}</span><button className="secondary" onClick={()=>{setEditing(x);setV({courier:x.shipment?.courier||'',awb:x.shipment?.awb||'',trackingUrl:x.shipment?.trackingUrl||'',notes:x.shipment?.notes||''})}}>{x.shipment?.awb?'Edit':'Add'} shipment</button></div>)}</section>{editing&&<Modal title={`Shipment · ${editing.orderNumber}`} onClose={()=>setEditing(null)}><form onSubmit={save}>{[['courier','Courier company'],['awb','AWB / tracking reference'],['trackingUrl','Tracking URL'],['notes','Shipment notes']].map(([key,label])=><label key={key}>{label}<input required={key==='courier'||key==='awb'} type={key==='trackingUrl'?'url':'text'} value={v[key]} onChange={e=>setV({...v,[key]:e.target.value})}/></label>)}<button className="primary">Save shipment</button></form></Modal>}</Page>}

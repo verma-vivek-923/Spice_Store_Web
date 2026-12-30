@@ -923,10 +923,44 @@
   .admin-app .primary { @apply border-[color:var(--moss)] bg-[color:var(--moss)] text-white; }
   .admin-app .primary svg { @apply size-5 shrink-0; }
   .admin-app .secondary { @apply border-[color:var(--moss)] bg-white text-[color:var(--moss)]; }
-  .admin-app .modal-back { @apply fixed inset-0 z-20 grid place-items-center bg-[color:var(--pine-scrim)] p-4; }
-  .admin-app .modal { @apply relative max-h-[calc(100dvh-2rem)] w-full max-w-[35rem] overflow-y-auto break-words bg-[color:var(--paper)] p-5 shadow-xl sm:p-8; }
-  .admin-app .modal h2 { @apply pr-11 font-[family-name:var(--display-font)] text-[clamp(1.5rem,5vw,2rem)] leading-tight; }
-  .admin-app .close { @apply absolute right-2 top-2 grid size-11 place-items-center; }
+  .admin-app .modal-back { @apply fixed inset-0 z-20 grid place-items-center bg-[color:var(--pine-scrim)] p-3 sm:p-4; backdrop-filter: blur(2px); }
+  .admin-app .modal {
+    position: relative; display: flex; flex-direction: column;
+    max-height: calc(100dvh - 1.5rem); width: 100%; max-width: 40rem; overflow: hidden;
+    border: 1px solid #e3d6c6; border-radius: 1.2rem; background: #fffdf9;
+    box-shadow: 0 30px 70px #1f2b2338, 0 4px 14px #1f2b2314;
+    animation: admin-modal-enter .22s cubic-bezier(.2,.75,.25,1) both;
+  }
+  @keyframes admin-modal-enter { from { opacity: 0; transform: translateY(.6rem) scale(.985); } to { opacity: 1; transform: none; } }
+  .admin-app .modal-head {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem .75rem;
+    padding: .95rem 1rem .95rem 1.15rem;
+    background: radial-gradient(circle at 95% 0%, #ffbe5740 0, transparent 55%), linear-gradient(120deg, #1f3a2c 0%, #2e5a40 60%, #714227 100%);
+    color: #fff7e9;
+  }
+  .admin-app .modal-head h2 {
+    flex: 1 1 12rem; min-width: 0; margin: 0; padding: 0; color: #fff7e9;
+    font-family: var(--display-font); font-size: clamp(1.2rem, 4vw, 1.6rem); font-weight: 500; line-height: 1.15; letter-spacing: -.02em;
+    overflow-wrap: anywhere;
+  }
+  .admin-app .modal-print {
+    display: inline-flex; min-height: 2.35rem; align-items: center; gap: .4rem; border: 1px solid #ffe2ab; border-radius: 999px;
+    background: linear-gradient(135deg, #ffe0a1 0%, #ffbe57 55%, #f3a43c 100%); color: #3a1a06;
+    padding: .4rem .9rem; font-size: .78rem; font-weight: 800; white-space: nowrap; cursor: pointer;
+    box-shadow: inset 0 1px 0 #fff6ddcc, 0 6px 16px #1a0d0540;
+    transition: transform .2s cubic-bezier(.2,.75,.25,1), box-shadow .2s ease, filter .2s ease;
+  }
+  .admin-app .modal-print:hover { transform: translateY(-2px); filter: brightness(1.04); box-shadow: inset 0 1px 0 #fff6dddd, 0 10px 22px #1a0d0552, 0 0 0 4px #ffcf8033; }
+  .admin-app .modal-print:active { transform: scale(.97); }
+  .admin-app .modal-head .close {
+    position: static; display: grid; width: 2.35rem; height: 2.35rem; min-height: 0; flex: none; place-items: center;
+    border-radius: 999px; background: #ffffff1c; padding: 0; color: #fff7e9; cursor: pointer;
+    transition: background-color .18s ease, transform .18s ease;
+  }
+  .admin-app .modal-head .close:hover { background: #ffffff33; transform: rotate(90deg); }
+  .admin-app .modal-body { overflow-y: auto; overscroll-behavior: contain; padding: 1.1rem 1.15rem 1.25rem; }
+  .admin-app .modal-body > :first-child { margin-top: 0; }
+  .admin-app .close { @apply grid size-11 place-items-center; }
   .admin-app :is(.modal, .panel) form { @apply mt-5 grid grid-cols-1 gap-4; }
   .admin-app :is(.modal, .panel) label { @apply grid min-w-0 gap-1.5 text-sm font-bold; }
   .admin-app :is(.modal, .panel) :is(input:not([type=checkbox]), select, textarea) { @apply min-h-11 w-full min-w-0 border border-[#cfd3ca] bg-white px-3 py-2 text-base; }
@@ -951,7 +985,20 @@
   .admin-app .order-summary-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .6rem; }
   .admin-app .order-summary-head b { font-family: var(--display-font); font-size: 1.08rem; font-weight: 600; line-height: 1.2; color: var(--pine); overflow-wrap: anywhere; }
   .admin-app .order-summary small { color: #76675c; font-size: .76rem; font-weight: 600; overflow-wrap: anywhere; }
-  .admin-app .order-summary-items { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 1; -webkit-box-orient: vertical; color: #58655b; }
+  .admin-app .order-goods { display: flex; min-width: 0; align-items: center; gap: .55rem; }
+  .admin-app .order-thumbs { display: inline-flex; flex: none; align-items: center; gap: .25rem; }
+  .admin-app .order-thumb {
+    display: grid; width: 2rem; height: 2rem; place-items: center; overflow: hidden;
+    border: 1px solid #eadfd3; border-radius: .5rem;
+    background: linear-gradient(145deg, #f6eee5, #edf2e6); color: #8a9a7c;
+  }
+  .admin-app .order-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .admin-app .order-thumb-more {
+    display: inline-flex; min-width: 2rem; height: 2rem; align-items: center; justify-content: center;
+    border: 1px solid #e6dccf; border-radius: .5rem; background: #fffaf3; padding: 0 .3rem;
+    color: #6b5a4e; font-size: .66rem; font-weight: 800;
+  }
+  .admin-app .order-summary-items { display: -webkit-box; flex: 1 1 auto; min-width: 0; overflow: hidden; -webkit-line-clamp: 1; -webkit-box-orient: vertical; color: #58655b; }
   .admin-app .order-summary-link { color: var(--moss); font-size: .72rem; font-weight: 800; }
   .admin-app .order-state {
     display: inline-flex; align-items: center; justify-content: center; min-height: 1.9rem; white-space: nowrap;
@@ -989,19 +1036,40 @@
     .admin-app .page-head, .admin-app .order-item, .admin-app .metrics article { animation: none; transition: none; }
     .admin-app .page-head > .primary:hover, .admin-app .order-advance:hover, .admin-app .order-item:hover, .admin-app .metrics article:hover { transform: none; }
   }
-  .admin-app .order-details { @apply mt-5 grid gap-5 text-sm; }
-  .admin-app .order-details section { @apply grid gap-1 border-t border-[#d8ddd4] pt-4; }
-  .admin-app .order-details h3 { @apply text-base font-bold text-[#31463a]; }
-  .admin-app .order-details p { @apply text-[#58655b]; }
+  .admin-app .order-details { @apply grid gap-3 text-sm; }
+  .admin-app .order-details section { @apply grid gap-1.5; border: 1px solid #ece1d5; border-radius: .85rem; background: #fffaf3; padding: .85rem .9rem; }
+  .admin-app .order-details h3 { margin: 0; color: var(--pine); font-size: .82rem; font-weight: 800; letter-spacing: .02em; }
+  .admin-app .order-details p { @apply m-0 leading-relaxed text-[#58655b]; }
   .admin-app .order-details a { @apply mt-1 font-bold text-[color:var(--moss)]; }
-  .admin-app .order-detail-item { @apply grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-t border-[#edf0eb] pt-3; }
-  .admin-app .order-detail-item > span { @apply grid gap-1; }
-  .admin-app .order-detail-item > span:last-child { @apply text-right text-[#58655b]; }
-  .admin-app .order-detail-item > span:last-child b { @apply text-[#31463a]; }
-  .admin-app .order-detail-total { @apply mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 border-t border-[#d8ddd4] pt-3; }
+  .admin-app .order-detail-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .75rem; border-top: 1px solid #efe4d8; padding-top: .65rem; }
+  .admin-app .order-detail-item:first-of-type { border-top: 0; padding-top: .15rem; }
+  .admin-app .order-detail-goods { display: flex; min-width: 0; align-items: center; gap: .6rem; }
+  .admin-app .order-detail-thumb {
+    display: grid; width: 2.6rem; height: 2.6rem; flex: none; place-items: center; overflow: hidden;
+    border: 1px solid #eadfd3; border-radius: .6rem;
+    background: linear-gradient(145deg, #f6eee5, #edf2e6); color: #8a9a7c;
+  }
+  .admin-app .order-detail-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .admin-app .order-detail-goods > span:last-child { display: grid; min-width: 0; gap: .1rem; }
+  .admin-app .order-detail-goods b { overflow-wrap: anywhere; }
+  .admin-app .order-detail-item small { color: #76675c; font-size: .72rem; font-weight: 600; overflow-wrap: anywhere; }
+  .admin-app .order-detail-item > span:last-child { @apply text-right text-[#58655b]; white-space: nowrap; }
+  .admin-app .order-detail-item > span:last-child b { display: block; color: var(--pine); }
+  .admin-app .order-detail-total { display: grid; grid-template-columns: 1fr auto; gap: .4rem 1rem; margin-top: .35rem; border-top: 1px dashed #e3d6c8; padding-top: .7rem; }
+  .admin-app .order-detail-total span { color: #6b5a4e; }
+  .admin-app .order-detail-total b { font-variant-numeric: tabular-nums; }
+  .admin-app .order-detail-total b:last-child { color: var(--chili-strong); font-size: 1rem; }
   .admin-app .order-detail-timeline { @apply grid gap-3; }
-  .admin-app .order-detail-timeline li { @apply grid gap-1 border-l-2 border-[color:var(--moss)] pl-3; }
+  .admin-app .order-detail-timeline li { @apply grid gap-1 border-l-2 pl-3; border-color: var(--moss); }
   .admin-app .order-detail-timeline span, .admin-app .order-detail-timeline time { @apply text-[#58655b]; }
+  @media (prefers-reduced-motion: reduce) { .admin-app .modal { animation: none; } }
+  @media (max-width: 520px) {
+    .admin-app .modal-head { padding: .8rem .75rem .8rem .9rem; }
+    .admin-app .modal-body { padding: .85rem .8rem 1rem; }
+    .admin-app .order-detail-item { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
+    .admin-app .order-detail-item > span:last-child { text-align: left; white-space: normal; }
+    .admin-app .order-detail-item > span:last-child b { display: inline; margin-left: .35rem; }
+  }
   .admin-app .tabs { @apply mb-4 flex flex-wrap gap-2 border-b border-[#d8ddd4]; }
   .admin-app .tabs button { @apply min-h-11 px-3 py-2; }
   .admin-app .tabs button.on { @apply border-b-2 border-[color:var(--chili)] font-bold text-[color:var(--chili-strong)]; }

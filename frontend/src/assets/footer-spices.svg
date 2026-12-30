@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" fill="none" stroke="#ffd598" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <g id="pod">
+      <path d="M-6-14C-26-40-6-55 0-73 8-59 26-37 6-14L0-9Z"/>
+      <path d="M0-13C-4-21-17-37 0-64 14-37 8-24 0-13Z"/>
+      <ellipse cy="-36" rx="6.5" ry="12"/>
+      <path d="M-3-35Q-4-41 0-44M-12-39Q-14-33-10-26M9-46Q12-40 11-34"/>
+    </g>
+    <g id="leaf">
+      <path d="M0 0C-27-42 12-82 5-128 26-103 53-35 0 0Z"/>
+      <path d="M-4 13C11-29 19-76 7-120M3-8Q-8-24-5-46M7-24Q20-31 27-51M10-41Q1-57 3-73M12-59Q26-74 20-95M13-78L8-91M14-45Q27-60 26-70"/>
+    </g>
+    <g id="pepper">
+      <path d="M-7 1Q-8-7 0-7 8-7 7 1 6 8-1 7-7 6-7 1Z"/>
+      <path d="M-4 0Q-3-4 0-4M2 3L4 1"/>
+    </g>
+  </defs>
+  <g transform="translate(92 132) rotate(-12)">
+    <use href="#pod"/>
+    <use href="#pod" transform="rotate(46) scale(1 .89)"/>
+    <use href="#pod" transform="rotate(92)"/>
+    <use href="#pod" transform="rotate(135) scale(.97 .91)"/>
+    <use href="#pod" transform="rotate(181)"/>
+    <use href="#pod" transform="rotate(227) scale(1 .94)"/>
+    <use href="#pod" transform="rotate(270)"/>
+    <use href="#pod" transform="rotate(314) scale(1 .9)"/>
+    <circle r="6"/><circle r="2"/>
+  </g>
+  <path d="M158 194Q214 139 192 46M186 147Q210 97 262 79"/>
+  <use href="#leaf" transform="translate(193 72) rotate(-32) scale(.72)"/>
+  <use href="#leaf" transform="translate(198 112) rotate(20) scale(.93)"/>
+  <use href="#leaf" transform="translate(172 179) rotate(62) scale(1.1)"/>
+  <use href="#leaf" transform="translate(197 108) rotate(-56) scale(.64)"/>
+  <use href="#pepper" x="180" y="36"/>
+  <use href="#pepper" x="195" y="43"/>
+  <use href="#pepper" x="193" y="27"/>
+  <use href="#pepper" x="259" y="81"/>
+  <use href="#pepper" x="245" y="89"/>
+  <use href="#pepper" x="246" y="73"/>
+  <use href="#pepper" x="274" y="72"/>
+  <use href="#pepper" x="260" y="65"/>
+  <use href="#pepper" x="46" y="53"/>
+  <use href="#pepper" x="32" y="63"/>
+  <use href="#pepper" x="152" y="158"/>
+</svg>

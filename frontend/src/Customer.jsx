@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react'; import { createRoot } from 'react-dom/client'; import { BrowserRouter, Link, NavLink, Outlet, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'; import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'; import { ShoppingBag, Menu, X, Minus, Plus, ArrowRight, Leaf, Eye, EyeOff, LockKeyhole, Mail, UserRound, Search, ShieldCheck, ClipboardList, LayoutDashboard, MapPin, LogOut, House, ChevronRight, Package, CalendarDays, Check, Printer, Store as StoreIcon, BookOpen, CircleHelp } from 'lucide-react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react'; import { createRoot } from 'react-dom/client'; import { BrowserRouter, Link, NavLink, Outlet, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'; import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'; import { ShoppingBag, Menu, X, Minus, Plus, ArrowRight, ArrowUp, Leaf, Eye, EyeOff, LockKeyhole, Mail, UserRound, Search, ShieldCheck, ClipboardList, LayoutDashboard, MapPin, LogOut, House, ChevronRight, Package, CalendarDays, Check, Printer, Store as StoreIcon, BookOpen, CircleHelp } from 'lucide-react';
 import { request } from './api.js';
 import Home from './Home.jsx';
 import CheckoutPage from './Checkout.jsx';
@@ -984,12 +984,43 @@ function Orders() {
   </main>;
 }
 function Quality() { const [tab, setTab] = useState(new URLSearchParams(location.search).get('tab') || 'reports'); const { data, isError, refetch } = useQuery({ queryKey: ['quality', tab], queryFn: () => request(`/quality/${tab}`).catch(error => { if (error.code === 'NOT_AVAILABLE') return { items: [] }; throw error; }) }); return <main className="section"><p className="eyebrow">QUALITY DOCUMENTS</p><h1>Proof, when available.</h1><div className="tabs"><button className={tab==='reports'?'active':''} onClick={()=>setTab('reports')}>Lab reports</button><button className={tab==='certificates'?'active':''} onClick={()=>setTab('certificates')}>Certificates</button></div>{isError ? <button onClick={() => refetch()}>Retry loading documents</button> : data && !data.items.length ? <p className="empty">This section is not currently published.</p> : <div className="docs">{data?.items.map(x => <article key={x._id}><ShieldCheck/><h3>{x.title}</h3><p>{x.laboratoryName || x.issuingAuthority}</p>{x.documentUrl && <a target="_blank" rel="noreferrer" href={x.documentUrl}>Preview document</a>}</article>)}</div>}</main> }
+function StoreFooter() {
+  const { name } = useStoreSite();
+  return <footer className="store-footer">
+    <div className="footer-inner">
+      <div className="footer-main">
+        <div className="footer-intro">
+          <a className="brand" href="/#top" aria-label={`${name} home`}><StoreBrand/></a>
+          <p>Small-batch spices for everyday cooking.</p>
+        </div>
+        <nav className="footer-links" aria-label="Footer">
+          <div>
+            <h2>Explore</h2>
+            <Link to="/shop">Shop spices</Link>
+            <a href="/#collections">Collections</a>
+            <a href="/#story">Our story</a>
+          </div>
+          <div>
+            <h2>Support</h2>
+            <Link to="/orders">Track your order</Link>
+            <a href="/#faq">FAQs</a>
+            <a href="/#contact">Contact us</a>
+          </div>
+        </nav>
+      </div>
+      <div className="footer-base">
+        <small>© {new Date().getFullYear()} {name}</small>
+        <a className="footer-top" href="#top">Back to top <ArrowUp size={16} aria-hidden="true"/></a>
+      </div>
+    </div>
+  </footer>;
+}
+
 function StoreLayout() {
-  const { name: storeName } = useStoreSite();
   return <>
     <Header/>
     <Outlet/>
-    <footer><div className="brand"><StoreBrand/></div><p>Small-batch spice essentials for a more delicious everyday.</p><div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold"><Link to="/shop">Shop</Link><a href="/#story">Our story</a><Link to="/orders">Track your order</Link><a href="/#faq">FAQs</a><a href="/#contact">Contact us</a></div><small>© {new Date().getFullYear()} {storeName}</small></footer>
+    <StoreFooter/>
   </>;
 }
 

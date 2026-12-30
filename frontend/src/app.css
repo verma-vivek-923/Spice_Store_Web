@@ -1615,26 +1615,27 @@
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .customer-app .home-page .home-product-tile h3 {
-    margin: .25rem 0 .6rem; min-height: 2.4em; color: #38201a;
+    margin: .25rem 0 .6rem; color: #38201a;
     font: 700 1.25rem/1.2 var(--display-font); text-transform: capitalize;
     overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical;
     -webkit-line-clamp: 2; overflow: hidden;
   }
-  .customer-app .home-page .home-product-tile .product-card p {
-    margin: 0 0 .85rem; color: #5f4b43; font-size: .865rem; line-height: 1.45;
+  .customer-app .home-product-tile .product-card .product-ingredients {
+    margin: 0 0 .7rem; padding: 0; color: #5f4b43; font-size: .865rem; line-height: 1.45;
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
   }
   .customer-app .home-product-tile .product-offer {
-    margin-top: auto; display: grid; gap: .22rem; font-variant-numeric: tabular-nums;
+    margin-top: auto; display: grid; grid-template-columns: minmax(0, 1fr) fit-content(40%);
+    align-items: baseline; gap: .22rem .4rem; font-variant-numeric: tabular-nums;
   }
   .customer-app .home-product-tile .product-price { margin: 0; gap: .2rem .5rem; align-items: baseline; }
   .customer-app .home-product-tile .product-price strong {
     color: #ac261b; font-size: 1.25rem; font-weight: 700; line-height: 1.2;
   }
   .customer-app .home-product-tile .product-price del { font-size: .9rem; color: #71584e; }
-  .customer-app .home-product-tile .product-weight { font-size: .82rem; color: #69554e; }
-  .customer-app .home-product-tile .product-savings { font-size: .8rem; font-weight: 650; color: #23623c; }
-  .customer-app .product-rail:has(.product-savings) .product-offer { grid-template-rows: auto auto minmax(1.2rem, auto); }
+  .customer-app .home-product-tile .product-weight { text-align: right; font-size: .82rem; color: #69554e; }
+  .customer-app .home-product-tile .product-savings { grid-column: 1 / -1; font-size: .8rem; font-weight: 650; color: #23623c; }
+  .customer-app .product-rail:has(.product-savings) .product-offer { grid-template-rows: auto minmax(1.2rem, auto); }
   .customer-app .home-product-tile .product-card .out-stock {
     display: grid; place-items: center; min-height: 2.8rem; margin: .75rem 0 0;
     border-radius: 999px; background: #fff5f1ab; color: #87131d;
@@ -2200,9 +2201,9 @@
     .customer-app .home-page .home-product-tile { padding: .55rem; border-radius: 1rem; }
     .customer-app .home-product-tile .product-category { margin-top: .65rem; font-size: .625rem; }
     .customer-app .home-page .home-product-tile h3 {
-      font-size: clamp(.875rem, 3.8vw, 1.1rem); min-height: 0; -webkit-line-clamp: 3;
+      font-size: clamp(.875rem, 3.8vw, 1.1rem); -webkit-line-clamp: 3;
     }
-    .customer-app .home-page .home-product-tile .product-card p { display: none; }
+    .customer-app .home-product-tile .product-card .product-ingredients { display: none; }
     .customer-app .home-product-tile .product-price { gap: .15rem .35rem; }
     .customer-app .home-product-tile .product-price strong { font-size: 1.025rem; }
     .customer-app .home-product-tile .product-price del { font-size: .75rem; }

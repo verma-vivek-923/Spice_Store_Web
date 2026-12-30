@@ -172,6 +172,7 @@ function ProductCard({ item, homepage = false }) {
   const variants = (item.variants || []).filter(v => v.active);
   const available = variants.find(v => v.onHand - v.reserved - v.allocated > 0);
   const variant = available || variants[0];
+  const ingredients = homepage && item.ingredients?.map(value => value?.trim()).filter(Boolean).join(', ');
   return <article className="product-card">
     <Link to={`/shop/${item.slug}`}>
       <div className="product-card-visual">
@@ -183,7 +184,9 @@ function ProductCard({ item, homepage = false }) {
       </div>
       {homepage && item.category?.name && <span className="product-category">{item.category.name}</span>}
       <h3>{item.name}</h3>
-      <p>{item.shortDescription}</p>
+      {homepage
+        ? ingredients && <p className="product-ingredients" title={ingredients}>{ingredients}</p>
+        : <p>{item.shortDescription}</p>}
       {variant && <Price variant={variant} homepage={homepage} />}
       {(!homepage || !available) && <small className={available ? 'in-stock' : 'out-stock'}>
         {available ? 'Available' : 'Out of stock'}

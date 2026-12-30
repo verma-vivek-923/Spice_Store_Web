@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react'; import { createRoot } from 'react-dom/client'; import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'; import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'; import { ShoppingBag, Menu, X, Minus, Plus, ArrowRight, Leaf, Search, ShieldCheck, ClipboardList, LayoutDashboard, MapPin, LogOut, House, ChevronRight, Package, CalendarDays, Check, Printer, Store as StoreIcon, BookOpen, CircleHelp } from 'lucide-react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react'; import { createRoot } from 'react-dom/client'; import { BrowserRouter, Link, NavLink, Outlet, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'; import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'; import { ShoppingBag, Menu, X, Minus, Plus, ArrowRight, Leaf, Eye, EyeOff, LockKeyhole, Mail, UserRound, Search, ShieldCheck, ClipboardList, LayoutDashboard, MapPin, LogOut, House, ChevronRight, Package, CalendarDays, Check, Printer, Store as StoreIcon, BookOpen, CircleHelp } from 'lucide-react';
 import { request } from './api.js';
 import Home from './Home.jsx';
 import CheckoutPage from './Checkout.jsx';
@@ -500,17 +500,20 @@ function Addresses() {
     <h1 className="sr-only">Delivery addresses</h1>
     <div className="addresses-layout"><section className="saved-addresses"><div className="address-section-heading"><div><p className="eyebrow">YOUR PLACES</p><h2>Saved addresses</h2></div><span>{addresses.length} saved</span></div>{isLoading ? <p>Loading addresses…</p> : addresses.length ? <div className="address-list">{addresses.map(address => <article className="address-card" key={address._id}><div><div className="address-card-title"><span className="address-pin" aria-hidden="true">⌂</span><b>{address.label || address.recipient}</b>{address.isDefault && <span className="address-default">Default</span>}</div><p>{address.recipient}<br/>{address.phone}<br/>{address.line1}{address.line2 && `, ${address.line2}`}<br/>{address.city}, {address.state} {address.postalCode}</p></div><div className="address-actions"><button type="button" disabled={address.isDefault} className="text-link" onClick={() => makeDefault(address._id)}>{address.isDefault ? 'Default address' : 'Make default'}</button><button type="button" className="text-link danger-link" onClick={() => remove(address._id)}>Remove</button></div></article>)}</div> : <div className="address-list-empty"><span aria-hidden="true">⌂</span><h3>Your address book is waiting.</h3><p>Add your first delivery address and it will be ready for your next order.</p></div>}</section><form className="address-form" onSubmit={save}><div className="address-form-heading"><p className="eyebrow">NEW DELIVERY SPOT</p><h2>Add an address</h2><p>Include a mobile number for this delivery.</p></div>{[['label','Address label (Home, Work)'],['recipient','Full name'],['phone','Mobile number'],['line1','Address line 1'],['line2','Address line 2 (optional)'],['city','City'],['state','State'],['postalCode','PIN code']].map(([key, label]) => key === 'phone' ? <PhoneInput key={key} label={label} required value={form.phone} onChange={value => setForm({ ...form, phone: value })}/> : <label className={key === 'line1' || key === 'line2' ? 'address-field-wide' : ''} key={key}>{label}<input required={!['label', 'line2'].includes(key)} type={key === 'postalCode' ? 'tel' : 'text'} value={form[key]} onChange={event => setForm({ ...form, [key]: event.target.value })}/></label>)}<button disabled={busy} className="button saffron wide">{busy ? 'Saving…' : 'Save address'} <ArrowRight size={17} aria-hidden="true"/></button></form></div></main>;
 }
-function Login() {
+function Login({ createAccount = false }) {
   const { name: storeName } = useStoreSite();
   const { setUser, refresh } = useStore();
   const navigate = useNavigate();
   const { state } = useLocation();
   const [busy, setBusy] = useState(false);
-  const [register, setRegister] = useState(false);
+  const [register, setRegister] = useState(createAccount);
+  const [showPassword, setShowPassword] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
   const [values, setValues] = useState({ name: '', email: '', password: '' });
   const submit = async event => {
     event.preventDefault();
     if (busy) return;
+    setErrorMessage('');
     setBusy(true);
     try {
       const { user, redirectTo } = await request(register ? '/auth/register' : '/auth/login', {
@@ -524,35 +527,71 @@ function Login() {
       notify('success', register ? 'Account created.' : 'Signed in.');
       navigate(redirectTo ?? (user.role === 'ADMIN' ? '/admin' : '/'), { replace: true });
     } catch (error) {
-      notify('error', error.message);
+      setErrorMessage(error.message);
     } finally {
       setBusy(false);
     }
   };
-  return <main className="auth section customer-auth">
-    <section className="auth-welcome">
-      <span className="auth-emblem"><Leaf size={25} aria-hidden="true" /></span>
-      <p className="eyebrow">CUSTOMER ACCOUNT</p>
-      <h1>{register ? 'A pantry worth knowing.' : 'Welcome back to your pantry.'}</h1>
-      <p className="auth-welcome-copy">Save delivery addresses and keep every {storeName} order together.</p>
-      <div className="auth-benefits">
-        <p><ShieldCheck size={19} aria-hidden="true" /> Your account and addresses, all in one place</p>
-        <p><ShoppingBag size={19} aria-hidden="true" /> Keep track of every spice order</p>
+  return <main className="customer-auth">
+    <div className="auth-card">
+      <div className="auth-welcome">
+        <Link className="brand" to="/" aria-label={`${storeName} home`}><StoreBrand/></Link>
+        <div className="auth-intro">
+          <span className="auth-flourish" aria-hidden="true"><Leaf size={22}/></span>
+          <p className="auth-display">{register ? 'Welcome' : 'Welcome back'} <em>to your pantry.</em></p>
+          <p>Track your orders and manage your delivery addresses in one place.</p>
+        </div>
       </div>
-      <p className="auth-signoff">Good food starts with a well-loved pantry.</p>
-    </section>
-    <form className="auth-form" onSubmit={submit}>
-      <div className="auth-form-heading">
-        <p className="eyebrow">{register ? 'CREATE AN ACCOUNT' : 'WELCOME BACK'}</p>
-        <h2>{register ? 'Join the pantry.' : 'Sign in'}</h2>
-        <p>{register ? 'Create an account to keep your orders in one place.' : 'Pick up where your next favourite left off.'}</p>
-      </div>
-      {register && <label>Full name<input required minLength="2" value={values.name} onChange={event => setValues({ ...values, name: event.target.value })} autoComplete="name" /></label>}
-      <label>Email address<input required type="email" value={values.email} onChange={event => setValues({ ...values, email: event.target.value })} autoComplete="username" /></label>
-      <label>Password<input required type="password" minLength="8" value={values.password} onChange={event => setValues({ ...values, password: event.target.value })} autoComplete={register ? 'new-password' : 'current-password'} /></label>
-      <button className="button saffron wide" type="submit" disabled={busy}>{register ? 'Create account' : 'Sign in'} <ArrowRight size={18} aria-hidden="true" /></button>
-      <button type="button" className="switch" disabled={busy} onClick={() => setRegister(!register)}>{register ? 'Already have an account? Sign in' : 'New here? Create an account'}</button>
-    </form>
+      <Link className="auth-home" to="/"><House size={17} aria-hidden="true"/> Home</Link>
+      <form className="auth-form" aria-labelledby="auth-title" onSubmit={submit} aria-busy={busy}>
+        <div className="auth-heading">
+          <h1 id="auth-title">{register ? 'Create account' : 'Sign in'}</h1>
+          <p>{register ? 'Save your details for faster checkout.' : 'Use your email and password to continue.'}</p>
+        </div>
+        {register && <div className="auth-field">
+          <label htmlFor="auth-name">Full name</label>
+          <div className="auth-input">
+            <UserRound size={18} aria-hidden="true"/>
+            <input id="auth-name" name="name" required minLength="2" placeholder="Your full name" autoComplete="name"
+              value={values.name} onChange={event => setValues({ ...values, name: event.target.value })}/>
+          </div>
+        </div>}
+        <div className="auth-field">
+          <label htmlFor="auth-email">Email address</label>
+          <div className="auth-input">
+            <Mail size={18} aria-hidden="true"/>
+            <input id="auth-email" name="email" required type="email" placeholder="you@example.com" autoComplete="username"
+              value={values.email} onChange={event => setValues({ ...values, email: event.target.value })}/>
+          </div>
+        </div>
+        <div className="auth-field">
+          <label htmlFor="auth-password">Password</label>
+          <div className="auth-input">
+            <LockKeyhole size={18} aria-hidden="true"/>
+            <input id="auth-password" name="password" required type={showPassword ? 'text' : 'password'} minLength="8"
+              placeholder={register ? '8+ characters' : 'Your password'}
+              autoComplete={register ? 'new-password' : 'current-password'}
+              value={values.password} onChange={event => setValues({ ...values, password: event.target.value })}/>
+            <button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'}
+              onClick={() => setShowPassword(visible => !visible)}>
+              {showPassword ? <EyeOff size={19} aria-hidden="true"/> : <Eye size={19} aria-hidden="true"/>}
+            </button>
+          </div>
+        </div>
+        {errorMessage && <p className="auth-error" role="alert">{errorMessage}</p>}
+        <button className="auth-submit" type="submit" disabled={busy} aria-busy={busy}>
+          {register ? (busy ? 'Creating account…' : 'Create account') : (busy ? 'Signing in…' : 'Sign in')}
+          <ArrowRight size={18} aria-hidden="true"/>
+        </button>
+        <button className="switch" type="button" disabled={busy} onClick={() => {
+          setRegister(!register);
+          setShowPassword(false);
+          setErrorMessage('');
+        }}>
+          {register ? 'Have an account?' : 'New here?'} <strong>{register ? 'Sign in' : 'Create an account'}</strong>
+        </button>
+      </form>
+    </div>
   </main>;
 }
 const FIREWORK_BURSTS = [
@@ -945,7 +984,33 @@ function Orders() {
   </main>;
 }
 function Quality() { const [tab, setTab] = useState(new URLSearchParams(location.search).get('tab') || 'reports'); const { data, isError, refetch } = useQuery({ queryKey: ['quality', tab], queryFn: () => request(`/quality/${tab}`).catch(error => { if (error.code === 'NOT_AVAILABLE') return { items: [] }; throw error; }) }); return <main className="section"><p className="eyebrow">QUALITY DOCUMENTS</p><h1>Proof, when available.</h1><div className="tabs"><button className={tab==='reports'?'active':''} onClick={()=>setTab('reports')}>Lab reports</button><button className={tab==='certificates'?'active':''} onClick={()=>setTab('certificates')}>Certificates</button></div>{isError ? <button onClick={() => refetch()}>Retry loading documents</button> : data && !data.items.length ? <p className="empty">This section is not currently published.</p> : <div className="docs">{data?.items.map(x => <article key={x._id}><ShieldCheck/><h3>{x.title}</h3><p>{x.laboratoryName || x.issuingAuthority}</p>{x.documentUrl && <a target="_blank" rel="noreferrer" href={x.documentUrl}>Preview document</a>}</article>)}</div>}</main> }
-function App() {
+function StoreLayout() {
   const { name: storeName } = useStoreSite();
-  return <StoreProvider><Header/><Routes><Route path="/" element={<StorefrontHome/>}/><Route path="/shop" element={<Shop/>}/><Route path="/shop/:slug" element={<Detail/>}/><Route path="/product/:slug" element={<Detail/>}/><Route path="/register" element={<Login/>}/><Route path="/track-order" element={<Orders/>}/><Route path="/account" element={<Orders/>}/><Route path="/addresses" element={<Addresses/>}/><Route path="/cart" element={<Cart/>}/><Route path="/checkout" element={<Checkout/>}/><Route path="/login" element={<Login/>}/><Route path="/confirmation/:id" element={<Confirmation/>}/><Route path="/orders" element={<Orders/>}/><Route path="/quality" element={<Quality/>}/></Routes><footer><div className="brand"><StoreBrand/></div><p>Small-batch spice essentials for a more delicious everyday.</p><div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold"><Link to="/shop">Shop</Link><a href="/#story">Our story</a><Link to="/orders">Track your order</Link><a href="/#faq">FAQs</a><a href="/#contact">Contact us</a></div><small>© {new Date().getFullYear()} {storeName}</small></footer></StoreProvider> }
+  return <>
+    <Header/>
+    <Outlet/>
+    <footer><div className="brand"><StoreBrand/></div><p>Small-batch spice essentials for a more delicious everyday.</p><div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold"><Link to="/shop">Shop</Link><a href="/#story">Our story</a><Link to="/orders">Track your order</Link><a href="/#faq">FAQs</a><a href="/#contact">Contact us</a></div><small>© {new Date().getFullYear()} {storeName}</small></footer>
+  </>;
+}
+
+function App() {
+  return <StoreProvider><Routes>
+    <Route path="/login" element={<Login/>}/>
+    <Route path="/register" element={<Login createAccount/>}/>
+    <Route element={<StoreLayout/>}>
+      <Route path="/" element={<StorefrontHome/>}/>
+      <Route path="/shop" element={<Shop/>}/>
+      <Route path="/shop/:slug" element={<Detail/>}/>
+      <Route path="/product/:slug" element={<Detail/>}/>
+      <Route path="/track-order" element={<Orders/>}/>
+      <Route path="/account" element={<Orders/>}/>
+      <Route path="/addresses" element={<Addresses/>}/>
+      <Route path="/cart" element={<Cart/>}/>
+      <Route path="/checkout" element={<Checkout/>}/>
+      <Route path="/confirmation/:id" element={<Confirmation/>}/>
+      <Route path="/orders" element={<Orders/>}/>
+      <Route path="/quality" element={<Quality/>}/>
+    </Route>
+  </Routes></StoreProvider>;
+}
 export default App;

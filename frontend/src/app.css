@@ -157,7 +157,7 @@
   .customer-app .reviews p:not(.eyebrow) { @apply max-w-lg leading-relaxed; }
   .customer-app .reviews > div:last-child { @apply flex flex-wrap items-center gap-3; }
   .customer-app :is(.loading, .empty) { @apply grid min-h-[35vh] place-items-center gap-3 px-3 text-center leading-relaxed; }
-  .customer-app :is(.detail, .cart, .checkout, .auth) h1 { @apply mb-7 mt-2 break-words text-[clamp(2.4rem,5vw,5rem)] leading-tight; }
+  .customer-app :is(.detail, .cart, .checkout) h1 { @apply mb-7 mt-2 break-words text-[clamp(2.4rem,5vw,5rem)] leading-tight; }
   .customer-app form input { @apply min-h-11 w-full min-w-0 border border-[color:var(--store-line)] bg-white px-3 py-2.5 text-base; }
   .customer-app .detail {
     width: min(1120px, 91%);
@@ -288,7 +288,7 @@
       .customer-app .detail-image:hover img { transform: scale(1.025); }
     }
   }
-  .customer-app :is(.cart-layout, .auth) { @apply grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,22.5rem)] lg:gap-12; }
+  .customer-app .cart-layout { @apply grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,22.5rem)] lg:gap-12; }
   .customer-app .checkout {
     width: min(1120px, 92%);
     margin: 0 auto;
@@ -448,150 +448,177 @@
     .customer-app .cart-summary { position: static; border-radius: 1.15rem; }
     .customer-app .cart-topbar { padding-inline: .25rem; }
   }
-  .customer-app .auth form { @apply grid grid-cols-1 gap-4; }
-  .customer-app .auth form label { @apply grid min-w-0 gap-1.5 text-sm font-bold; }
-  .customer-app .auth { @apply items-start gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,22.5rem)] md:gap-8; }
-  .customer-app .auth h1 { @apply mb-3 text-[clamp(2rem,min(4.25vw,8dvh),4rem)]; }
-  .customer-app .auth form { @apply self-start bg-[color:var(--parchment)] p-[clamp(1rem,3.5dvh,2rem)]; }
-  .customer-app .switch { @apply min-h-11 p-2 font-bold text-[color:var(--leaf)]; }
-  .customer-app .auth.customer-auth {
-    width: min(94%, 1080px);
-    max-width: 1080px;
-    min-height: 34rem;
-    grid-template-columns: minmax(0, 1.08fr) minmax(20rem, .92fr);
-    align-items: stretch;
-    gap: 0;
-    overflow: hidden;
-    margin-block: clamp(1rem, 5vw, 3.5rem);
-    border: 1px solid #dfd1c1;
-    border-radius: 1.7rem;
-    background: #fffefa;
-    padding: 0;
-    box-shadow: 0 24px 60px #493b331c;
+  .customer-app .customer-auth {
+    --auth-gutter: clamp(.75rem, min(3vw, 3dvh), 2.5rem);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    place-items: center;
+    min-height: 100dvh;
+    padding: var(--auth-gutter);
+    background: radial-gradient(ellipse at 0 0, #fae5d7, transparent 55%), var(--cream);
   }
-  .customer-app .auth-welcome {
-    position: relative;
-    isolation: isolate;
+  .auth-card {
+    display: grid;
+    width: min(100%, 65rem);
+    min-height: min(37rem, 100dvh - 2 * var(--auth-gutter));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+    grid-template-rows: auto 1fr;
+    border: 1px solid var(--store-line);
+    border-radius: 1.6rem;
+    background: #fffdfa;
+    box-shadow: 0 22px 58px #5e2c1814, 0 3px 8px #5e2c1808;
+  }
+  .auth-welcome {
+    grid-area: 1 / 1 / -1 / 2;
     display: flex;
-    min-width: 0;
     flex-direction: column;
     align-items: flex-start;
-    justify-content: center;
-    overflow: hidden;
-    gap: 1rem;
-    padding: clamp(2rem, 5vw, 4rem);
-    background: radial-gradient(ellipse at 95% 10%, #dc1d1e37, transparent 34%), linear-gradient(145deg, #263f32 0%, #1e382d 58%, #172d24 100%);
-    color: #fffaf1;
+    gap: 1.5rem;
+    padding: clamp(1.75rem, 3.4vw, 3rem);
+    border-radius: 1.55rem 0 0 1.55rem;
+    color: var(--cream);
+    background: radial-gradient(circle at 100% 100%, #f9a45130 0 15%, #f9a4511c 15.15% 23%, #f9a4510d 23.15% 31%, transparent 31.15%),
+      linear-gradient(140deg, #952c24, var(--chili) 46%, #500f19);
   }
-  .customer-app .auth-welcome::after {
-    position: absolute;
-    z-index: -1;
-    right: -7rem;
-    bottom: -9rem;
-    width: 26rem;
-    height: 26rem;
-    border: 1px solid #ffffff24;
-    border-radius: 50%;
-    box-shadow: 0 0 0 2rem #ffffff08, 0 0 0 4rem #ffffff06, 0 0 0 6rem #ffffff04;
-    content: '';
-    pointer-events: none;
-  }
-  .customer-app .auth-emblem {
-    display: grid;
-    width: 3.5rem;
-    height: 3.5rem;
-    place-items: center;
-    border: 1px solid #e8bd6f80;
-    border-radius: 50%;
-    background: #ffffff0c;
-    color: #e99d98;
-  }
-  .customer-app .auth-welcome .eyebrow { color: #e99d98; }
-  .customer-app .auth-welcome h1 {
-    max-width: 12ch;
-    margin: 0;
-    font-size: clamp(2.5rem, 4.6vw, 4.2rem);
-    line-height: .98;
-    letter-spacing: -.05em;
-  }
-  .customer-app .auth-welcome-copy {
-    max-width: 34ch;
-    margin: 0;
-    color: #eee8dc;
-    font-size: 1.05rem;
-    line-height: 1.65;
-  }
-  .customer-app .auth-benefits { display: grid; gap: .8rem; margin-top: .5rem; }
-  .customer-app .auth-benefits p { display: flex; align-items: center; gap: .7rem; margin: 0; color: #f4eee2; font-size: .9rem; }
-  .customer-app .auth-benefits svg { flex: 0 0 auto; color: #e99d98; }
-  .customer-app .auth-signoff {
-    margin: 1rem 0 0;
-    border-top: 1px solid #ffffff25;
-    padding-top: 1rem;
-    color: #d8e0d4;
-    font-family: var(--display-font);
-    font-size: 1.05rem;
-    font-style: italic;
-  }
-  .customer-app .auth.customer-auth .auth-form {
-    display: grid;
-    align-content: center;
-    gap: 1rem;
-    align-self: stretch;
-    min-width: 0;
-    background: #fffefa;
-    padding: clamp(1.5rem, 4vw, 3.25rem);
-  }
-  .customer-app .auth-form-heading { margin-bottom: .25rem; }
-  .customer-app .auth-form-heading .eyebrow { margin-bottom: .55rem; }
-  .customer-app .auth-form-heading h2 {
-    margin: 0;
-    font-family: var(--display-font);
-    font-size: clamp(2rem, 3.5vw, 2.8rem);
-    font-weight: 500;
+  .customer-app .auth-welcome .brand { max-width: 100%; color: inherit; gap: .7rem; min-height: 2.75rem; }
+  .customer-app .auth-welcome .brand-name > span { color: #f9dbc3; }
+  .auth-intro { margin-block: auto; padding-bottom: 2.75rem; }
+  .auth-flourish { display: flex; align-items: center; gap: .7rem; color: #ffce8b; }
+  .auth-flourish::after { content: ''; width: 3.5rem; height: 1px; background: currentColor; }
+  .auth-display {
+    margin-block: 1rem 1.3rem;
+    font: 700 clamp(2.25rem, 4.55vw, 3.35rem)/1.1 var(--display-font);
     letter-spacing: -.045em;
-    line-height: 1.05;
   }
-  .customer-app .auth-form-heading > p:last-child { margin-top: .6rem; color: var(--store-muted); line-height: 1.5; }
-  .customer-app .auth.customer-auth .auth-form label { display: grid; gap: .5rem; color: #55463c; font-size: .88rem; font-weight: 700; }
-  .customer-app .auth.customer-auth .auth-form input {
-    min-height: 3.25rem;
-    border: 1px solid #e4d6ca;
-    border-radius: .8rem;
-    background: linear-gradient(180deg, #fff 0%, #fffdfa 100%);
-    padding: .75rem .9rem;
-    box-shadow: inset 0 1px 2px #493b3308;
-    transition: border-color .18s ease, box-shadow .18s ease;
+  .auth-display em { display: block; color: #ffdb9d; font-weight: 600; }
+  .auth-intro p:last-child { max-width: 31ch; line-height: 1.6; color: #ffefe1; }
+  .auth-home, .auth-submit, .auth-input { display: flex; align-items: center; }
+  .auth-home, .auth-submit {
+    justify-content: center;
+    gap: .55rem;
+    min-height: 2.75rem;
+    font-weight: 700;
+    transition: background-color .2s, box-shadow .2s;
   }
-  .customer-app .auth.customer-auth .auth-form input:focus {
-    border-color: #849573;
+  .auth-home {
+    grid-area: 1 / 2;
+    place-self: center end;
+    margin: clamp(1rem, 3dvh, 1.75rem) clamp(1.25rem, 2vw, 2rem) 0;
+    padding-inline: 1rem;
+    border-radius: 999px;
+    border: 1px solid #e6cfc2;
+    background: var(--cream);
+    font-size: .9rem;
+    color: var(--chili);
+  }
+  .auth-home:hover { background: var(--chili-wash); }
+  .auth-form {
+    grid-area: 2 / 2;
+    align-self: center;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: min(100% - 3.5rem, 24rem);
+    margin-inline: auto;
+    gap: clamp(.75rem, 2.35dvh, 1.25rem);
+    padding-block: .75rem clamp(1rem, 5dvh, 3rem);
+  }
+  .customer-app .auth-heading h1 {
+    margin: 0;
+    font-size: clamp(2.25rem, 4vw, 3.5rem);
+    line-height: 1.15;
+    font-weight: 750;
+    letter-spacing: -.045em;
+  }
+  .customer-app .auth-form:has(#auth-name) h1 { font-size: clamp(1.75rem, 3.5vw, 2.75rem); }
+  .auth-heading p { margin-top: .6rem; color: var(--store-muted); line-height: 1.5; }
+  .auth-heading { margin-bottom: .45rem; }
+  .auth-field { display: grid; gap: .35rem; font-size: .875rem; font-weight: 650; }
+  .auth-input {
+    gap: .65rem;
+    padding-left: .9rem;
+    border-radius: .85rem;
+    border: 1px solid #cbb6a9;
+    color: var(--store-muted);
+    background: #fffdfb;
+    transition: box-shadow .18s, border-color .18s;
+  }
+  .auth-input > svg { flex: none; }
+  .customer-app .auth-input input {
+    min-height: clamp(2.75rem, 8dvh, 3.25rem);
+    padding: .45rem .4rem .45rem 0;
+    border: 0;
     outline: none;
-    box-shadow: 0 0 0 3px #6475531a;
+    background: transparent;
+    font-weight: 400;
+    color: var(--ink);
   }
-  .customer-app .auth.customer-auth .auth-form > .button {
+  .auth-input input::placeholder { color: #796c64; }
+  .auth-input:focus-within { border-color: var(--chili-strong); box-shadow: 0 0 0 3px #a4131915; }
+  .auth-input button { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: .7rem; }
+  .auth-input button:hover { color: var(--chili); background-color: #faeee7; }
+  .auth-submit {
     min-height: 3.25rem;
-    margin-top: .3rem;
-    box-shadow: 0 10px 22px #b94b4021;
+    border-radius: .85rem;
+    margin-top: .25rem;
+    color: white;
+    background: var(--chili);
+    box-shadow: 0 6px 14px #76202124;
   }
-  .customer-app .auth.customer-auth .switch {
-    border-top: 1px solid #eee2d5;
-    padding: .9rem .25rem .25rem;
-    color: #526545;
-    text-align: center;
-  }
-  .customer-app .auth.customer-auth .switch:hover { color: var(--chili-strong); text-decoration: underline; }
-  @media (max-width: 767px) {
-    .customer-app .auth.customer-auth {
-      min-height: 0;
-      grid-template-columns: minmax(0, 1fr);
-      border-radius: 1.35rem;
+  .auth-submit:hover { background: var(--chili-strong); box-shadow: 0 8px 18px #76202138; }
+  .auth-form .switch { min-height: 2.75rem; color: var(--store-muted); font-size: .9rem; }
+  .auth-form .switch strong { margin-left: .12rem; color: var(--chili-strong); }
+  .auth-form .switch:hover strong { text-decoration: underline; text-underline-offset: .2em; }
+  .auth-form button:disabled { opacity: .68; cursor: wait; }
+  .customer-auth :is(button, a):focus-visible { outline: 2px solid var(--chili-strong); outline-offset: 3px; }
+  .auth-welcome .brand:focus-visible { outline-color: white; }
+  .auth-error { color: var(--chili-strong); font-size: .9rem; font-weight: 600; }
+  .auth-form:has(.auth-error) .auth-heading p { display: none; }
+  .auth-submit:active, .auth-home:active { box-shadow: inset 0 2px 6px #3603032b; }
+
+  @media (max-width: 767px), (max-height: 510px) {
+    .auth-card { container: auth / inline-size; width: min(100%, 28rem); min-height: 0; grid-template-columns: minmax(0, 1fr); }
+    .auth-welcome {
+      grid-area: 1 / 1;
+      padding: clamp(1rem, 3.6dvh, 2rem) 7.5rem clamp(1rem, 3.6dvh, 2rem) clamp(1rem, 6vw, 2rem);
+      border-radius: 1.55rem 1.55rem 0 0;
     }
-    .customer-app .auth-welcome { gap: .8rem; padding: clamp(1.3rem, 6vw, 2rem); }
-    .customer-app .auth-emblem { width: 3rem; height: 3rem; }
-    .customer-app .auth-welcome h1 { font-size: clamp(2.3rem, 10vw, 3.3rem); }
-    .customer-app .auth-welcome-copy { font-size: .95rem; }
-    .customer-app .auth-signoff { margin-top: .3rem; }
-    .customer-app .auth.customer-auth .auth-form { gap: .9rem; padding: clamp(1.3rem, 6vw, 2rem); }
+    .auth-intro { display: none; }
+    .auth-home { grid-area: 1 / 1; margin: 0 1rem; padding-inline: .85rem; }
+    .auth-form { grid-area: 2 / 1; width: 100%; padding: clamp(1.25rem, 4dvh, 2rem) clamp(1rem, 6vw, 2rem) 1.2rem; }
+  }
+  @media (max-height: 690px) {
+    .auth-form:has(#auth-name) .auth-heading p { display: none; }
+    .auth-form:has(#auth-name) { gap: .65rem; padding-block: 1rem; }
+  }
+  @media (max-height: 570px) {
+    .auth-form, .auth-form:has(#auth-name) { padding-block: .85rem; gap: .55rem; }
+    .auth-field { gap: .2rem; }
+    .auth-heading p { display: none; }
+    .auth-heading { margin: 0; }
+    .auth-submit { min-height: 2.8rem; }
+    .auth-intro { padding-bottom: 0; }
+    .auth-welcome { padding-block: .7rem; }
+  }
+  @media (min-width: 560px) and (max-height: 510px) {
+    .auth-card { width: min(100%, 43rem); }
+    .auth-welcome { padding: .5rem 7.5rem .5rem 1rem; }
+    .auth-form, .auth-form:has(#auth-name) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: .5rem 1rem; padding: .75rem 1rem; }
+    .auth-heading, .auth-error { grid-column: 1 / -1; }
+    .auth-form:has(#auth-name) .auth-heading { grid-column: auto; }
+    .customer-app .auth-heading h1, .customer-app .auth-form:has(#auth-name) h1 { font-size: 1.6rem; }
+    .auth-submit { margin-top: 0; }
+  }
+  @media (max-width: 559px) and (max-height: 510px) {
+    .auth-welcome { padding-block: .4rem; }
+    .auth-form, .auth-form:has(#auth-name) { padding-block: .5rem; gap: .4rem; }
+  }
+  /* Leave room for enlarged text instead of squeezing the logo beside Home. */
+  @container auth (max-width: 17.75rem) {
+    .auth-welcome { align-items: center; padding: .75rem .5rem; }
+    .auth-home { grid-area: 2 / 1; justify-self: start; margin: .65rem 0 0 .65rem; }
+    .auth-form, .auth-form:has(#auth-name) { grid-area: 3 / 1; grid-template-columns: minmax(0, 1fr); padding-inline: .65rem; }
+    .auth-input { padding-left: .45rem; gap: .25rem; }
+    .auth-input > svg { display: none; }
   }
   .customer-app .confirmation { position: relative; width: min(100%, 820px); margin-inline: auto; padding-top: clamp(1rem, 3vw, 1.8rem); }
   .customer-app .confirmation-stage { display: grid; min-height: 60vh; place-items: center; }
@@ -630,8 +657,7 @@
   .customer-app .address-form h2 { @apply text-2xl; }
   .customer-app .address-form label { @apply grid gap-1.5 text-sm font-bold; }
   .customer-app .address-form input { @apply min-h-11 w-full border border-[color:var(--store-line)] bg-white px-3 py-2.5 text-base; }
-  .customer-app .auth-welcome { background: linear-gradient(145deg, #a94737, #762d28); }
-  .customer-app .auth-emblem { background: #ffffff20; color: #fff0d5; }
+
   .customer-app .addresses-layout { margin-top: clamp(.9rem, 1.8vw, 1.35rem); align-items: start; }
   .customer-app .saved-addresses { min-width: 0; padding: .5rem 0; }
   .customer-app .address-section-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; }

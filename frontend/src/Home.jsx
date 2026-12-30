@@ -153,7 +153,7 @@ function Catalogue({ categories, products, ProductCard, add, content }) {
       {visible.slice(0, displayLimits.productIds).map(item => {
         const variant = item.variants?.find(variant => variant.active && variant.onHand - variant.reserved - variant.allocated > 0);
         return <div key={item._id} className={`${card} home-product-tile flex flex-col gap-3`}>
-          <ProductCard item={item} />
+          <ProductCard item={item} homepage />
           {variant && <button type="button" className="button button-outline mt-auto" aria-label={`Add ${item.name}, ${variant.label}, to bag`} onClick={() => add(item._id, variant._id)}>
             <ShoppingBag size={16} aria-hidden="true" /> Add {variant.label}
           </button>}

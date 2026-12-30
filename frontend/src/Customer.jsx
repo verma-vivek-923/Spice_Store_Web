@@ -168,13 +168,49 @@ function Header({ site: initialSite } = {}) {
     </header>
   </>;
 }
-function ProductCard({ item }) { const variants = (item.variants || []).filter(v => v.active); const variant = variants.find(v => v.onHand - v.reserved - v.allocated > 0) || variants[0]; const available = variants.some(v => v.onHand - v.reserved - v.allocated > 0); return <article className="product-card"><Link to={`/shop/${item.slug}`}><div className="product-card-visual"><img src={item.images?.[0]?.url} alt={item.images?.[0]?.alt || item.name} loading="lazy"/><div className="tag-row">{item.bestseller && <span>Best seller</span>}{item.newArrival && <span>New</span>}</div></div><h3>{item.name}</h3><p>{item.shortDescription}</p>{variant && <Price variant={variant}/>}<small className={available ? 'in-stock' : 'out-stock'}>{available ? 'Available' : 'Out of stock'}</small></Link></article> }
+function ProductCard({ item, homepage = false }) {
+  const variants = (item.variants || []).filter(v => v.active);
+  const available = variants.find(v => v.onHand - v.reserved - v.allocated > 0);
+  const variant = available || variants[0];
+  return <article className="product-card">
+    <Link to={`/shop/${item.slug}`}>
+      <div className="product-card-visual">
+        <img src={item.images?.[0]?.url} alt={item.images?.[0]?.alt || item.name} loading="lazy" />
+        <div className="tag-row">
+          {item.bestseller && <span>Best seller</span>}
+          {item.newArrival && <span>New</span>}
+        </div>
+      </div>
+      {homepage && item.category?.name && <span className="product-category">{item.category.name}</span>}
+      <h3>{item.name}</h3>
+      <p>{item.shortDescription}</p>
+      {variant && <Price variant={variant} homepage={homepage} />}
+      {(!homepage || !available) && <small className={available ? 'in-stock' : 'out-stock'}>
+        {available ? 'Available' : 'Out of stock'}
+      </small>}
+    </Link>
+  </article>;
+}
 function StorefrontHome() {
   const { add } = useStore();
   return <Home ProductCard={ProductCard} add={add} />;
 }
 function Shop() { const [searchParams, setSearchParams] = useSearchParams(); const search = searchParams.get('q') || ''; const category = searchParams.get('category') || ''; const { data: cats } = useQuery({ queryKey: ['cats'], queryFn: () => request('/categories') }); const { data, isLoading, refetch } = useQuery({ queryKey: ['products', search, category], queryFn: () => request(`/products?limit=30${search ? `&q=${encodeURIComponent(search)}` : ''}${category ? `&category=${encodeURIComponent(category)}` : ''}`) }); const updateFilter = (key, value) => setSearchParams(params => { const next = new URLSearchParams(params); if (value) next.set(key, value); else next.delete(key); return next; }, { replace: true }); return <main className="shop section"><p className="eyebrow">THE SPICE CUPBOARD</p><h1>Find your next favourite.</h1><div className="filters"><input aria-label="Search spices" placeholder="Search turmeric, pepper, masala…" value={search} onChange={e => updateFilter('q', e.target.value)}/><select value={category} onChange={e => updateFilter('category', e.target.value)}><option value="">All collections</option>{cats?.items.map(x => <option key={x._id} value={x._id}>{x.name}</option>)}</select></div>{isLoading ? <p>Loading products…</p> : !data ? <button onClick={() => refetch()}>Retry loading products</button> : <div className="products">{data.items.map(x => <ProductCard key={x._id} item={x}/>)}</div>}{data && !data.items.length && <p className="empty">Nothing matched that search. Try a different spice or collection.</p>}</main> }
-function Price({ variant }) { const discount = variant.mrp > variant.sellingPrice && variant.mrp > 0 ? Math.round((variant.mrp - variant.sellingPrice) / variant.mrp * 100) : 0; return <div className="product-price"><strong>{money(variant.sellingPrice)}</strong>{discount > 0 && <><del>{money(variant.mrp)}</del><span>{discount}% OFF</span></>}</div>; }
+function Price({ variant, homepage = false }) {
+  const savings = variant.mrp - variant.sellingPrice;
+  const discount = savings > 0 && variant.mrp > 0 ? Math.round(savings / variant.mrp * 100) : 0;
+  const price = <div className="product-price">
+    <strong>{money(variant.sellingPrice)}</strong>
+    {discount > 0 && <del>{money(variant.mrp)}</del>}
+    {!homepage && discount > 0 && <span>{discount}% OFF</span>}
+  </div>;
+  if (!homepage) return price;
+  return <div className="product-offer">
+    {price}
+    <span className="product-weight">{variant.weightGrams ? `${variant.weightGrams} g` : variant.label}</span>
+    {discount > 0 && <span className="product-savings">Save {money(savings)} ({discount}% OFF)</span>}
+  </div>;
+}
 function Detail() {
   const { slug } = useParams(); const { add, buyNow } = useStore(); const navigate = useNavigate(); const [selected, setSelected] = useState(); const [imageIndex, setImageIndex] = useState(0); const [quantity, setQuantity] = useState(1); const [buying, setBuying] = useState(false);
   const { data, isLoading, refetch } = useQuery({ queryKey: ['product', slug], queryFn: () => request(`/products/${slug}`) });

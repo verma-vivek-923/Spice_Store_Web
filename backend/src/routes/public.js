@@ -13,7 +13,7 @@ router.get('/products', asyncRoute(async (req, res) => {
   if (req.query.featured === 'true') filter.featured = true;
   if (req.query.ids !== undefined) {
     const ids = z.string().parse(req.query.ids).split(',');
-    filter._id = { $in: z.array(z.string().regex(/^[a-f\d]{24}$/i)).max(6).parse(ids) };
+    filter._id = { $in: z.array(z.string().regex(/^[a-f\d]{24}$/i)).max(8).parse(ids) };
   }
   const [items, total] = await Promise.all([
     Product.find(filter).populate('category', 'name slug').sort(req.query.sort === 'price-asc' ? { 'variants.sellingPrice': 1 } : { createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),

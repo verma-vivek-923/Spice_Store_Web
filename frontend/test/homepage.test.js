@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { homepageVisibility, moveItem, orderedKeys, productRequest, selectedItems } from '../src/homepage.js';
+import { displayLimits, homepageVisibility, moveItem, orderedKeys, productRequest, selectedItems } from '../src/homepage.js';
 
 it('previews all optional sections without creating public records', () => {
   const sections = homepageVisibility(undefined, true);
@@ -48,9 +48,16 @@ it('resolves ordered picks independently of query order and ignores missing reco
   expect(productRequest()).toBe('/products?limit=100');
   expect(productRequest([])).toBeNull();
   expect(productRequest(['9', '1'])).toBe('/products?ids=9%2C1');
-  expect(selectedItems(items, undefined, 6)).toEqual(items.slice(0, 6));
-  expect(selectedItems(items, [], 6)).toEqual([]);
-  expect(selectedItems(items, ['9', '1', '1', 'missing', '3'], 6)).toEqual([items[9], items[1], items[3]]);
+  expect(selectedItems(items, [], displayLimits.productIds)).toEqual([]);
+  expect(selectedItems(items, ['9', '1', '1', 'missing', '3'], displayLimits.productIds)).toEqual([items[9], items[1], items[3]]);
+});
+
+it('shows up to eight products automatically or in the published order', () => {
+  const items = Array.from({ length: 10 }, (_, i) => ({ _id: String(i) }));
+  const ids = items.map(item => item._id).reverse();
+  expect(selectedItems(items, undefined, displayLimits.productIds)).toEqual(items.slice(0, 8));
+  expect(productRequest(ids)).toBe('/products?ids=' + encodeURIComponent(ids.slice(0, 8).join(',')));
+  expect(selectedItems(items, ids, displayLimits.productIds).map(item => item._id)).toEqual(ids.slice(0, 8));
 });
 
 it('keeps quality and review restrictions when using custom selections', () => {

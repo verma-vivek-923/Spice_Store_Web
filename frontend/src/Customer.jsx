@@ -993,18 +993,20 @@ function StoreFooter() {
           <a className="brand" href="/#top" aria-label={`${name} home`}><StoreBrand/></a>
           <p>Small-batch spices for everyday cooking.</p>
         </div>
+        <div className="footer-actions">
+          <Link to="/shop"><ShoppingBag size={17} aria-hidden="true"/>Shop spices</Link>
+          <Link to="/orders"><Package size={17} aria-hidden="true"/>Track your order</Link>
+        </div>
         <nav className="footer-links" aria-label="Footer">
           <div>
             <h2>Explore</h2>
-            <Link to="/shop">Shop spices</Link>
-            <a href="/#collections">Collections</a>
-            <a href="/#story">Our story</a>
+            <a href="/#collections"><StoreIcon size={17} aria-hidden="true"/>Collections</a>
+            <a href="/#story"><BookOpen size={17} aria-hidden="true"/>Our story</a>
           </div>
           <div>
             <h2>Support</h2>
-            <Link to="/orders">Track your order</Link>
-            <a href="/#faq">FAQs</a>
-            <a href="/#contact">Contact us</a>
+            <a href="/#faq"><CircleHelp size={17} aria-hidden="true"/>FAQs</a>
+            <a href="/#contact"><Mail size={17} aria-hidden="true"/>Contact us</a>
           </div>
         </nav>
       </div>

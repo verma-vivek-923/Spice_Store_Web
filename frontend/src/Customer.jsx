@@ -423,6 +423,22 @@ function Login() {
     </form>
   </main>;
 }
+const FIREWORK_BURSTS = [
+  { x: '15%', y: '20%', delay: '0s', color: '#e99d98' },
+  { x: '82%', y: '16%', delay: '.18s', color: '#f2c14e' },
+  { x: '24%', y: '68%', delay: '.32s', color: '#6fae7f' },
+  { x: '78%', y: '64%', delay: '.46s', color: '#c8553d' },
+  { x: '50%', y: '42%', delay: '.1s', color: '#f6d77a' },
+  { x: '8%', y: '48%', delay: '.6s', color: '#d98c7f' },
+  { x: '92%', y: '42%', delay: '.68s', color: '#8fbf9b' },
+];
+function Fireworks() {
+  return <div className="order-fireworks" aria-hidden="true">
+    {FIREWORK_BURSTS.map((burst, index) => <span className="firework" key={index} style={{ '--x': burst.x, '--y': burst.y, '--d': burst.delay, '--c': burst.color }}>
+      {Array.from({ length: 12 }, (_, particle) => <i key={particle} style={{ '--a': `${particle * 30}deg` }}/>)}
+    </span>)}
+  </div>;
+}
 function Confirmation() {
   const { id } = useParams();
   const location = useLocation();
@@ -437,6 +453,7 @@ function Confirmation() {
     return false;
   });
   const [phase, setPhase] = useState(animate ? 'placing' : 'page');
+  const [celebrate, setCelebrate] = useState(animate);
   const [savedOrder] = useState(() => {
     if (location.state?.orderNumber) return location.state;
     try {
@@ -453,8 +470,14 @@ function Confirmation() {
     const timer = setTimeout(() => setPhase('page'), 1900);
     return () => clearTimeout(timer);
   }, [animate]);
+  useEffect(() => {
+    if (!celebrate) return undefined;
+    const timer = setTimeout(() => setCelebrate(false), 2900);
+    return () => clearTimeout(timer);
+  }, [celebrate]);
 
   if (phase === 'placing') return <main className="section confirmation confirmation-stage">
+    {celebrate && <Fireworks/>}
     <div className="order-placed-anim" role="status" aria-live="polite">
       <span className="order-placed-ring" aria-hidden="true"><Check size={44}/></span>
       <p className="eyebrow">ORDER PLACED</p>
@@ -464,6 +487,9 @@ function Confirmation() {
   </main>;
 
   if (!order) return <main className="section confirmation">
+    <div className="confirmation-topbar">
+      <Link className="confirmation-home" to="/"><House size={16} aria-hidden="true"/> Back to home</Link>
+    </div>
     {query.isLoading ? <p role="status">Loading your order…</p> : <>
       <p className="eyebrow">ORDER PLACED</p>
       <h1>Thank you for bringing flavour home.</h1>
@@ -475,7 +501,12 @@ function Confirmation() {
   const address = order.deliveryAddress || {};
   const addressLines = [address.recipient, address.line1, address.line2, [address.city, address.state, address.postalCode].filter(Boolean).join(', '), address.country].filter(Boolean);
   return <main className="section confirmation">
+    {celebrate && <Fireworks/>}
     <div className="confirmation-reveal">
+      <div className="confirmation-topbar">
+        <Link className="confirmation-home" to="/"><House size={16} aria-hidden="true"/> Back to home</Link>
+        <span className="confirmation-topbar-note">Order {order.orderNumber}</span>
+      </div>
       <header className="confirmation-hero">
         <span className="confirmation-seal" aria-hidden="true"><Check size={34}/></span>
         <p className="eyebrow">ORDER PLACED</p>

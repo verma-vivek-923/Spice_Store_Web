@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react'; import { createRoot } from 'react-dom/client'; import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'; import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'; import { ShoppingBag, Menu, X, Minus, Plus, ArrowRight, Leaf, Search, ShieldCheck, ClipboardList, LayoutDashboard, MapPin, LogOut, House, ChevronRight, Package, CalendarDays, Check, Store as StoreIcon, BookOpen, CircleHelp } from 'lucide-react';
 import { request } from './api.js';
 import Home from './Home.jsx';
+import CheckoutPage from './Checkout.jsx';
 import PhoneInput from './PhoneInput.jsx';
 import { resolveSiteContent } from './siteContent.js';
 import { notify, withFeedback } from './notifications.js';
@@ -9,10 +10,11 @@ function useStore() { return useContext(Store); }
 function StoreProvider({ children }) {
   const [cart, setCart] = useState({ items: [], subtotal: 0 });
   const [user, setUser] = useState(null);
+  const [storeReady, setStoreReady] = useState(false);
   const refresh = withFeedback(async () => setCart(await request('/cart')));
   useEffect(() => {
-    refresh();
-    request('/auth/me').then(x => setUser(x.user)).catch(() => {});
+    const session = request('/auth/me').then(x => setUser(x.user)).catch(() => {});
+    Promise.all([refresh(), session]).then(() => setStoreReady(true));
   }, []);
   const addToCart = async (productId, variantId, quantity = 1) => {
     if (user?.role === 'ADMIN') {
@@ -30,7 +32,7 @@ function StoreProvider({ children }) {
       notify('error', error.message);
     }
   };
-  return <Store.Provider value={{ cart, refresh, add, buyNow: addToCart, user, setUser }}>{children}</Store.Provider>;
+  return <Store.Provider value={{ storeReady, cart, refresh, add, buyNow: addToCart, user, setUser }}>{children}</Store.Provider>;
 }
 function Header({ site: initialSite } = {}) {
   const { data: siteData } = useQuery({ queryKey: ['home'], queryFn: () => request('/home') });
@@ -349,41 +351,8 @@ function Cart() {
   return <main className="section cart"><p className="eyebrow">YOUR BAG</p><h1>Good things, waiting.</h1>{!cart.items.length ? <div className="empty"><p>Your bag is empty. A fragrant dinner is one spice away.</p><Link className="button saffron" to="/shop">Shop spices</Link></div> : <><div className="cart-layout"><div>{cart.items.map(x => <article className="cart-line" key={x.variant._id}><img src={x.variant.image || x.product.images?.[0]?.url} alt=""/><div><h3>{x.product.name}</h3><p>{x.variant.label} · {money(x.variant.sellingPrice)}</p><div className="quantity"><button aria-label="Decrease quantity" onClick={() => change(x.variant._id, x.quantity-1)}><Minus size={16}/></button><span>{x.quantity}</span><button aria-label="Increase quantity" onClick={() => change(x.variant._id, x.quantity+1)}><Plus size={16}/></button></div></div><strong>{money(x.lineTotal)}</strong></article>)}</div><aside className="summary"><h2>Order summary</h2><p><span>Subtotal</span><strong>{money(cart.subtotal)}</strong></p><small>Shipping is calculated at checkout. Free over ₹999.</small><button className="button saffron wide" onClick={checkout}>Checkout <ArrowRight size={18}/></button></aside></div></>}</main>;
 }
 function Checkout() {
-  const { cart, refresh, user } = useStore();
-  const nav = useNavigate();
-  const [form, setForm] = useState({ recipient: '', email: '', phone: '', line1: '', city: '', state: '', postalCode: '', country: 'India' });
-  const [addressId, setAddressId] = useState('');
-  const [busy, setBusy] = useState(false);
-  const { data: addressData, isLoading: loadingAddresses } = useQuery({ queryKey: ['addresses', user?.id], queryFn: () => request('/addresses'), enabled: Boolean(user) });
-  const addresses = addressData?.items ?? [];
-  useEffect(() => {
-    setForm(current => ({ ...current, recipient: current.recipient || user?.name || '', email: current.email || user?.email || '' }));
-  }, [user]);
-  useEffect(() => {
-    if (!addressId && addresses.length) setAddressId(addresses[0]._id);
-  }, [addressId, addresses]);
-  const submit = async event => {
-    event.preventDefault();
-    if (user?.role === 'ADMIN') return notify('warning', adminPurchaseWarning);
-    if (user && !addressId) return notify('error', 'Choose a saved delivery address.');
-    setBusy(true);
-    try {
-      const body = user
-        ? { paymentMethod: 'COD', addressId }
-        : { paymentMethod: 'COD', email: form.email, address: form };
-      const { order } = await request('/orders/checkout', { method: 'POST', body });
-      await refresh();
-      notify('success', 'Order placed.');
-      nav(`/confirmation/${order._id}`, { state: order });
-    } catch (error) {
-      notify('error', error.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  if (user?.role === 'ADMIN') return <main className="section empty"><p role="alert">{adminPurchaseWarning}</p></main>;
-  if (!cart.items.length) return <main className="section empty">Your bag is empty.</main>;
-  return <main className="section checkout"><div><p className="eyebrow">CHECKOUT</p><h1>Where should it go?</h1>{user && loadingAddresses ? <p>Loading saved addresses…</p> : user && !addresses.length ? <div className="address-empty"><p>Save a delivery address once, then select it for future orders.</p><Link className="button saffron" to="/addresses">Add an address</Link></div> : <form onSubmit={submit}>{user ? <fieldset className="address-picker"><legend>Saved delivery addresses</legend>{addresses.map(address => <label className="address-choice" key={address._id}><input type="radio" name="delivery-address" value={address._id} checked={addressId === address._id} onChange={() => setAddressId(address._id)}/><span><b>{address.label || address.recipient}{address.isDefault && ' · Default'}</b><small>{address.recipient} · {address.phone}<br/>{address.line1}{address.line2 && `, ${address.line2}`}, {address.city}, {address.state} {address.postalCode}</small></span></label>)}<Link className="text-link" to="/addresses">Manage addresses</Link></fieldset> : [['recipient','Full name'],['email','Email address'],['phone','Mobile number'],['line1','Address'],['city','City'],['state','State'],['postalCode','PIN code']].map(([key,label]) => key === 'phone' ? <PhoneInput key={key} label={label} required value={form.phone} onChange={value => setForm({ ...form, phone: value })}/> : <label key={key}>{label}<input required type={key === 'email' ? 'email' : key === 'postalCode' ? 'tel' : 'text'} value={form[key]} onChange={e => setForm({ ...form, [key]: e.target.value })}/></label>)}<div className="payment-note"><b>Cash on Delivery</b><span>Pay when your manually managed delivery arrives.</span></div><button disabled={busy} className="button saffron wide">{busy ? 'Placing your order…' : `Place COD order · ${money(cart.subtotal)}`}</button></form>}</div><aside className="summary"><h2>In your bag</h2>{cart.items.map(x => <p key={x.variant._id}><span>{x.product.name} × {x.quantity}</span><strong>{money(x.lineTotal)}</strong></p>)}</aside></main>;
+  const { cart, refresh, user, storeReady } = useStore();
+  return <CheckoutPage cart={cart} refresh={refresh} user={user} ready={storeReady} adminWarning={adminPurchaseWarning}/>;
 }
 const emptyAddress = { label: '', recipient: '', phone: '', line1: '', line2: '', city: '', state: '', postalCode: '', country: 'India' };
 function Addresses() {

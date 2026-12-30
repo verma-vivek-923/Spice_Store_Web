@@ -309,88 +309,109 @@
       .customer-app .detail-image:hover img { transform: scale(1.025); }
     }
   }
-  .customer-app :is(.cart-layout, .checkout, .auth) { @apply grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,22.5rem)] lg:gap-12; }
-  .customer-app .checkout.section {
-    width: min(96%, 1220px);
-    max-width: 1220px;
-    margin-block: clamp(1rem, 4vw, 3rem);
-    border: 1px solid #eadbcb;
-    border-radius: 1.6rem;
-    background: linear-gradient(145deg, #fffefa 0%, #fff 52%, #f8f0e5 100%);
-    padding: clamp(1rem, 3.5vw, 2.75rem);
-    box-shadow: 0 20px 54px #493b3315;
+  .customer-app :is(.cart-layout, .auth) { @apply grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,22.5rem)] lg:gap-12; }
+  .customer-app .checkout {
+    width: min(1120px, 92%);
+    margin: 0 auto;
+    padding-bottom: max(3rem, env(safe-area-inset-bottom));
+    font-variant-numeric: tabular-nums;
   }
-  .customer-app .checkout > div:first-child {
-    min-width: 0;
-    border: 1px solid #eee2d5;
-    border-radius: 1.25rem;
-    background: #fffefa;
-    padding: clamp(1rem, 2.5vw, 2rem);
-    box-shadow: 0 10px 28px #493b330a;
+  .customer-app .checkout .detail-links { @apply py-4; }
+  .customer-app .checkout-grid {
+    @apply grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-6;
   }
-  .customer-app .checkout > div:first-child > .eyebrow {
-    display: inline-flex;
-    border-radius: 999px;
-    background: #f1d7d4;
-    padding: .4rem .75rem;
+  .checkout .checkout-main { @apply grid min-w-0 grid-cols-1 gap-4; }
+  .checkout .checkout-panel {
+    @apply min-w-0 rounded-2xl border border-[color:var(--store-line)] bg-white px-4 py-3 sm:px-6 sm:py-4;
+    box-shadow: 0 5px 18px #63271908;
   }
-  .customer-app .checkout form { gap: 1rem; margin-top: .5rem; }
-  .customer-app .checkout form label {
-    align-content: start;
-    gap: .55rem;
-    color: #55463c;
+  .checkout .checkout-heading { @apply flex flex-wrap items-center justify-between gap-x-3 pb-2; }
+  .customer-app .checkout h2 {
+    @apply flex min-h-11 items-center gap-2 text-xl font-bold tracking-tight sm:text-2xl;
   }
-  .customer-app .checkout form input {
-    min-height: 3rem;
-    border: 1px solid #e5d7c8;
-    border-radius: .8rem;
-    background: linear-gradient(180deg, #fff 0%, #fffdfa 100%);
-    padding-inline: .9rem;
-    box-shadow: inset 0 1px 2px #493b3308;
-    transition: border-color .18s ease, box-shadow .18s ease;
+  .checkout h2 svg { @apply size-5 shrink-0 text-[color:var(--chili-strong)]; }
+  .checkout .checkout-count, .checkout .address-tag {
+    @apply rounded-full bg-[#fbece6] px-2.5 py-1 font-sans text-xs font-bold tracking-normal text-[color:var(--chili)];
   }
-  .customer-app .checkout form input:focus {
-    border-color: #849573;
-    outline: none;
-    box-shadow: 0 0 0 3px #6475531a;
+  .checkout .checkout-link {
+    @apply inline-flex min-h-11 items-center justify-center gap-1 text-sm font-bold text-[color:var(--chili-strong)] underline-offset-4 hover:underline;
   }
-  .customer-app .checkout .payment-note {
-    min-height: 4.25rem;
-    align-items: center;
-    border: 1px solid #dba6a1;
-    border-left: 4px solid var(--saffron);
-    border-radius: .9rem;
-    background: linear-gradient(110deg, #f4dedb, #ebc9c5);
-    padding: .9rem 1rem;
+  .checkout .checkout-item {
+    @apply grid grid-cols-[3.75rem_minmax(0,1fr)_auto] items-center gap-2 border-t border-[color:var(--store-line)] py-3 last:pb-1 sm:grid-cols-[5rem_minmax(0,1fr)_auto] sm:gap-4;
   }
-  .customer-app .checkout .payment-note b { color: #78262a; }
-  .customer-app .checkout form > .button {
-    min-height: 3.4rem;
-    margin-top: .15rem;
-    box-shadow: 0 10px 22px #b94b4021;
+  .checkout .checkout-photo {
+    @apply grid aspect-square place-items-center overflow-hidden rounded-xl bg-[color:var(--parchment)] text-[color:var(--chili)];
   }
-  .customer-app .checkout .summary {
-    border: 1px solid #e7d8c3;
-    border-radius: 1.25rem;
-    background: linear-gradient(155deg, #f8efdf, #f2e6d4);
-    padding: clamp(1.1rem, 2vw, 1.6rem);
-    box-shadow: 0 14px 32px #493b3312;
+  .checkout .checkout-photo img { @apply size-full min-h-0 object-contain; }
+  .checkout .checkout-item h3 { @apply font-bold capitalize leading-snug sm:text-lg; }
+  .checkout .checkout-item p, .checkout .checkout-item small { @apply text-sm text-[color:var(--store-muted)]; }
+  .checkout .checkout-item p { @apply my-0.5 flex flex-wrap items-center gap-x-2; }
+  .checkout .checkout-item p span { @apply border-l border-[color:var(--store-line)] pl-2; }
+  .checkout .checkout-item strong { @apply max-w-24 text-right text-[color:var(--chili)] sm:text-lg; }
+  .checkout .checkout-address {
+    @apply mb-2 grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-start gap-3 rounded-xl border border-[color:var(--store-line)] p-3 text-sm leading-relaxed last:mb-0 sm:p-4;
   }
-  .customer-app .checkout .summary h2 {
-    border-bottom: 1px solid #ddcdb5;
-    padding-bottom: .8rem;
-    font-size: 1.65rem;
+  .checkout .checkout-address:has(:checked) { @apply border-[color:var(--chili-strong)] bg-[#fff8f5]; }
+  .customer-app .checkout .checkout-address input {
+    @apply mt-1 size-5 min-h-0 p-0 accent-[color:var(--chili-strong)];
   }
-  .customer-app .checkout .summary > p {
-    align-items: flex-start;
-    border: 1px solid #ffffffb0;
-    border-radius: .8rem;
-    background: #fffefaaf;
-    padding: .8rem;
+  .checkout .checkout-address strong { @apply text-base; }
+  .checkout .address-lines { @apply my-1 block text-[color:var(--store-muted)]; }
+  .checkout .address-tag { @apply ml-2 inline-block max-w-full; }
+  .checkout .checkout-fields { @apply grid grid-cols-1 gap-3 pb-1 sm:grid-cols-2 sm:gap-4; }
+  .checkout .checkout-fields label { @apply grid min-w-0 gap-1.5 text-sm font-bold; }
+  .checkout .field-wide { @apply col-span-full; }
+  .customer-app .checkout form input:not([type=radio]), .customer-app .checkout .phone-controls select {
+    @apply rounded-lg border-[#d9c8bd] px-3 py-2 text-base font-normal;
   }
-  .customer-app .checkout .summary > p strong { white-space: nowrap; }
-  @media (min-width: 1024px) {
-    .customer-app .checkout .summary { position: sticky; top: 6.5rem; }
+  .customer-app .checkout .phone-controls { grid-template-columns: min(5.25rem, 36%) minmax(0, 1fr); }
+  .checkout .address-buttons { @apply mt-3 flex flex-wrap items-center gap-4; }
+  .checkout .checkout-bill { @apply bg-[#fffefd] py-4 sm:py-5; }
+  .checkout .checkout-bill h2 { @apply min-h-0; }
+  .checkout .checkout-coupon { @apply my-4 border-y border-dashed border-[#dccabe] py-3; }
+  .checkout .checkout-coupon label, .checkout .checkout-payment {
+    @apply flex items-center gap-2 text-sm font-bold;
+  }
+  .checkout .checkout-coupon label svg, .checkout .checkout-payment svg { @apply shrink-0 text-[color:var(--chili)]; }
+  .checkout .coupon-entry { @apply mt-2 flex flex-wrap items-center gap-2; }
+  .checkout .coupon-entry input { @apply flex-1 basis-32; }
+  .customer-app .checkout .coupon-entry button {
+    @apply rounded-lg border-[color:var(--chili)] bg-[#fff6f2] px-4 py-2 text-sm text-[color:var(--chili)];
+  }
+  .checkout .coupon-success { @apply flex flex-wrap items-center justify-between gap-x-2 text-sm font-bold text-[color:var(--moss)]; }
+  .checkout .coupon-success span { @apply flex min-w-0 items-center gap-1; }
+  .checkout .checkout-costs { @apply grid gap-2 text-sm text-[color:var(--store-muted)]; }
+  .checkout .checkout-costs div { @apply flex flex-wrap justify-between gap-x-2; }
+  .checkout .checkout-costs dd { @apply font-bold text-[color:var(--ink)]; }
+  .checkout .checkout-costs .checkout-saving, .checkout .checkout-saving dd { @apply text-[color:var(--moss)]; }
+  .checkout .checkout-costs .checkout-total {
+    @apply mt-1 border-t border-[color:var(--store-line)] pt-3 text-lg font-bold text-[color:var(--ink)];
+  }
+  .checkout .checkout-total dd { @apply text-xl text-[color:var(--chili-strong)]; }
+  .checkout .checkout-payment { @apply mt-3 rounded-lg bg-[color:var(--cream)] px-3 py-2; }
+  .checkout .checkout-payment svg { @apply size-5; }
+  .checkout .checkout-help { @apply mt-3 text-sm text-[color:var(--store-muted)]; }
+  .checkout [role="alert"] { @apply mt-2 text-sm font-medium text-[color:var(--chili-strong)]; }
+  .customer-app .checkout .checkout-submit {
+    @apply mt-3 min-h-12 w-full;
+    background: linear-gradient(115deg, var(--chili-strong), var(--chili));
+    box-shadow: 0 5px 14px #8c211a21;
+  }
+  .customer-app .checkout :is(a, button, input, select):focus-visible { outline: 2px solid var(--chili-strong); outline-offset: 2px; }
+  .checkout :is(a, button, input, select) { scroll-margin-top: 7rem; }
+  @media (min-width: 64rem) and (min-height: 44rem) {
+    .checkout .checkout-bill { position: sticky; top: 6.5rem; }
+  }
+  @media (min-width: 64rem) and (max-height: 43.99rem) {
+    .checkout .checkout-bill { padding-block: 1rem; }
+    .checkout .checkout-coupon { margin-block: .75rem; padding-block: .625rem; }
+  }
+  @media (max-width: 23rem) {
+    .checkout .checkout-item { grid-template-columns: 3.25rem minmax(0,1fr); }
+    .checkout .checkout-item strong { grid-column: 2; text-align: left; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .customer-app .checkout .button:is(:hover, :focus, :enabled) { transition: none; transform: none; }
   }
   .customer-app .cart-line { @apply mb-5 grid grid-cols-[4rem_minmax(0,1fr)] gap-3 border-b border-[color:var(--store-line)] pb-5 sm:grid-cols-[6rem_minmax(0,1fr)_auto] sm:gap-5; }
   .customer-app .cart-line > strong { @apply col-start-2 sm:col-start-auto; }
@@ -404,11 +425,8 @@
   .customer-app .summary p { @apply my-2 flex flex-wrap justify-between gap-x-4; }
   .customer-app .summary p > * { @apply min-w-0 [overflow-wrap:anywhere]; }
   .customer-app .summary small { @apply my-3 block text-[color:var(--store-muted)]; }
-  .customer-app :is(.checkout, .auth) form { @apply grid grid-cols-1 gap-4; }
-  .customer-app .checkout form { @apply sm:grid-cols-2; }
-  .customer-app :is(.checkout, .auth) form label { @apply grid min-w-0 gap-1.5 text-sm font-bold; }
-  .customer-app .checkout form :is(label:nth-of-type(4), .payment-note, .button) { @apply col-span-full; }
-  .customer-app .payment-note { @apply flex flex-wrap justify-between gap-2 bg-[#f1d7d4] p-4; }
+  .customer-app .auth form { @apply grid grid-cols-1 gap-4; }
+  .customer-app .auth form label { @apply grid min-w-0 gap-1.5 text-sm font-bold; }
   .customer-app .auth { @apply items-start gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,22.5rem)] md:gap-8; }
   .customer-app .auth h1 { @apply mb-3 text-[clamp(2rem,min(4.25vw,8dvh),4rem)]; }
   .customer-app .auth form { @apply self-start bg-[color:var(--parchment)] p-[clamp(1rem,3.5dvh,2rem)]; }
@@ -566,12 +584,6 @@
   .customer-app .address-form h2 { @apply text-2xl; }
   .customer-app .address-form label { @apply grid gap-1.5 text-sm font-bold; }
   .customer-app .address-form input { @apply min-h-11 w-full border border-[color:var(--store-line)] bg-white px-3 py-2.5 text-base; }
-  .customer-app .address-picker { @apply col-span-full grid gap-3 border-0 p-0; }
-  .customer-app .address-picker legend { @apply mb-2 text-lg font-bold; }
-  .customer-app .address-choice { @apply grid grid-cols-[auto_minmax(0,1fr)] gap-3 border border-[color:var(--store-line)] bg-white p-4; }
-  .customer-app .address-choice input { @apply mt-1 size-4; }
-  .customer-app .address-choice small { @apply mt-1 block font-normal leading-relaxed text-[color:var(--store-muted)]; }
-  .customer-app .address-empty { @apply grid gap-4; }
   .customer-app .auth-welcome { background: linear-gradient(145deg, #a94737, #762d28); }
   .customer-app .auth-emblem { background: #ffffff20; color: #fff0d5; }
   .customer-app .addresses-layout { margin-top: clamp(.9rem, 1.8vw, 1.35rem); align-items: start; }

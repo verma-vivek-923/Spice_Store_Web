@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react'; import { createRoot } from 'react-dom/client'; import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'; import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'; import { ShoppingBag, Menu, X, Minus, Plus, ArrowRight, Leaf, Search, ShieldCheck, ClipboardList, LayoutDashboard, MapPin, LogOut, House, Store as StoreIcon, BookOpen, CircleHelp } from 'lucide-react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react'; import { createRoot } from 'react-dom/client'; import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'; import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'; import { ShoppingBag, Menu, X, Minus, Plus, ArrowRight, Leaf, Search, ShieldCheck, ClipboardList, LayoutDashboard, MapPin, LogOut, House, ChevronRight, Package, CalendarDays, Check, Store as StoreIcon, BookOpen, CircleHelp } from 'lucide-react';
 import { request } from './api.js';
 import Home from './Home.jsx';
 import PhoneInput from './PhoneInput.jsx';
@@ -215,44 +215,122 @@ function Price({ variant, homepage = false }) {
   </div>;
 }
 function Detail() {
-  const { slug } = useParams(); const { add, buyNow } = useStore(); const navigate = useNavigate(); const [selected, setSelected] = useState(); const [imageIndex, setImageIndex] = useState(0); const [quantity, setQuantity] = useState(1); const [buying, setBuying] = useState(false);
+  const { slug } = useParams();
   const { data, isLoading, refetch } = useQuery({ queryKey: ['product', slug], queryFn: () => request(`/products/${slug}`) });
-  useEffect(() => { if (data) { setSelected(data.item.variants.find(x => x.active && x.onHand - x.reserved - x.allocated > 0) || data.item.variants.find(x => x.active)); setImageIndex(0); setQuantity(1); } }, [data]);
-  if (!isLoading && !data) return <main className="loading"><button onClick={() => refetch()}>Retry loading product</button></main>;
-  if (isLoading) return <main className="loading">Loading spice…</main>;
-  if (!selected) return <main className="section"><p>This product has no available packet sizes.</p></main>;
-  const p = data.item; const available = Math.max(0, selected.onHand - selected.reserved - selected.allocated); const image = p.images?.[imageIndex];
-  const checkoutNow = async () => {
-    setBuying(true);
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [slug]);
+
+  return <main className="detail">
+    <div className="detail-links">
+      <Link to="/" className="detail-home"><House size={17} aria-hidden="true"/>Home</Link>
+      <ChevronRight size={15} aria-hidden="true"/>
+      <Link to="/shop">All spices</Link>
+    </div>
+    {isLoading ? <p className="loading" role="status">Loading spice…</p>
+      : data?.item ? <ProductDetails key={slug} product={data.item}/>
+      : <div className="loading"><button className="button saffron" onClick={() => refetch()}>Retry loading product</button></div>}
+  </main>;
+}
+
+function ProductPhoto({ src, alt }) {
+  const [failed, setFailed] = useState(false);
+  return src && !failed
+    ? <img src={src} alt={alt} onError={() => setFailed(true)}/>
+    : <span className="detail-placeholder"><Leaf aria-hidden="true"/>{alt && 'Image unavailable'}</span>;
+}
+
+function ProductDetails({ product: p }) {
+  const { add, buyNow } = useStore();
+  const navigate = useNavigate();
+  const [variantId, setVariantId] = useState();
+  const [imageIndex, setImageIndex] = useState(0);
+  const [quantity, setQuantity] = useState(1);
+  const [pending, setPending] = useState('');
+  const sizes = p.variants.filter(v => v.active);
+  const selected = sizes.find(v => v._id === variantId)
+    || sizes.find(v => v.onHand - v.reserved - v.allocated > 0) || sizes[0];
+  if (!selected) return <p className="loading">This product has no available packet sizes.</p>;
+
+  const available = Math.max(0, selected.onHand - selected.reserved - selected.allocated);
+  const limit = Math.min(25, available || 1);
+  const count = Math.min(quantity || 1, limit);
+  const image = p.images?.[imageIndex] || p.images?.[0];
+  const src = image?.url || selected.image;
+  const facts = [
+    [Leaf, 'Ingredients', p.ingredients?.map(value => value?.trim()).filter(Boolean).join(', ')],
+    [MapPin, 'Origin', p.origin],
+    [Package, 'Storage', p.storage],
+    [CalendarDays, 'Shelf life', p.shelfLife],
+  ].filter(([, , value]) => value?.trim());
+
+  const purchase = async action => {
+    setPending(action);
     try {
-      if (await buyNow(p._id, selected._id, quantity)) navigate('/checkout');
+      if (action === 'add') await add(p._id, selected._id, count);
+      else if (await buyNow(p._id, selected._id, count)) navigate('/checkout');
     } catch (error) {
       notify('error', error.message);
     } finally {
-      setBuying(false);
+      setPending('');
     }
   };
-  return <main className="detail section">
+
+  return <div className="detail-layout">
     <div className="detail-media">
-      <div className="detail-image"><img src={image?.url || selected.image} alt={image?.alt || p.name}/></div>
-      {p.images?.length > 1 && <div className="product-gallery">{p.images.map((photo, i) => <button type="button" key={photo.url + i} aria-label={`Show product image ${i + 1}`} aria-pressed={i === imageIndex} onClick={() => setImageIndex(i)}><img src={photo.url} alt=""/></button>)}</div>}
+      <div className="detail-image">
+        <ProductPhoto key={src} src={src} alt={image?.alt || p.name}/>
+      </div>
+      {p.images?.length > 1 && <div className="product-gallery">
+        {p.images.map((photo, i) => <button type="button" key={photo.url + i}
+          aria-label={`Show product image ${i + 1}`} aria-pressed={image === photo} onClick={() => setImageIndex(i)}>
+          <ProductPhoto src={photo.url} alt=""/>
+        </button>)}
+      </div>}
     </div>
     <div className="detail-info">
-      <Link className="back" to="/shop">← All spices</Link>
-      <p className="eyebrow">{p.category?.name}</p>
+      {p.category?.name && <p className="eyebrow">{p.category.name}</p>}
       <h1>{p.name}</h1>
-      <p className="lead">{p.shortDescription}</p>
-      <Price variant={selected}/>
-      <div className="variant-picker"><b>Choose a size</b><div>{p.variants.filter(v => v.active).map(v => <button key={v._id} className={selected._id === v._id ? 'selected' : ''} onClick={() => { setSelected(v); setQuantity(1); }}>{v.label}<strong>{money(v.sellingPrice)}</strong></button>)}</div></div>
-      <p className={available > 0 ? 'in-stock' : 'out-stock'}>{available > 0 ? `${available} packs available` : 'Currently unavailable'}</p>
-      <label className="product-quantity">Quantity <input type="number" min="1" max={Math.min(25, available || 1)} value={quantity} onChange={e => setQuantity(Math.max(1, Math.min(25, available || 1, Number(e.target.value) || 1)))}/></label>
-      <div className="detail-actions">
-        <button disabled={available <= 0} className="button button-outline" onClick={() => add(p._id, selected._id, quantity)}>Add to bag <ShoppingBag size={18}/></button>
-        <button disabled={available <= 0 || buying} className="button saffron" onClick={checkoutNow}>{buying ? 'Preparing checkout…' : 'Buy now'} <ArrowRight size={18}/></button>
+      {p.shortDescription && <p className="detail-description">{p.shortDescription}</p>}
+      <div aria-live="polite"><Price variant={selected}/></div>
+      <div className="variant-picker" role="group" aria-labelledby="size-label">
+        <div className="detail-row">
+          <b id="size-label">Choose a size</b>
+          <span className={available ? 'in-stock' : 'out-stock'} role="status">
+            {available ? `${available} ${available === 1 ? 'pack' : 'packs'} available` : 'Currently unavailable'}
+          </span>
+        </div>
+        <div className="detail-sizes">
+          {sizes.map(v => <button key={v._id} aria-pressed={selected === v}
+            onClick={() => { setVariantId(v._id); setQuantity(1); }}>
+            <span>{v.label}</span><strong>{money(v.sellingPrice)}</strong>
+            {selected === v && <Check size={14} aria-hidden="true"/>}
+          </button>)}
+        </div>
       </div>
-      <dl><div><dt>Ingredients</dt><dd>{(p.ingredients || []).join(', ')}</dd></div><div><dt>Origin</dt><dd>{p.origin || 'India'}</dd></div><div><dt>Storage</dt><dd>{p.storage}</dd></div><div><dt>Shelf life</dt><dd>{p.shelfLife}</dd></div></dl>
+      <div className="detail-row">
+        <label htmlFor="product-quantity">Quantity</label>
+        <div className="product-quantity">
+          <button aria-label="Decrease quantity" disabled={count <= 1} onClick={() => setQuantity(count - 1)}><Minus size={17}/></button>
+          <input id="product-quantity" type="number" inputMode="numeric" min="1" max={limit} disabled={!available}
+            value={quantity === '' ? '' : count} onBlur={() => setQuantity(count)}
+            onChange={e => setQuantity(e.target.value === '' ? '' : Math.max(1, Math.min(limit, Math.trunc(e.target.valueAsNumber))))}/>
+          <button aria-label="Increase quantity" disabled={count >= limit} onClick={() => setQuantity(count + 1)}><Plus size={17}/></button>
+        </div>
+      </div>
+      <div className="detail-actions">
+        <button disabled={!available || !!pending} className="button button-outline" onClick={() => purchase('add')}>
+          <ShoppingBag size={18} aria-hidden="true"/>{pending === 'add' ? 'Adding…' : 'Add to bag'}
+        </button>
+        <button disabled={!available || !!pending} className="button saffron" onClick={() => purchase('buy')}>
+          {pending === 'buy' ? 'Preparing…' : 'Buy now'} <ArrowRight size={18} aria-hidden="true"/>
+        </button>
+      </div>
+      {facts.length > 0 && <dl className="detail-facts">
+        {facts.map(([Icon, label, value]) => <div key={label}>
+          <dt><Icon size={17} aria-hidden="true"/>{label}</dt><dd>{value}</dd>
+        </div>)}
+      </dl>}
     </div>
-  </main>;
+  </div>;
 }
 function Cart() {
   const { cart, refresh, user } = useStore();

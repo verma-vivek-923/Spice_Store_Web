@@ -348,7 +348,50 @@ function Cart() {
     }
     navigate('/checkout');
   };
-  return <main className="section cart"><p className="eyebrow">YOUR BAG</p><h1>Good things, waiting.</h1>{!cart.items.length ? <div className="empty"><p>Your bag is empty. A fragrant dinner is one spice away.</p><Link className="button saffron" to="/shop">Shop spices</Link></div> : <><div className="cart-layout"><div>{cart.items.map(x => <article className="cart-line" key={x.variant._id}><img src={x.variant.image || x.product.images?.[0]?.url} alt=""/><div><h3>{x.product.name}</h3><p>{x.variant.label} · {money(x.variant.sellingPrice)}</p><div className="quantity"><button aria-label="Decrease quantity" onClick={() => change(x.variant._id, x.quantity-1)}><Minus size={16}/></button><span>{x.quantity}</span><button aria-label="Increase quantity" onClick={() => change(x.variant._id, x.quantity+1)}><Plus size={16}/></button></div></div><strong>{money(x.lineTotal)}</strong></article>)}</div><aside className="summary"><h2>Order summary</h2><p><span>Subtotal</span><strong>{money(cart.subtotal)}</strong></p><small>Shipping is calculated at checkout. Free over ₹999.</small><button className="button saffron wide" onClick={checkout}>Checkout <ArrowRight size={18}/></button></aside></div></>}</main>;
+  const itemCount = cart.items.reduce((sum, item) => sum + item.quantity, 0);
+  return <main className="section cart">
+    <div className="cart-topbar">
+      <Link className="confirmation-home" to="/"><House size={16} aria-hidden="true"/> Back to home</Link>
+      {cart.items.length > 0 && <span>{itemCount} {itemCount === 1 ? 'item' : 'items'} in bag</span>}
+    </div>
+    <div className="cart-head">
+      <p className="eyebrow">YOUR BAG</p>
+      <h1>Good things, waiting.</h1>
+    </div>
+    {!cart.items.length ? <div className="empty cart-empty">
+      <span className="cart-empty-icon" aria-hidden="true"><ShoppingBag size={28}/></span>
+      <h2>Your bag is empty</h2>
+      <p>A fragrant dinner is one spice away.</p>
+      <Link className="button saffron" to="/shop">Shop spices <ArrowRight size={18} aria-hidden="true"/></Link>
+    </div> : <div className="cart-layout">
+      <section className="cart-items" aria-label="Bag items">
+        <div className="cart-items-head">
+          <h2>Your items</h2>
+          <span>{itemCount} {itemCount === 1 ? 'item' : 'items'}</span>
+        </div>
+        {cart.items.map(x => <article className="cart-line" key={x.variant._id}>
+          <span className="cart-line-image"><img src={x.variant.image || x.product.images?.[0]?.url} alt=""/></span>
+          <div className="cart-line-copy">
+            <h3>{x.product.name}</h3>
+            <p>{x.variant.label} · {money(x.variant.sellingPrice)}</p>
+            <div className="quantity">
+              <button type="button" aria-label={`Decrease ${x.product.name} quantity`} onClick={() => change(x.variant._id, x.quantity-1)}><Minus size={16}/></button>
+              <span>{x.quantity}</span>
+              <button type="button" aria-label={`Increase ${x.product.name} quantity`} onClick={() => change(x.variant._id, x.quantity+1)}><Plus size={16}/></button>
+            </div>
+          </div>
+          <strong>{money(x.lineTotal)}</strong>
+        </article>)}
+      </section>
+      <aside className="summary cart-summary" aria-label="Order summary">
+        <h2>Order summary</h2>
+        <p><span>Subtotal</span><strong>{money(cart.subtotal)}</strong></p>
+        <small>Shipping is calculated at checkout. Free over ₹999.</small>
+        <button className="button saffron wide" onClick={checkout}>Checkout <ArrowRight size={18} aria-hidden="true"/></button>
+        <Link className="order-link" to="/shop">Continue shopping</Link>
+      </aside>
+    </div>}
+  </main>;
 }
 function Checkout() {
   const { cart, refresh, user, storeReady } = useStore();

@@ -21,21 +21,21 @@
     --amber: #e99d98;
     --paper: #f7f7f3;
     --pine-scrim: #493b3399;
-    --display-font: Georgia, serif;
+    --body-font: 'DM Sans Variable', system-ui, sans-serif;
+    --display-font: 'Plus Jakarta Sans Variable', var(--body-font);
   }
-  body { @apply font-sans; }
+  body { font-family: var(--body-font); }
   :focus-visible { @apply outline outline-2 outline-offset-2 outline-[color:var(--leaf)]; }
 }
 
 @layer components {
   .customer-app > main { @apply grow [overflow-wrap:anywhere]; }
-  .customer-app :is(h1, h2) { @apply font-[family-name:var(--display-font)] font-medium tracking-[-.045em]; }
+  :is(.customer-app, .admin-app) :is(h1, h2) { font-family: var(--display-font); font-weight: 675; letter-spacing: -.035em; }
   .customer-app h1 { @apply my-3 text-[clamp(2rem,5vw,4rem)] leading-tight; }
   .customer-app .notice { @apply bg-[color:var(--ink)] px-4 py-2.5 text-center text-xs tracking-wide text-[color:var(--cream)]; }
   .customer-app .notice span { @apply mx-2 text-[color:var(--turmeric)]; }
   .customer-app header { @apply sticky top-0 z-10 flex min-h-[70px] items-center justify-between gap-3 border-b border-[color:var(--store-line)] bg-[color:var(--cream)] px-[5%] py-2 lg:min-h-[82px]; }
-  .customer-app .brand { @apply flex shrink-0 items-center gap-2 text-sm font-medium leading-none tracking-widest text-[color:var(--leaf)]; }
-  .customer-app .brand b { @apply text-xl; }
+  .customer-app .brand { @apply flex min-w-0 items-center gap-2 text-[color:var(--ink)]; }
   .customer-app nav { @apply hidden gap-4 text-sm font-semibold lg:flex lg:gap-7; }
   .customer-app nav.open { @apply absolute inset-x-0 top-full flex flex-col border-b border-[color:var(--store-line)] bg-[color:var(--cream)] p-5 lg:static lg:flex-row lg:border-0 lg:p-0; }
   .customer-app nav a:is(.active, :hover) { @apply text-[color:var(--chili-strong)]; }
@@ -918,14 +918,14 @@
   .admin-app .shell { @apply grid min-h-dvh grid-cols-1 lg:grid-cols-[14rem_minmax(0,1fr)]; }
   .admin-auth-check { @apply grid min-h-dvh place-items-center px-4 text-sm font-semibold text-[#58655b]; }
   .admin-app .shell aside { @apply sticky top-0 hidden h-dvh min-w-0 flex-col overflow-y-auto bg-[color:var(--pine)] px-4 py-6 text-[#eaf0e7] lg:flex; }
-  .admin-app .identity { @apply flex items-center gap-3 px-2 pb-8 text-xs tracking-widest; }
-  .admin-app .identity b { @apply grid size-10 shrink-0 place-items-center rounded-full bg-[color:var(--amber)] font-[family-name:var(--display-font)] text-base text-[color:var(--pine)]; }
-  .admin-app :is(.identity, .side-bottom) small { @apply text-xs text-[#9eb6a4]; }
+  .admin-app .identity { @apply grid gap-2 px-1; }
+  .admin-app .admin-brand { display: flex; min-width: 0; align-items: center; gap: .65rem; }
+  .admin-app .identity small { color: #ffcf80; font-size: .65rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
   .admin-app .shell nav { @apply grid gap-1; }
   .admin-app .shell nav a { @apply flex min-h-11 items-center gap-3 rounded px-3 text-sm text-[#c9d6cc] hover:bg-white/10 hover:text-white; }
   .admin-app .shell nav a.active { @apply bg-white/10 text-white; }
   .admin-app .side-bottom { @apply mt-auto grid gap-3 break-words border-t border-white/15 px-2 py-4 text-sm; }
-  .admin-app .side-bottom span { @apply grid gap-1; }
+
   .admin-app .side-bottom button { @apply flex items-center gap-2 text-left text-[#c9d6cc]; }
   .admin-app .shell aside {
     background: radial-gradient(circle at 0% 0%, #ffbe5726 0, transparent 42%), radial-gradient(circle at 100% 100%, #4f8a6233 0, transparent 46%), linear-gradient(180deg, #2f3f34 0%, #26332b 48%, #1d2721 100%);
@@ -944,14 +944,7 @@
     flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
     padding-right: 0; scrollbar-width: none; -ms-overflow-style: none;
   }
-  .admin-app .shell aside .identity b {
-    background: radial-gradient(circle at 30% 25%, #ffe0a8, #ffbe57 55%, #d98a2b); color: #33200d;
-    box-shadow: 0 0 0 3px #ffbe5726, 0 8px 18px #0d120e52;
-    transition: transform .25s cubic-bezier(.2,.75,.25,1), box-shadow .25s ease;
-  }
-  .admin-app .shell aside .identity:hover b { transform: rotate(-6deg) scale(1.05); box-shadow: 0 0 0 4px #ffbe5738, 0 10px 22px #0d120e5c; }
-  .admin-app .shell aside .identity span { color: #fff7e9; }
-  .admin-app .shell aside .identity small { color: #ffcf80; letter-spacing: .18em; }
+  .admin-app .shell aside .identity { color: #fff7e9; }
   .admin-app .shell aside nav { gap: .3rem; }
   .admin-app .shell aside nav a {
     position: relative; border-radius: .75rem; padding: .55rem .75rem; color: #cbd8ce; font-weight: 600;
@@ -975,12 +968,8 @@
     margin-top: 0; border-top-color: #ffffff1c; padding: .55rem .35rem .75rem;
   }
   .admin-app .shell aside .side-user { display: flex; align-items: center; gap: .5rem; min-width: 0; }
-  .admin-app .shell aside .side-user b {
-    display: grid; width: 2rem; height: 2rem; flex: none; place-items: center; border-radius: 50%;
-    background: radial-gradient(circle at 30% 25%, #ffe0a8, #ffbe57 55%, #d98a2b); color: #33200d;
-    font-family: var(--display-font); font-size: .9rem; box-shadow: 0 0 0 2px #ffbe5726;
-  }
-  .admin-app .shell aside .side-user span {
+  .admin-app .side-user .profile-ring { width: 2.25rem; height: 2.25rem; font-size: .85rem; }
+  .admin-app .shell aside .side-user-name {
     display: block; min-width: 0; overflow: hidden; color: #fff7e9; font-size: .8rem; font-weight: 600;
     line-height: 1.2; text-overflow: ellipsis; white-space: nowrap;
   }
@@ -1017,7 +1006,7 @@
   }
   .admin-app .page-head > div { min-width: 0; }
   .admin-app .page-head p { margin: 0 0 .25rem; color: #ffcf80; font-size: .68rem; font-weight: 800; letter-spacing: .16em; }
-  .admin-app .page-head h1 { margin: 0; color: #fff7e9; font-family: var(--display-font); font-size: clamp(1.7rem, 3.4vw, 2.6rem); font-weight: 500; line-height: 1.05; letter-spacing: -.03em; }
+  .admin-app .page-head h1 { margin: 0; color: #fff7e9; font-family: var(--display-font); font-size: clamp(1.7rem, 3.4vw, 2.6rem); font-weight: 675; line-height: 1.05; letter-spacing: -.03em; }
   .admin-app .page-head > .primary {
     min-height: 2.55rem; border: 1px solid #ffe2ab; border-radius: 999px;
     background: linear-gradient(135deg, #ffe0a1 0%, #ffbe57 55%, #f3a43c 100%); color: #3a1a06;
@@ -1043,7 +1032,7 @@
   .admin-app .metrics strong { @apply text-2xl tabular-nums; }
   .admin-app :is(.dash-grid, .two) { @apply grid grid-cols-1 gap-5 xl:grid-cols-2; }
   .admin-app .panel { @apply min-w-0 break-words p-4 sm:p-5; border: 1px solid #e6dccf; border-radius: 1rem; background: white; box-shadow: 0 8px 22px #493b330d; }
-  .admin-app .panel h2 { @apply mb-4 font-[family-name:var(--display-font)] text-xl font-medium; }
+  .admin-app .panel h2 { @apply mb-4 font-[family-name:var(--display-font)] text-xl font-semibold; }
   .admin-app :is(.row, .order-row) { @apply grid grid-cols-[minmax(0,1fr)_minmax(0,auto)] items-center gap-3 border-t border-[#edf0eb] py-3 text-sm; }
   .admin-app .row { @apply sm:grid-cols-[minmax(0,1fr)_auto_auto]; }
   .admin-app .order-row { @apply lg:grid-cols-[minmax(0,1fr)_minmax(0,auto)_auto_minmax(0,auto)]; }
@@ -1077,7 +1066,7 @@
   }
   .admin-app .modal-head h2 {
     flex: 1 1 12rem; min-width: 0; margin: 0; padding: 0; color: #fff7e9;
-    font-family: var(--display-font); font-size: clamp(1.2rem, 4vw, 1.6rem); font-weight: 500; line-height: 1.15; letter-spacing: -.02em;
+    font-family: var(--display-font); font-size: clamp(1.2rem, 4vw, 1.6rem); font-weight: 675; line-height: 1.15; letter-spacing: -.02em;
     overflow-wrap: anywhere;
   }
   .admin-app .modal-print {
@@ -1269,7 +1258,7 @@
   }
   .admin-app .catalogue-hero h1 {
     margin: 0; color: #fff7e9; font-family: var(--display-font);
-    font-size: clamp(1.55rem, 2.4vw, 2.05rem); font-weight: 500; line-height: 1.05; letter-spacing: -.03em;
+    font-size: clamp(1.55rem, 2.4vw, 2.05rem); font-weight: 675; line-height: 1.05; letter-spacing: -.03em;
   }
   .admin-app .catalogue-hero-text { margin: .05rem 0 0; color: #dcead6; font-size: .78rem; line-height: 1.45; }
   .admin-app .catalogue-hero-side { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem .65rem; }
@@ -1498,12 +1487,11 @@
     @apply text-[#fff8e6];
     background: radial-gradient(circle at 100% 100%, #315748 0 19%, #294c3e 19% 28%, #204134 28% 38%, transparent 38%), #17342a;
   }
-  .signin-brand { @apply flex items-center gap-3 font-[family-name:var(--display-font)] text-xl; }
-  .signin-brand span { @apply grid size-11 shrink-0 place-items-center rounded-full border border-[#c89959] text-[#f6c47e]; }
+
   .signin-kicker { @apply text-xs font-bold uppercase tracking-[.11em] text-[#805321]; }
   .admin-access-label { display: inline-flex; width: fit-content; align-items: center; gap: .45rem; border: 1px solid #bccac1; border-radius: .4rem; background: #e5eee8; padding: .5rem .7rem; color: #244b38; }
   .signin-brand-pane .signin-kicker { @apply text-[#f6c47e]; }
-  .signin-display { @apply mb-4 mt-3 font-[family-name:var(--display-font)] text-[clamp(2.4rem,min(5vw,9dvh),4.6rem)] leading-[.99] tracking-[-.055em]; }
+  .signin-display { @apply mb-4 mt-3 font-[family-name:var(--display-font)] text-[clamp(2.4rem,min(5vw,9dvh),4.6rem)] font-semibold leading-[1.06] tracking-[-.035em]; }
   .signin-caption { @apply max-w-[24ch] text-[#e1ece2]; }
   .signin-back { @apply inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold text-[#526057] hover:underline; }
   .signin-form-wrap h1 { @apply my-1.5 font-[family-name:var(--display-font)] text-[clamp(2.75rem,5vw,4rem)] leading-tight tracking-[-.045em]; }
@@ -1561,20 +1549,29 @@
     box-shadow: 0 8px 28px #65471912;
   }
   .customer-app .store-header .brand { gap: .7rem; text-decoration: none; letter-spacing: normal; }
-  .customer-app .brand-mark {
+  .brand-placeholder {
+    width: 9rem; max-width: 100%; height: 2.75rem; opacity: .1;
+    background: radial-gradient(circle closest-side, currentColor 96%, transparent) left center / 2.75rem 100% no-repeat,
+      linear-gradient(currentColor 0 0) 3.35rem 25% / 4rem .5rem no-repeat,
+      linear-gradient(currentColor 0 0) 3.35rem 77% / 5.5rem 1rem no-repeat;
+  }
+  :is(.customer-app, .admin-app) .brand-mark {
     display: grid;
     width: 2.8rem;
     height: 2.8rem;
-    flex: 0 0 auto;
+    flex: none;
     place-items: center;
-    border: 1px solid #d0ddc3;
+    overflow: hidden;
+    border: 1px solid #ebdbcc;
     border-radius: 50%;
-    background: linear-gradient(145deg, #ecf3de, #dce8cc);
-    color: var(--leaf);
+    background: #fff;
+    color: var(--chili);
   }
-  .customer-app .brand-name { display: grid; gap: .12rem; line-height: .95; }
-  .customer-app .brand-name > span { color: #806b60; font-size: .62rem; font-weight: 800; letter-spacing: .22em; }
-  .customer-app .brand-name b { color: var(--ink); font-family: var(--display-font); font-size: 1.25rem; font-weight: 700; letter-spacing: .02em; }
+  .brand-mark img { width: 100%; height: 100%; object-fit: contain; }
+  .brand-name { display: grid; min-width: 0; gap: .16rem; line-height: 1.1; overflow-wrap: anywhere; }
+  .brand-name > span { font-size: .625rem; font-weight: 650; letter-spacing: .1em; }
+  .customer-app .brand-name > span { color: #806259; }
+  .brand-name b { font-family: var(--display-font); font-size: 1.25rem; font-weight: 800; letter-spacing: -.025em; }
   .customer-app .store-header nav { gap: .2rem; }
   .customer-app .store-header nav a { display: inline-flex; min-height: 2.75rem; align-items: center; justify-content: center; padding: .65rem .8rem; color: #51443b; font-size: .83rem; text-decoration: none; }
   .customer-app .store-header nav a.active { background: #f9e7df; color: #51443b; }
@@ -1645,21 +1642,45 @@
   .customer-app .account-menu { position: relative; display: flex; align-items: center; }
   .customer-app .account-avatar {
     display: grid;
-    width: 2.7rem;
-    height: 2.7rem;
-    place-items: center;
-    border: 1px solid #f1cec0;
     border-radius: 50%;
-    background: var(--leaf);
-    color: white;
-    cursor: pointer;
     padding: 0;
-    font-size: .95rem;
-    font-weight: 800;
-    transition: transform .2s ease, background-color .2s ease, box-shadow .2s ease;
+    cursor: pointer;
+    transition: box-shadow .2s ease;
   }
   .customer-app .account-avatar:hover,
-  .customer-app .account-menu.open .account-avatar { background: #536446; box-shadow: 0 6px 16px #53644624; }
+  .customer-app .account-menu.open .account-avatar { box-shadow: 0 4px 14px #36221938; }
+  .profile-ring {
+    position: relative;
+    display: grid;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 3px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #08b99c, #0782c5 55%, #5944cc);
+    font: 750 1rem/1 var(--display-font);
+  }
+  .profile-ring.is-admin { background: linear-gradient(135deg, #ffc445, #f16a24 48%, #b41134 85%); }
+  .profile-initial {
+    display: grid;
+    place-items: center;
+    border: 2px solid white;
+    border-radius: 50%;
+    color: white;
+    background: var(--avatar-colour);
+  }
+  .profile-badge {
+    position: absolute;
+    bottom: -1px;
+    right: -2px;
+    width: 1.15rem;
+    height: 1.15rem;
+    padding: 1px;
+    border: 1.5px solid white;
+    border-radius: 50%;
+    background: #a12127;
+    color: white;
+  }
   .customer-app .account-dropdown {
     position: absolute;
     z-index: 20;
@@ -1803,6 +1824,7 @@
   .customer-app .home-page .hero h1 {
     max-width: 12ch;
     font-size: clamp(2.25rem, min(5.2vw, 7dvh), 4.5rem);
+    line-height: 1.06;
     color: var(--hero-cream);
   }
   .customer-app .home-page .hero-content .eyebrow { color: #ffcf80; }
@@ -2703,12 +2725,12 @@
     .customer-app .home-page #story.scroll-reveal :is(.feature-art, .feature-copy) { opacity: 1 !important; transform: none !important; }
   }
 
-  .customer-app .brand-mark img { width: 100%; height: 100%; object-fit: contain; border-radius: inherit; }
+
 
   .admin-app .content-editor { max-width: 1200px; }
   .admin-app .content-editor-intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
   .admin-app .content-editor-intro p, .admin-app .content-form header p, .admin-app .content-section-nav > p { margin: 0 0 .3rem; color: #805321; font-size: .7rem; font-weight: 800; letter-spacing: .13em; }
-  .admin-app .content-editor-intro h1 { margin: 0; font-family: var(--display-font); font-size: clamp(2rem, 4vw, 3.4rem); font-weight: 500; line-height: 1; }
+  .admin-app .content-editor-intro h1 { margin: 0; font-family: var(--display-font); font-size: clamp(2rem, 4vw, 3.4rem); font-weight: 675; line-height: 1; }
   .admin-app .content-editor-intro span { display: block; margin-top: .55rem; color: #58655b; }
   .admin-app .content-editor-layout { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); align-items: start; gap: 1rem; }
   .admin-app .content-section-nav { position: sticky; top: 1rem; display: grid; gap: .2rem; border: 1px solid #dbe2d8; background: linear-gradient(180deg, #f7faf5, #fff); padding: .75rem; box-shadow: 0 10px 25px #32462d0b; }
@@ -2720,7 +2742,7 @@
   .admin-app .content-form { overflow: hidden; border: 1px solid #dbe2d8; background: white; box-shadow: 0 12px 32px #32462d0d; }
   .admin-app .content-form header { display: flex; align-items: flex-start; gap: .85rem; border-bottom: 1px solid #e4e9e1; background: linear-gradient(135deg, #f8fbf6, #fff7ec); padding: 1.35rem; }
   .admin-app .content-icon { display: grid; width: 2.75rem; height: 2.75rem; flex: 0 0 auto; place-items: center; border-radius: .65rem; background: #e4f0e4; color: #326344; }
-  .admin-app .content-form h2 { margin: 0; font-family: var(--display-font); font-size: 1.65rem; font-weight: 500; }
+  .admin-app .content-form h2 { margin: 0; font-family: var(--display-font); font-size: 1.65rem; font-weight: 675; }
   .admin-app .content-form header small { display: block; max-width: 42rem; margin-top: .25rem; color: #58655b; line-height: 1.5; }
   .admin-app .content-fields { display: grid; gap: 1rem; padding: 1.35rem; }
   .admin-app .content-fields label, .admin-app .content-repeat-card > label { display: grid; gap: .38rem; color: #31463a; font-size: .82rem; font-weight: 750; }

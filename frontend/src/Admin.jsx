@@ -8,16 +8,17 @@ import SiteContentEditor from './SiteContentEditor.jsx';
 import PhoneInput from './PhoneInput.jsx';
 import { request as api } from './api.js';
 import { notify, withFeedback } from './notifications.js';
+import { AccountAvatar, StoreBrand, useStoreSite } from './StoreIdentity.jsx';
 const money = n => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format((n || 0) / 100);
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-function printReceipt(order) {
+function printReceipt(order, storeName) {
   const address = order.deliveryAddress || {};
   const customer = order.customerSnapshot || {};
   const addressLines = [address.recipient, address.phone, address.line1, address.line2, [address.city, address.state, address.postalCode].filter(Boolean).join(', '), address.country].filter(Boolean);
   const rows = (order.items || []).map(item => '<tr><td><b>' + escapeHtml(item.name) + '</b>' + (item.variant || item.sku ? '<small>' + escapeHtml([item.variant, item.sku && 'SKU ' + item.sku].filter(Boolean).join(' · ')) + '</small>' : '') + '</td><td class="num">' + escapeHtml(item.quantity) + '</td><td class="num">' + escapeHtml(money(item.unitPrice)) + '</td><td class="num"><b>' + escapeHtml(money(item.lineTotal)) + '</b></td></tr>').join('');
   const placed = order.createdAt ? new Date(order.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '';
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Receipt ${escapeHtml(order.orderNumber)}</title><style>
-    *{box-sizing:border-box}body{margin:0;padding:24px;font-family:Georgia,'Times New Roman',serif;color:#2e2722;background:#fff}
+    *{box-sizing:border-box}body{margin:0;padding:24px;font-family:Arial,sans-serif;color:#2e2722;background:#fff}
     .receipt{max-width:680px;margin:0 auto}
     header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:2px solid #2e5a40;padding-bottom:12px}
     h1{margin:0;font-size:24px;letter-spacing:.04em}h1 small{display:block;font-family:Arial,sans-serif;font-size:10px;letter-spacing:.22em;color:#714227;margin-top:4px}
@@ -38,7 +39,7 @@ function printReceipt(order) {
     footer{margin-top:22px;border-top:1px dashed #d9cbb8;padding-top:10px;font-family:Arial,sans-serif;font-size:10px;color:#76675c;text-align:center;line-height:1.6}
     @media print{body{padding:0}.receipt{max-width:none}}
   </style></head><body><div class="receipt">
-    <header><h1>SPICE &amp; STEM<small>ORDER RECEIPT</small></h1>
+    <header><h1>${escapeHtml(storeName)}<small>ORDER RECEIPT</small></h1>
       <div class="meta"><b>${escapeHtml(order.orderNumber)}</b><br>Placed: ${escapeHtml(placed)}<br>Status: ${escapeHtml((order.status || '').replaceAll('_', ' '))}</div></header>
     <div class="cols">
       <div class="box"><h2>Customer</h2><p><b>${escapeHtml(customer.name || address.recipient || 'Guest customer')}</b><br>${escapeHtml(customer.email || 'No email provided')}<br>${escapeHtml(customer.phone || address.phone || 'No mobile number provided')}</p></div>
@@ -52,7 +53,7 @@ function printReceipt(order) {
       <div class="grand"><span>Total</span><span>${escapeHtml(money(order.total))}</span></div>
     </div>
     <div class="box" style="margin-top:16px"><h2>Payment</h2><p>${escapeHtml(order.paymentMethod || 'COD')} · ${escapeHtml(order.paymentStatus || 'PENDING')}${order.couponCode ? ' · Coupon ' + escapeHtml(order.couponCode) : ''}</p>${order.shipment?.awb ? '<p>Shipment: ' + escapeHtml(order.shipment.courier || 'Courier') + ' · ' + escapeHtml(order.shipment.awb) + '</p>' : ''}</div>
-    <footer>Spice &amp; Stem · Small-batch spice essentials for a more delicious everyday.<br>This is a computer-generated receipt.</footer>
+    <footer>${escapeHtml(storeName)} · Small-batch spice essentials for a more delicious everyday.<br>This is a computer-generated receipt.</footer>
   </div></body></html>`;
   const win = window.open('', '_blank', 'width=760,height=920');
   if (!win) { notify('error', 'Allow pop-ups in your browser to print the receipt.'); return; }
@@ -63,10 +64,19 @@ function printReceipt(order) {
   setTimeout(() => win.print(), 300);
 }
 const nav=[['/admin',LayoutDashboard,'Dashboard'],['/admin/content',PanelsTopLeft,'Website content'],['/admin/catalogue',Package,'Products'],['/admin/categories',FolderTree,'Categories'],['/admin/orders',ClipboardList,'Orders'],['/admin/shipping',Truck,'Shipping'],['/admin/quality',FileCheck2,'Quality docs'],['/admin/coupons',Tag,'Coupons'],['/admin/settings',Settings,'Settings'],['/admin/audit',ShieldCheck,'Audit logs']];
-function Shell({ user, onLogout }) { return <div className="shell"><aside><div className="identity"><b>S&S</b><span>SPICE & STEM<br/><small>STORE ADMIN</small></span></div><nav>
+function Shell({ user, onLogout }) {
+  return <div className="shell"><aside>
+    <div className="identity">
+      <div className="admin-brand"><StoreBrand/></div>
+      <small>Store admin</small>
+    </div>
+    <nav>
   <Link to="/"><House size={18} aria-hidden="true"/>Home</Link>
-  {nav.map(([to,Icon,label])=><NavLink key={label} to={to} end={to==='/admin'}><Icon size={18}/>{label}</NavLink>)}</nav><div className="side-bottom"><div className="side-user" title={user.email}><b aria-hidden="true">{(user.name || 'A').trim().charAt(0).toUpperCase()}</b><span>{user.name}</span></div><button onClick={onLogout} aria-label="Sign out" title="Sign out"><LogOut size={17} aria-hidden="true"/></button></div></aside><div className="mobile-nav">{nav.slice(0,5).map(([to,Icon,label])=><NavLink key={label} to={to} end={to==='/admin'}><Icon size={18}/><small>{label}</small></NavLink>)}</div><section className="workspace">
-  <Link to="/" className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold lg:hidden"><House size={18} aria-hidden="true"/>Home</Link>
+  {nav.map(([to,Icon,label])=><NavLink key={label} to={to} end={to==='/admin'}><Icon size={18}/>{label}</NavLink>)}</nav><div className="side-bottom"><div className="side-user" title={user.email}><AccountAvatar user={user}/><span className="side-user-name">{user.name}</span></div><button onClick={onLogout} aria-label="Sign out" title="Sign out"><LogOut size={17} aria-hidden="true"/></button></div></aside><div className="mobile-nav">{nav.slice(0,5).map(([to,Icon,label])=><NavLink key={label} to={to} end={to==='/admin'}><Icon size={18}/><small>{label}</small></NavLink>)}</div><section className="workspace">
+  <div className="mb-4 flex flex-wrap items-center justify-between gap-3 lg:hidden">
+    <Link to="/" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold"><House size={18} aria-hidden="true"/>Home</Link>
+    <div className="admin-brand"><StoreBrand/></div>
+  </div>
   <Routes><Route path="/admin" element={<Dashboard/>}/><Route path="/admin/dashboard" element={<Dashboard/>}/><Route path="/admin/login" element={<Dashboard/>}/><Route path="/admin/content" element={<SiteContentEditor/>}/><Route path="/admin/products" element={<Products/>}/><Route path="/admin/lab-reports" element={<Quality/>}/><Route path="/admin/certificates" element={<Quality/>}/><Route path="/admin/catalogue" element={<Products/>}/><Route path="/admin/categories" element={<Categories/>}/><Route path="/admin/orders" element={<Orders/>}/><Route path="/admin/shipping" element={<Shipping/>}/><Route path="/admin/quality" element={<Quality/>}/><Route path="/admin/coupons" element={<Coupons/>}/><Route path="/admin/settings" element={<SettingsPage/>}/><Route path="/admin/audit" element={<Audit/>}/></Routes></section></div> }
 function Page({ eyebrow, title, action, children }) { return <><div className="page-head"><div><p>{eyebrow}</p><h1>{title}</h1></div>{action}</div>{children}</> }
 function Dashboard() {
@@ -197,6 +207,7 @@ function Products() {
 }
 function OrderDetails({ order }) { const address = order.deliveryAddress || {}; const timeline = [...(order.timeline || [])].sort((a, b) => new Date(b.at) - new Date(a.at)); const addressLines = [address.recipient, address.phone, address.line1, address.line2, [address.city, address.state, address.postalCode].filter(Boolean).join(', '), address.country].filter(Boolean); return <div className="order-details"><section><h3>Customer</h3><p><b>{order.customerSnapshot?.name || address.recipient || 'Guest customer'}</b></p><p>{order.customerSnapshot?.email || 'No email provided'}</p><p>{order.customerSnapshot?.phone || address.phone || 'No mobile number provided'}</p></section><section><h3>Delivery address</h3>{addressLines.length ? addressLines.map((line, index) => <p key={`${line}-${index}`}>{line}</p>) : <p>No delivery address saved.</p>}</section><section><h3>Items</h3>{order.items?.map(item => <div className="order-detail-item" key={item._id || `${item.sku}-${item.variantId}`}><span className="order-detail-goods"><span className="order-detail-thumb">{item.image ? <img src={item.image} alt="" loading="lazy"/> : <Package size={16} aria-hidden="true"/>}</span><span><b>{item.name}</b><small>{item.variant} · SKU {item.sku}</small></span></span><span>{item.quantity} × {money(item.unitPrice)}<b>{money(item.lineTotal)}</b></span></div>)}<div className="order-detail-total"><span>Subtotal</span><b>{money(order.subtotal)}</b><span>Shipping</span><b>{money(order.shipping)}</b><span>Total</span><b>{money(order.total)}</b></div></section><section><h3>Payment</h3><p>{order.paymentMethod} · {order.paymentStatus}</p></section><section><h3>Shipment</h3>{order.shipment?.awb ? <><p><b>{order.shipment.courier}</b> · {order.shipment.awb}</p>{order.shipment.estimatedDelivery && <p>Estimated delivery: {new Date(order.shipment.estimatedDelivery).toLocaleDateString('en-IN')}</p>}{order.shipment.notes && <p>{order.shipment.notes}</p>}{order.shipment.trackingUrl && <a href={order.shipment.trackingUrl} target="_blank" rel="noreferrer">Open courier tracking</a>}</> : <p>No shipment details have been added.</p>}</section><section><h3>Order updates</h3><ol className="order-detail-timeline">{timeline.map((entry, index) => <li key={`${entry.status}-${entry.at}-${index}`}><b>{entry.status.replaceAll('_', ' ')}</b><span>{entry.note}</span><time>{new Date(entry.at).toLocaleString('en-IN')}</time></li>)}</ol></section></div> }
 function Orders() {
+  const { name: storeName } = useStoreSite();
   const qc = useQueryClient();
   const { data, isPending } = useQuery({ queryKey: ['admin', 'orders'], queryFn: () => api('/admin/orders?limit=100') });
   const [selected, setSelected] = useState(null);
@@ -230,7 +241,7 @@ function Orders() {
         {next[o.status] ? <button type="button" className="secondary order-advance" onClick={() => move(o)}>Mark {next[o.status].replaceAll('_', ' ')}</button> : <span className="order-done">Final status</span>}
       </article>)}
     </div>}
-    {selected && <Modal title={`Order · ${selected.orderNumber}`} onClose={() => setSelected(null)} actions={<button type="button" className="modal-print" onClick={() => printReceipt(selected)}><Printer size={15} aria-hidden="true"/>Print receipt</button>}><OrderDetails order={selected}/></Modal>}
+    {selected && <Modal title={`Order · ${selected.orderNumber}`} onClose={() => setSelected(null)} actions={<button type="button" className="modal-print" onClick={() => printReceipt(selected, storeName)}><Printer size={15} aria-hidden="true"/>Print receipt</button>}><OrderDetails order={selected}/></Modal>}
   </Page>;
 }
 function Shipping(){const qc=useQueryClient(),{data}=useQuery({queryKey:['admin','shipping'],queryFn:()=>api('/admin/orders?limit=100')});const[editing,setEditing]=useState(null),[v,setV]=useState({courier:'',awb:'',trackingUrl:'',notes:''});const save=withFeedback(async e=>{e.preventDefault();await api(`/admin/orders/${editing._id}/shipment`,{method:'PATCH',body:{...v, trackingUrl:v.trackingUrl || undefined}});qc.invalidateQueries({queryKey:['admin','shipping']});setEditing(null)}, "Shipment saved.");return <Page eyebrow="FULFILMENT" title="Manual shipping"><p className="intro">No courier integration is connected. Enter the external courier details after packing; customers will see only the details you enter.</p><section className="panel table">{data?.items.filter(x=>['PACKED','SHIPPED','OUT_FOR_DELIVERY'].includes(x.status)).map(x=><div className="order-row" key={x._id}><div><b>{x.orderNumber}</b><small>{x.customerSnapshot?.name} · {x.status.replaceAll('_',' ')}</small></div><span>{x.shipment?.awb?`${x.shipment.courier} · ${x.shipment.awb}`:'No shipment details'}</span><button className="secondary" onClick={()=>{setEditing(x);setV({courier:x.shipment?.courier||'',awb:x.shipment?.awb||'',trackingUrl:x.shipment?.trackingUrl||'',notes:x.shipment?.notes||''})}}>{x.shipment?.awb?'Edit':'Add'} shipment</button></div>)}</section>{editing&&<Modal title={`Shipment · ${editing.orderNumber}`} onClose={()=>setEditing(null)}><form onSubmit={save}>{[['courier','Courier company'],['awb','AWB / tracking reference'],['trackingUrl','Tracking URL'],['notes','Shipment notes']].map(([key,label])=><label key={key}>{label}<input required={key==='courier'||key==='awb'} type={key==='trackingUrl'?'url':'text'} value={v[key]} onChange={e=>setV({...v,[key]:e.target.value})}/></label>)}<button className="primary">Save shipment</button></form></Modal>}</Page>}

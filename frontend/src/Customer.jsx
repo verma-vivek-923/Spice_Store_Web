@@ -3,7 +3,7 @@ import { request } from './api.js';
 import Home from './Home.jsx';
 import CheckoutPage from './Checkout.jsx';
 import PhoneInput from './PhoneInput.jsx';
-import { resolveSiteContent } from './siteContent.js';
+import { AccountAvatar, StoreBrand, useStoreSite } from './StoreIdentity.jsx';
 import { notify, withFeedback } from './notifications.js';
 const Store = createContext(); const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(value / 100); const adminPurchaseWarning = 'Store administrators cannot purchase items.';
 function useStore() { return useContext(Store); }
@@ -34,9 +34,8 @@ function StoreProvider({ children }) {
   };
   return <Store.Provider value={{ storeReady, cart, refresh, add, buyNow: addToCart, user, setUser }}>{children}</Store.Provider>;
 }
-function Header({ site: initialSite } = {}) {
-  const { data: siteData } = useQuery({ queryKey: ['home'], queryFn: () => request('/home') });
-  const site = resolveSiteContent(siteData?.homeContent?.siteContent || initialSite);
+function Header() {
+  const site = useStoreSite();
   const { cart, user, setUser, refresh } = useStore();
   const location = useLocation();
   const navigate = useNavigate();
@@ -71,7 +70,7 @@ function Header({ site: initialSite } = {}) {
     };
   }, [open, searchOpen]);
   const accountName = user?.name?.trim() || user?.email || 'Your account';
-  const accountInitial = accountName.trim().charAt(0).toUpperCase();
+  const roleLabel = user?.role === 'ADMIN' ? 'Administrator' : 'Customer';
   const searchProducts = event => {
     event.preventDefault();
     const params = new URLSearchParams();
@@ -96,9 +95,8 @@ function Header({ site: initialSite } = {}) {
       <button type="button" className="announcement-dismiss" aria-label="Dismiss announcement" onClick={() => setAnnouncementVisible(false)}><X size={14} aria-hidden="true" /></button>
     </div>}
     <header className="store-header">
-      <Link className="brand" to="/" aria-label={`${site.branding.name} ${site.branding.accent} home`} onClick={() => { setOpen(false); setSearchOpen(false); }}>
-        <span className="brand-mark">{site.branding.logoUrl ? <img src={site.branding.logoUrl} alt="" /> : <Leaf size={22} aria-hidden="true" />}</span>
-        <span className="brand-name"><span>{site.branding.name}</span><b>{site.branding.accent}</b></span>
+      <Link className="brand" to="/" aria-label={`${site.name} home`} onClick={() => { setOpen(false); setSearchOpen(false); }}>
+        <StoreBrand/>
       </Link>
       <nav ref={navRef} id="store-navigation" aria-label="Main navigation" className={open ? 'open' : ''}>
         <NavLink to="/" end onClick={() => setOpen(false)}><House className="mobile-nav-icon" size={18} aria-hidden="true" />Home</NavLink>
@@ -133,12 +131,12 @@ function Header({ site: initialSite } = {}) {
           <button
             type="button"
             className="account-avatar"
-            aria-label={`Open ${accountName} account menu`}
+            aria-label={`Open ${accountName} ${roleLabel.toLowerCase()} account menu`}
             aria-expanded={accountOpen}
             aria-controls="account-dropdown"
-            title={accountName}
+            title={`${accountName} · ${roleLabel}`}
             onClick={() => setAccountOpen(true)}
-          >{accountInitial}</button>
+          ><AccountAvatar user={user}/></button>
           <div className="account-dropdown" id="account-dropdown">
             <p className="account-dropdown-name">{accountName}</p>
             {user.role === 'ADMIN' && <NavLink className="account-option account-option-dashboard" to="/admin" onClick={event => {
@@ -503,6 +501,7 @@ function Addresses() {
     <div className="addresses-layout"><section className="saved-addresses"><div className="address-section-heading"><div><p className="eyebrow">YOUR PLACES</p><h2>Saved addresses</h2></div><span>{addresses.length} saved</span></div>{isLoading ? <p>Loading addresses…</p> : addresses.length ? <div className="address-list">{addresses.map(address => <article className="address-card" key={address._id}><div><div className="address-card-title"><span className="address-pin" aria-hidden="true">⌂</span><b>{address.label || address.recipient}</b>{address.isDefault && <span className="address-default">Default</span>}</div><p>{address.recipient}<br/>{address.phone}<br/>{address.line1}{address.line2 && `, ${address.line2}`}<br/>{address.city}, {address.state} {address.postalCode}</p></div><div className="address-actions"><button type="button" disabled={address.isDefault} className="text-link" onClick={() => makeDefault(address._id)}>{address.isDefault ? 'Default address' : 'Make default'}</button><button type="button" className="text-link danger-link" onClick={() => remove(address._id)}>Remove</button></div></article>)}</div> : <div className="address-list-empty"><span aria-hidden="true">⌂</span><h3>Your address book is waiting.</h3><p>Add your first delivery address and it will be ready for your next order.</p></div>}</section><form className="address-form" onSubmit={save}><div className="address-form-heading"><p className="eyebrow">NEW DELIVERY SPOT</p><h2>Add an address</h2><p>Include a mobile number for this delivery.</p></div>{[['label','Address label (Home, Work)'],['recipient','Full name'],['phone','Mobile number'],['line1','Address line 1'],['line2','Address line 2 (optional)'],['city','City'],['state','State'],['postalCode','PIN code']].map(([key, label]) => key === 'phone' ? <PhoneInput key={key} label={label} required value={form.phone} onChange={value => setForm({ ...form, phone: value })}/> : <label className={key === 'line1' || key === 'line2' ? 'address-field-wide' : ''} key={key}>{label}<input required={!['label', 'line2'].includes(key)} type={key === 'postalCode' ? 'tel' : 'text'} value={form[key]} onChange={event => setForm({ ...form, [key]: event.target.value })}/></label>)}<button disabled={busy} className="button saffron wide">{busy ? 'Saving…' : 'Save address'} <ArrowRight size={17} aria-hidden="true"/></button></form></div></main>;
 }
 function Login() {
+  const { name: storeName } = useStoreSite();
   const { setUser, refresh } = useStore();
   const navigate = useNavigate();
   const { state } = useLocation();
@@ -535,7 +534,7 @@ function Login() {
       <span className="auth-emblem"><Leaf size={25} aria-hidden="true" /></span>
       <p className="eyebrow">CUSTOMER ACCOUNT</p>
       <h1>{register ? 'A pantry worth knowing.' : 'Welcome back to your pantry.'}</h1>
-      <p className="auth-welcome-copy">Save delivery addresses and keep every Spice &amp; Stem order together.</p>
+      <p className="auth-welcome-copy">Save delivery addresses and keep every {storeName} order together.</p>
       <div className="auth-benefits">
         <p><ShieldCheck size={19} aria-hidden="true" /> Your account and addresses, all in one place</p>
         <p><ShoppingBag size={19} aria-hidden="true" /> Keep track of every spice order</p>
@@ -573,6 +572,7 @@ function Fireworks() {
   </div>;
 }
 function Confirmation() {
+  const { name: storeName } = useStoreSite();
   const { id } = useParams();
   const location = useLocation();
   const { user } = useStore();
@@ -689,7 +689,7 @@ function Confirmation() {
         </div>
       </section>
       <div className="confirmation-actions">
-        <button type="button" className="button saffron" onClick={() => printInvoice(order)}><Printer size={17} aria-hidden="true"/> Print invoice</button>
+        <button type="button" className="button saffron" onClick={() => printInvoice(order, storeName)}><Printer size={17} aria-hidden="true"/> Print invoice</button>
         <Link className="button button-outline" to={user ? '/orders' : `/orders?order=${encodeURIComponent(order.orderNumber)}`}>{user ? 'View my orders' : 'Track this order'} <ArrowRight size={17} aria-hidden="true"/></Link>
         <Link className="order-link" to="/shop">Continue shopping</Link>
       </div>
@@ -706,14 +706,14 @@ const deliveryStages = [
 const orderDate = value => new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 const statusText = status => status.replaceAll('_', ' ').toLowerCase().replace(/^./, char => char.toUpperCase());
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-function printInvoice(order) {
+function printInvoice(order, storeName) {
   const address = order.deliveryAddress || {};
   const customer = order.customerSnapshot || {};
   const addressLines = [address.recipient, address.phone, address.line1, address.line2, [address.city, address.state, address.postalCode].filter(Boolean).join(', '), address.country].filter(Boolean);
   const rows = (order.items || []).map(item => '<tr><td><b>' + escapeHtml(item.name) + '</b>' + (item.variant || item.sku ? '<small>' + escapeHtml([item.variant, item.sku && 'SKU ' + item.sku].filter(Boolean).join(' · ')) + '</small>' : '') + '</td><td class="num">' + escapeHtml(item.quantity) + '</td><td class="num">' + escapeHtml(money(item.unitPrice)) + '</td><td class="num"><b>' + escapeHtml(money(item.lineTotal)) + '</b></td></tr>').join('');
   const placed = order.createdAt ? new Date(order.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '';
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Invoice ${escapeHtml(order.orderNumber)}</title><style>
-    *{box-sizing:border-box}body{margin:0;padding:24px;font-family:Georgia,'Times New Roman',serif;color:#2e2722;background:#fff}
+    *{box-sizing:border-box}body{margin:0;padding:24px;font-family:Arial,sans-serif;color:#2e2722;background:#fff}
     .receipt{max-width:680px;margin:0 auto}
     header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:2px solid #762021;padding-bottom:12px}
     h1{margin:0;font-size:24px;letter-spacing:.04em}h1 small{display:block;font-family:Arial,sans-serif;font-size:10px;letter-spacing:.22em;color:#762021;margin-top:4px}
@@ -734,7 +734,7 @@ function printInvoice(order) {
     footer{margin-top:22px;border-top:1px dashed #d9cbb8;padding-top:10px;font-family:Arial,sans-serif;font-size:10px;color:#76675c;text-align:center;line-height:1.6}
     @media print{body{padding:0}.receipt{max-width:none}}
   </style></head><body><div class="receipt">
-    <header><h1>SPICE &amp; STEM<small>ORDER INVOICE</small></h1>
+    <header><h1>${escapeHtml(storeName)}<small>ORDER INVOICE</small></h1>
       <div class="meta"><b>${escapeHtml(order.orderNumber)}</b><br>Placed: ${escapeHtml(placed)}<br>Status: ${escapeHtml((order.status || '').replaceAll('_', ' '))}</div></header>
     <div class="cols">
       <div class="box"><h2>Customer</h2><p><b>${escapeHtml(customer.name || address.recipient || 'Guest customer')}</b><br>${escapeHtml(customer.email || 'No email provided')}<br>${escapeHtml(customer.phone || address.phone || 'No mobile number provided')}</p></div>
@@ -748,7 +748,7 @@ function printInvoice(order) {
       <div class="grand"><span>Total</span><span>${escapeHtml(money(order.total))}</span></div>
     </div>
     <div class="box" style="margin-top:16px"><h2>Payment</h2><p>${escapeHtml(order.paymentMethod || 'COD')} · ${escapeHtml(order.paymentStatus || 'PENDING')}${order.couponCode ? ' · Coupon ' + escapeHtml(order.couponCode) : ''}</p>${order.shipment?.awb ? '<p>Shipment: ' + escapeHtml(order.shipment.courier || 'Courier') + ' · ' + escapeHtml(order.shipment.awb) + '</p>' : ''}</div>
-    <footer>Spice &amp; Stem · Small-batch spice essentials for a more delicious everyday.<br>This is a computer-generated invoice.</footer>
+    <footer>${escapeHtml(storeName)} · Small-batch spice essentials for a more delicious everyday.<br>This is a computer-generated invoice.</footer>
   </div></body></html>`;
   const win = window.open('', '_blank', 'width=760,height=920');
   if (!win) { notify('error', 'Allow pop-ups in your browser to print the invoice.'); return; }
@@ -764,6 +764,7 @@ function OrderStatus({ status }) {
 }
 
 function TrackingDetails({ order, guest = false }) {
+  const { name: storeName } = useStoreSite();
   const timeline = [...(order.timeline || [])].sort((a, b) => new Date(b.at) - new Date(a.at));
   const shipment = order.shipment || {};
   const observedStatuses = [order.status, ...timeline.map(entry => entry.status)];
@@ -774,7 +775,7 @@ function TrackingDetails({ order, guest = false }) {
     {guest && <div className="order-meta tracking-meta">
       <div><b>{order.orderNumber}</b><p>Placed {orderDate(order.createdAt)}</p></div>
       <OrderStatus status={order.status}/>
-      {order.items?.length > 0 && <button type="button" className="order-invoice" onClick={() => printInvoice(order)}><Printer size={15} aria-hidden="true"/>Print invoice</button>}
+      {order.items?.length > 0 && <button type="button" className="order-invoice" onClick={() => printInvoice(order, storeName)}><Printer size={15} aria-hidden="true"/>Print invoice</button>}
     </div>}
     {guest && order.items?.length > 0 && <>
       <h3>Items</h3>
@@ -819,6 +820,7 @@ function TrackingDetails({ order, guest = false }) {
 }
 
 function OrderCard({ order, expanded, toggle }) {
+  const { name: storeName } = useStoreSite();
   const items = order.items || [];
   const visibleItems = expanded ? items : items.slice(0, 3);
   const remaining = items.length - visibleItems.length;
@@ -852,7 +854,7 @@ function OrderCard({ order, expanded, toggle }) {
     </ul>}
     <div className="order-actions">
       <span className="order-total">Total <strong>{money(order.total)}</strong></span>
-      <button type="button" className="order-invoice" onClick={() => printInvoice(order)}><Printer size={15} aria-hidden="true"/>Print invoice</button>
+      <button type="button" className="order-invoice" onClick={() => printInvoice(order, storeName)}><Printer size={15} aria-hidden="true"/>Print invoice</button>
     </div>
     <div hidden={!expanded} id={trackingId} ref={trackingRef}>{expanded && <TrackingDetails order={order}/>}</div>
   </article>;
@@ -943,5 +945,7 @@ function Orders() {
   </main>;
 }
 function Quality() { const [tab, setTab] = useState(new URLSearchParams(location.search).get('tab') || 'reports'); const { data, isError, refetch } = useQuery({ queryKey: ['quality', tab], queryFn: () => request(`/quality/${tab}`).catch(error => { if (error.code === 'NOT_AVAILABLE') return { items: [] }; throw error; }) }); return <main className="section"><p className="eyebrow">QUALITY DOCUMENTS</p><h1>Proof, when available.</h1><div className="tabs"><button className={tab==='reports'?'active':''} onClick={()=>setTab('reports')}>Lab reports</button><button className={tab==='certificates'?'active':''} onClick={()=>setTab('certificates')}>Certificates</button></div>{isError ? <button onClick={() => refetch()}>Retry loading documents</button> : data && !data.items.length ? <p className="empty">This section is not currently published.</p> : <div className="docs">{data?.items.map(x => <article key={x._id}><ShieldCheck/><h3>{x.title}</h3><p>{x.laboratoryName || x.issuingAuthority}</p>{x.documentUrl && <a target="_blank" rel="noreferrer" href={x.documentUrl}>Preview document</a>}</article>)}</div>}</main> }
-function App() { return <StoreProvider><Header/><Routes><Route path="/" element={<StorefrontHome/>}/><Route path="/shop" element={<Shop/>}/><Route path="/shop/:slug" element={<Detail/>}/><Route path="/product/:slug" element={<Detail/>}/><Route path="/register" element={<Login/>}/><Route path="/track-order" element={<Orders/>}/><Route path="/account" element={<Orders/>}/><Route path="/addresses" element={<Addresses/>}/><Route path="/cart" element={<Cart/>}/><Route path="/checkout" element={<Checkout/>}/><Route path="/login" element={<Login/>}/><Route path="/confirmation/:id" element={<Confirmation/>}/><Route path="/orders" element={<Orders/>}/><Route path="/quality" element={<Quality/>}/></Routes><footer><div className="brand"><Leaf/> SPICE & STEM</div><p>Small-batch spice essentials for a more delicious everyday.</p><div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold"><Link to="/shop">Shop</Link><a href="/#story">Our story</a><Link to="/orders">Track your order</Link><a href="/#faq">FAQs</a><a href="/#contact">Contact us</a></div><small>© {new Date().getFullYear()} Spice &amp; Stem</small></footer></StoreProvider> }
+function App() {
+  const { name: storeName } = useStoreSite();
+  return <StoreProvider><Header/><Routes><Route path="/" element={<StorefrontHome/>}/><Route path="/shop" element={<Shop/>}/><Route path="/shop/:slug" element={<Detail/>}/><Route path="/product/:slug" element={<Detail/>}/><Route path="/register" element={<Login/>}/><Route path="/track-order" element={<Orders/>}/><Route path="/account" element={<Orders/>}/><Route path="/addresses" element={<Addresses/>}/><Route path="/cart" element={<Cart/>}/><Route path="/checkout" element={<Checkout/>}/><Route path="/login" element={<Login/>}/><Route path="/confirmation/:id" element={<Confirmation/>}/><Route path="/orders" element={<Orders/>}/><Route path="/quality" element={<Quality/>}/></Routes><footer><div className="brand"><StoreBrand/></div><p>Small-batch spice essentials for a more delicious everyday.</p><div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold"><Link to="/shop">Shop</Link><a href="/#story">Our story</a><Link to="/orders">Track your order</Link><a href="/#faq">FAQs</a><a href="/#contact">Contact us</a></div><small>© {new Date().getFullYear()} {storeName}</small></footer></StoreProvider> }
 export default App;

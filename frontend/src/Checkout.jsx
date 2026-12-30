@@ -149,6 +149,10 @@ function OrderReview({ cart, user, refresh }) {
     try {
       const body = { ...delivery, paymentMethod: 'COD', couponCode: applied?.code, expectedTotal: total };
       const { order } = await request('/orders/checkout', { method: 'POST', body });
+      try {
+        sessionStorage.setItem('ss:last-order', JSON.stringify(order));
+        sessionStorage.setItem('ss:order-anim', order._id);
+      } catch { /* storage can be blocked */ }
       navigate(`/confirmation/${order._id}`, { state: order });
       await refresh();
       notify('success', 'Order placed.');

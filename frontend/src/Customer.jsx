@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react'; import { createRoot } from 'react-dom/client'; import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'; import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'; import { ShoppingBag, Menu, X, Minus, Plus, ArrowRight, Leaf, Search, ShieldCheck, ClipboardList, LayoutDashboard, MapPin, LogOut, House, ChevronRight, Package, CalendarDays, Check, Store as StoreIcon, BookOpen, CircleHelp } from 'lucide-react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react'; import { createRoot } from 'react-dom/client'; import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'; import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'; import { ShoppingBag, Menu, X, Minus, Plus, ArrowRight, Leaf, Search, ShieldCheck, ClipboardList, LayoutDashboard, MapPin, LogOut, House, ChevronRight, Package, CalendarDays, Check, Printer, Store as StoreIcon, BookOpen, CircleHelp } from 'lucide-react';
 import { request } from './api.js';
 import Home from './Home.jsx';
 import CheckoutPage from './Checkout.jsx';
@@ -423,7 +423,115 @@ function Login() {
     </form>
   </main>;
 }
-function Confirmation() { useParams(); return <main className="section confirmation"><Leaf size={40}/><p className="eyebrow">ORDER PLACED</p><h1>Thank you for bringing flavour home.</h1><p>Your COD order is in. We’ll email delivery information when our store team manually updates the shipment.</p><Link className="button saffron" to="/orders">View my orders</Link></main> }
+function Confirmation() {
+  const { id } = useParams();
+  const location = useLocation();
+  const { user } = useStore();
+  const [animate] = useState(() => {
+    try {
+      if (sessionStorage.getItem('ss:order-anim') === id) {
+        sessionStorage.removeItem('ss:order-anim');
+        return true;
+      }
+    } catch { /* storage can be blocked */ }
+    return false;
+  });
+  const [phase, setPhase] = useState(animate ? 'placing' : 'page');
+  const [savedOrder] = useState(() => {
+    if (location.state?.orderNumber) return location.state;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem('ss:last-order') || 'null');
+      if (saved?._id === id) return saved;
+    } catch { /* storage can be blocked */ }
+    return null;
+  });
+  const query = useQuery({ queryKey: ['order', id], queryFn: () => request(`/orders/${id}`), enabled: Boolean(user) && !savedOrder, retry: false });
+  const order = savedOrder || query.data?.order || null;
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    if (!animate) return undefined;
+    const timer = setTimeout(() => setPhase('page'), 1900);
+    return () => clearTimeout(timer);
+  }, [animate]);
+
+  if (phase === 'placing') return <main className="section confirmation confirmation-stage">
+    <div className="order-placed-anim" role="status" aria-live="polite">
+      <span className="order-placed-ring" aria-hidden="true"><Check size={44}/></span>
+      <p className="eyebrow">ORDER PLACED</p>
+      <h2>{order?.orderNumber || 'Thank you'}</h2>
+      <p>Opening your order confirmation…</p>
+    </div>
+  </main>;
+
+  if (!order) return <main className="section confirmation">
+    {query.isLoading ? <p role="status">Loading your order…</p> : <>
+      <p className="eyebrow">ORDER PLACED</p>
+      <h1>Thank you for bringing flavour home.</h1>
+      <p>Your COD order is in. To see it again, track it with your order number and checkout email.</p>
+      <Link className="button saffron" to="/orders">Track your order</Link>
+    </>}
+  </main>;
+
+  const address = order.deliveryAddress || {};
+  const addressLines = [address.recipient, address.line1, address.line2, [address.city, address.state, address.postalCode].filter(Boolean).join(', '), address.country].filter(Boolean);
+  return <main className="section confirmation">
+    <div className="confirmation-reveal">
+      <header className="confirmation-hero">
+        <span className="confirmation-seal" aria-hidden="true"><Check size={34}/></span>
+        <p className="eyebrow">ORDER PLACED</p>
+        <h1>Thank you for bringing flavour home.</h1>
+        <p className="confirmation-lead">Your COD order is in. We’ll update delivery details as our store team ships it.</p>
+        <div className="confirmation-code">
+          <small>Order number</small>
+          <b>{order.orderNumber}</b>
+        </div>
+        <div className="confirmation-meta">
+          <span><CalendarDays size={15} aria-hidden="true"/> Placed {orderDate(order.createdAt)}</span>
+          <OrderStatus status={order.status}/>
+          <span><Package size={15} aria-hidden="true"/> Cash on delivery</span>
+        </div>
+      </header>
+      {!user && <div className="confirmation-guest">
+        <ShieldCheck size={18} aria-hidden="true"/>
+        <p>Guest order: keep your order number and the email you used at checkout. You need both to track this order later.</p>
+      </div>}
+      {order.items?.length > 0 && <section className="confirmation-card" aria-label="Order items">
+        <h2>Your items</h2>
+        <ul className="confirmation-items">
+          {order.items.map((item, index) => <li className="confirmation-item" key={item._id || item.variantId || index}>
+            <span className="confirmation-item-image"><ProductPhoto src={item.image} alt=""/></span>
+            <span className="confirmation-item-copy">
+              <b>{item.name}</b>
+              <small>{item.variant && `${item.variant} · `}Qty {item.quantity} × {money(item.unitPrice)}</small>
+            </span>
+            <span><b>{money(item.lineTotal)}</b></span>
+          </li>)}
+        </ul>
+        <div className="confirmation-totals">
+          <span>Subtotal</span><b>{money(order.subtotal)}</b>
+          {order.discount > 0 && <><span>Discount{order.couponCode ? ` (${order.couponCode})` : ''}</span><b>−{money(order.discount)}</b></>}
+          <span>Shipping</span><b>{order.shipping > 0 ? money(order.shipping) : 'Free'}</b>
+          <span className="confirmation-grand">Order total</span><b className="confirmation-grand">{money(order.total)}</b>
+        </div>
+      </section>}
+      <section className="confirmation-card confirmation-info" aria-label="Delivery details">
+        <div>
+          <h2>Delivery address</h2>
+          <p className="confirmation-address">{addressLines.length ? addressLines.map((line, index) => <span key={`${line}-${index}`}>{line}</span>) : <span>No delivery address saved.</span>}</p>
+        </div>
+        <div>
+          <h2>Payment</h2>
+          <p className="confirmation-address"><span>{order.paymentMethod === 'COD' ? 'Cash on delivery' : order.paymentMethod}</span><span>{statusText(order.paymentStatus || 'PENDING')}</span></p>
+        </div>
+      </section>
+      <div className="confirmation-actions">
+        <button type="button" className="button saffron" onClick={() => printInvoice(order)}><Printer size={17} aria-hidden="true"/> Print invoice</button>
+        <Link className="button button-outline" to={user ? '/orders' : `/orders?order=${encodeURIComponent(order.orderNumber)}`}>{user ? 'View my orders' : 'Track this order'} <ArrowRight size={17} aria-hidden="true"/></Link>
+        <Link className="order-link" to="/shop">Continue shopping</Link>
+      </div>
+    </div>
+  </main>;
+}
 const deliveryStages = [
   { label: 'Placed', statuses: ['PLACED', 'CONFIRMED', 'PROCESSING', 'PACKED', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'RETURN_REQUESTED', 'RETURNED'] },
   { label: 'Shipped', statuses: ['SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'RETURN_REQUESTED', 'RETURNED'] },
@@ -433,6 +541,59 @@ const deliveryStages = [
 
 const orderDate = value => new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 const statusText = status => status.replaceAll('_', ' ').toLowerCase().replace(/^./, char => char.toUpperCase());
+const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+function printInvoice(order) {
+  const address = order.deliveryAddress || {};
+  const customer = order.customerSnapshot || {};
+  const addressLines = [address.recipient, address.phone, address.line1, address.line2, [address.city, address.state, address.postalCode].filter(Boolean).join(', '), address.country].filter(Boolean);
+  const rows = (order.items || []).map(item => '<tr><td><b>' + escapeHtml(item.name) + '</b>' + (item.variant || item.sku ? '<small>' + escapeHtml([item.variant, item.sku && 'SKU ' + item.sku].filter(Boolean).join(' · ')) + '</small>' : '') + '</td><td class="num">' + escapeHtml(item.quantity) + '</td><td class="num">' + escapeHtml(money(item.unitPrice)) + '</td><td class="num"><b>' + escapeHtml(money(item.lineTotal)) + '</b></td></tr>').join('');
+  const placed = order.createdAt ? new Date(order.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Invoice ${escapeHtml(order.orderNumber)}</title><style>
+    *{box-sizing:border-box}body{margin:0;padding:24px;font-family:Georgia,'Times New Roman',serif;color:#2e2722;background:#fff}
+    .receipt{max-width:680px;margin:0 auto}
+    header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:2px solid #762021;padding-bottom:12px}
+    h1{margin:0;font-size:24px;letter-spacing:.04em}h1 small{display:block;font-family:Arial,sans-serif;font-size:10px;letter-spacing:.22em;color:#762021;margin-top:4px}
+    .meta{text-align:right;font-family:Arial,sans-serif;font-size:12px;color:#5c5049;line-height:1.6}
+    .meta b{color:#2e2722;font-size:14px}
+    .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+    .box{border:1px solid #e3d6c8;border-radius:8px;padding:10px 12px;font-family:Arial,sans-serif;font-size:12px;line-height:1.6}
+    .box h2{margin:0 0 4px;font-family:Arial,sans-serif;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#762021}
+    .box p{margin:0}
+    table{width:100%;border-collapse:collapse;margin-top:8px;font-family:Arial,sans-serif;font-size:12px}
+    th{text-align:left;padding:8px 6px;border-bottom:1.5px solid #762021;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#762021}
+    td{padding:8px 6px;border-bottom:1px solid #eee3d7;vertical-align:top}
+    td small{display:block;margin-top:2px;color:#76675c;font-size:10px}
+    .num{text-align:right;white-space:nowrap}
+    .totals{margin-left:auto;margin-top:10px;width:260px;font-family:Arial,sans-serif;font-size:12px}
+    .totals div{display:flex;justify-content:space-between;padding:4px 0}
+    .totals .grand{border-top:1.5px solid #762021;margin-top:4px;padding-top:8px;font-size:14px;font-weight:700}
+    footer{margin-top:22px;border-top:1px dashed #d9cbb8;padding-top:10px;font-family:Arial,sans-serif;font-size:10px;color:#76675c;text-align:center;line-height:1.6}
+    @media print{body{padding:0}.receipt{max-width:none}}
+  </style></head><body><div class="receipt">
+    <header><h1>SPICE &amp; STEM<small>ORDER INVOICE</small></h1>
+      <div class="meta"><b>${escapeHtml(order.orderNumber)}</b><br>Placed: ${escapeHtml(placed)}<br>Status: ${escapeHtml((order.status || '').replaceAll('_', ' '))}</div></header>
+    <div class="cols">
+      <div class="box"><h2>Customer</h2><p><b>${escapeHtml(customer.name || address.recipient || 'Guest customer')}</b><br>${escapeHtml(customer.email || 'No email provided')}<br>${escapeHtml(customer.phone || address.phone || 'No mobile number provided')}</p></div>
+      <div class="box"><h2>Delivery address</h2>${addressLines.length ? addressLines.map(line => '<p>' + escapeHtml(line) + '</p>').join('') : '<p>No delivery address saved.</p>'}</div>
+    </div>
+    <table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="totals">
+      <div><span>Subtotal</span><span>${escapeHtml(money(order.subtotal))}</span></div>
+      ${order.discount ? '<div><span>Discount</span><span>-' + escapeHtml(money(order.discount)) + '</span></div>' : ''}
+      <div><span>Shipping</span><span>${escapeHtml(money(order.shipping))}</span></div>
+      <div class="grand"><span>Total</span><span>${escapeHtml(money(order.total))}</span></div>
+    </div>
+    <div class="box" style="margin-top:16px"><h2>Payment</h2><p>${escapeHtml(order.paymentMethod || 'COD')} · ${escapeHtml(order.paymentStatus || 'PENDING')}${order.couponCode ? ' · Coupon ' + escapeHtml(order.couponCode) : ''}</p>${order.shipment?.awb ? '<p>Shipment: ' + escapeHtml(order.shipment.courier || 'Courier') + ' · ' + escapeHtml(order.shipment.awb) + '</p>' : ''}</div>
+    <footer>Spice &amp; Stem · Small-batch spice essentials for a more delicious everyday.<br>This is a computer-generated invoice.</footer>
+  </div></body></html>`;
+  const win = window.open('', '_blank', 'width=760,height=920');
+  if (!win) { notify('error', 'Allow pop-ups in your browser to print the invoice.'); return; }
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
+  win.focus();
+  setTimeout(() => win.print(), 300);
+}
 
 function OrderStatus({ status }) {
   return <span className="order-status" data-status={status}>{statusText(status)}</span>;
@@ -446,10 +607,21 @@ function TrackingDetails({ order, guest = false }) {
   const lastReached = reached.lastIndexOf(true);
   const halted = ['CANCELLED', 'RETURN_REQUESTED', 'RETURNED'].includes(order.status);
   return <div className="tracking-details">
-    {guest && <div className="order-meta">
+    {guest && <div className="order-meta tracking-meta">
       <div><b>{order.orderNumber}</b><p>Placed {orderDate(order.createdAt)}</p></div>
       <OrderStatus status={order.status}/>
+      {order.items?.length > 0 && <button type="button" className="order-invoice" onClick={() => printInvoice(order)}><Printer size={15} aria-hidden="true"/>Print invoice</button>}
     </div>}
+    {guest && order.items?.length > 0 && <>
+      <h3>Items</h3>
+      <ul className="tracking-items">
+        {order.items.map((item, index) => <li key={item.variantId || index}>
+          <span className="order-image"><ProductPhoto src={item.image} alt=""/></span>
+          <span className="tracking-item-copy"><b>{item.name}</b><small>{item.variant && `${item.variant} · `}Qty {item.quantity} · {money(item.lineTotal)}</small></span>
+        </li>)}
+      </ul>
+      <p className="tracking-total">Order total <strong>{money(order.total)}</strong></p>
+    </>}
     <h3>Delivery progress</h3>
     <ol className="tracking-progress" aria-label="Delivery progress">
       {deliveryStages.map((stage, index) => {
@@ -516,6 +688,7 @@ function OrderCard({ order, expanded, toggle }) {
     </ul>}
     <div className="order-actions">
       <span className="order-total">Total <strong>{money(order.total)}</strong></span>
+      <button type="button" className="order-invoice" onClick={() => printInvoice(order)}><Printer size={15} aria-hidden="true"/>Print invoice</button>
     </div>
     <div hidden={!expanded} id={trackingId} ref={trackingRef}>{expanded && <TrackingDetails order={order}/>}</div>
   </article>;

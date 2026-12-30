@@ -431,34 +431,180 @@ const deliveryStages = [
   { label: 'Delivered', statuses: ['DELIVERED', 'RETURN_REQUESTED', 'RETURNED'] },
 ];
 
-function TrackingDetails({ order }) {
+const orderDate = value => new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+const statusText = status => status.replaceAll('_', ' ').toLowerCase().replace(/^./, char => char.toUpperCase());
+
+function OrderStatus({ status }) {
+  return <span className="order-status" data-status={status}>{statusText(status)}</span>;
+}
+
+function TrackingDetails({ order, guest = false }) {
   const timeline = [...(order.timeline || [])].sort((a, b) => new Date(b.at) - new Date(a.at));
   const shipment = order.shipment || {};
   const observedStatuses = [order.status, ...timeline.map(entry => entry.status)];
   const reached = deliveryStages.map(stage => stage.statuses.some(status => observedStatuses.includes(status)));
   const lastReached = reached.lastIndexOf(true);
   const halted = ['CANCELLED', 'RETURN_REQUESTED', 'RETURNED'].includes(order.status);
-  return <section className="tracking-details" aria-live="polite">
-    <div className="tracking-summary"><div><p className="eyebrow">ORDER {order.orderNumber}</p><h2>{order.status.replaceAll('_', ' ')}</h2></div><p>Placed {new Date(order.createdAt).toLocaleDateString('en-IN')}</p></div>
-    <h3 className="tracking-heading">Delivery progress</h3>
-    {halted && <p className="tracking-state">This order is {order.status.replaceAll('_', ' ').toLowerCase()}.</p>}
+  return <div className="tracking-details">
+    {guest && <div className="order-meta">
+      <div><b>{order.orderNumber}</b><p>Placed {orderDate(order.createdAt)}</p></div>
+      <OrderStatus status={order.status}/>
+    </div>}
+    <h3>Delivery progress</h3>
     <ol className="tracking-progress" aria-label="Delivery progress">
       {deliveryStages.map((stage, index) => {
         const state = reached[index] ? (index === lastReached && !halted ? 'current' : 'complete') : 'upcoming';
         const event = timeline.find(entry => stage.statuses[0] === entry.status);
         return <li key={stage.label} className={`tracking-step ${state}`} aria-current={state === 'current' ? 'step' : undefined}>
-          <span className="tracking-dot" aria-hidden="true">{state === 'complete' ? '✓' : ''}</span>
-          <span className="tracking-step-label">{stage.label}</span>
-          <span className="tracking-step-state">{state === 'upcoming' ? 'Upcoming' : event?.at ? new Date(event.at).toLocaleDateString('en-IN') : 'Reached'}</span>
+          <span className="tracking-dot" aria-hidden="true">{state === 'complete' && <Check size={14}/>}</span>
+          <b>{stage.label}</b>
+          <span>{state === 'upcoming' ? (halted ? '—' : 'Upcoming') : event?.at ? orderDate(event.at) : 'Reached'}</span>
         </li>;
       })}
     </ol>
-    {shipment.awb && <div className="shipment-details"><b>Shipment details</b><span>{shipment.courier || 'Courier'} · {shipment.awb}</span>{shipment.estimatedDelivery && <span>Estimated delivery: {new Date(shipment.estimatedDelivery).toLocaleDateString('en-IN')}</span>}{shipment.notes && <span>{shipment.notes}</span>}{shipment.trackingUrl && <a href={shipment.trackingUrl} target="_blank" rel="noreferrer">Open courier tracking</a>}</div>}
-    <h3 className="tracking-heading tracking-history-heading">Order updates</h3>
-    <ol className="tracking-timeline">{timeline.length ? timeline.map((entry, index) => <li key={`${entry.status}-${entry.at}-${index}`}><b>{entry.status.replaceAll('_', ' ')}</b><span>{entry.note}</span><time>{new Date(entry.at).toLocaleString('en-IN')}</time></li>) : <li><b>{order.status.replaceAll('_', ' ')}</b><span>Your order is being updated by the store.</span></li>}</ol>
+    {shipment.awb && <div className="shipment-details">
+      <b>Shipment details</b>
+      <span>{shipment.courier || 'Courier'} · {shipment.awb}</span>
+      {shipment.estimatedDelivery && <span>Estimated delivery: {orderDate(shipment.estimatedDelivery)}</span>}
+      {shipment.notes && <span>{shipment.notes}</span>}
+      {shipment.trackingUrl && <a className="order-link" href={shipment.trackingUrl} target="_blank" rel="noreferrer">
+        Open courier tracking <ArrowRight size={16} aria-hidden="true"/>
+      </a>}
+    </div>}
+    <h3>Order updates</h3>
+    <ol className="tracking-timeline">
+      {timeline.length ? timeline.map((entry, index) => <li key={`${entry.status}-${entry.at}-${index}`}>
+        <b>{statusText(entry.status)}</b>
+        <time dateTime={entry.at}>{new Date(entry.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</time>
+        {entry.note && <p>{entry.note}</p>}
+      </li>) : <li><b>{statusText(order.status)}</b><p>Your order is being updated by the store.</p></li>}
+    </ol>
+  </div>;
+}
+
+function OrderCard({ order, expanded, toggle }) {
+  const items = order.items || [];
+  const visibleItems = expanded ? items : items.slice(0, 3);
+  const remaining = items.length - visibleItems.length;
+  const trackingId = `tracking-${order._id}`;
+  const trackingRef = useRef(null);
+  useEffect(() => {
+    if (expanded) trackingRef.current.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }, [expanded]);
+  return <article className="order-card">
+    <div className="order-meta">
+      <div><h2>{order.orderNumber}</h2><p>Placed {orderDate(order.createdAt)}</p></div>
+      <OrderStatus status={order.status}/>
+      <button type="button" className="order-link" aria-expanded={expanded} aria-controls={trackingId} onClick={toggle}>
+        {expanded ? 'Hide tracking' : 'View tracking'} <ChevronRight size={16} aria-hidden="true"/>
+      </button>
+    </div>
+    {items.length > 0 && <ul>
+      {visibleItems.map((item, index) => <li key={item.variantId || index}>
+        <button type="button" className="order-product" aria-expanded={expanded} aria-controls={trackingId} onClick={toggle}>
+          <span className="order-image"><ProductPhoto src={item.image} alt=""/></span>
+          <span className="order-item-copy">
+            <b>{item.name}</b>
+            <span>{item.variant && `${item.variant} · `}Qty {item.quantity}
+              {remaining > 0 && index === visibleItems.length - 1 && <span className="order-more">+{remaining} more</span>}
+            </span>
+          </span>
+          <span className="sr-only">{expanded ? 'Hide tracking' : 'View tracking'}</span>
+          <ChevronRight size={15} aria-hidden="true"/>
+        </button>
+      </li>)}
+    </ul>}
+    <div className="order-actions">
+      <span className="order-total">Total <strong>{money(order.total)}</strong></span>
+    </div>
+    <div hidden={!expanded} id={trackingId} ref={trackingRef}>{expanded && <TrackingDetails order={order}/>}</div>
+  </article>;
+}
+
+function OrderHistory({ user }) {
+  const { data, isError, isLoading, refetch } = useQuery({ queryKey: ['orders', user.id], queryFn: () => request('/orders') });
+  const [selected, setSelected] = useState(null);
+  return <section className="order-history">
+    <h1>Your orders</h1>
+    {isLoading && <p role="status">Loading orders…</p>}
+    {isError && <button className="order-link" onClick={() => refetch()}>Retry loading orders</button>}
+    {data?.items.map(order => <OrderCard key={order._id} order={order} expanded={selected === order._id}
+      toggle={() => setSelected(selected === order._id ? null : order._id)}/>)}
+    {data && !data.items.length && <div className="orders-empty">
+      <ShoppingBag size={32} aria-hidden="true"/>
+      <h2>No orders yet</h2>
+      <p>Orders placed with this account will appear here.</p>
+      <Link className="button saffron" to="/shop">Shop spices <ArrowRight size={16} aria-hidden="true"/></Link>
+    </div>}
   </section>;
 }
-function Orders() { const { user } = useStore(); const [searchParams] = useSearchParams(); const { data, isError, refetch } = useQuery({ queryKey: ['orders', user?.id], queryFn: () => request('/orders'), enabled: Boolean(user) }); const [lookup, setLookup] = useState({ orderNumber: searchParams.get('order') || '', email: '' }); const [guestOrder, setGuestOrder] = useState(null); const [selected, setSelected] = useState(null); useEffect(() => { setSelected(null); setGuestOrder(null); }, [user?.id]); const [lookupError, setLookupError] = useState(''); const [lookingUp, setLookingUp] = useState(false); const trackGuestOrder = async event => { event.preventDefault(); setLookingUp(true); setLookupError(''); try { const result = await request('/orders/track', { method: 'POST', body: lookup }); setGuestOrder(result.order); setSelected(null); } catch (error) { setGuestOrder(null); setLookupError(error.message); } finally { setLookingUp(false); } }; const visibleOrder = selected || guestOrder; return <main className="section"><p className="eyebrow">ORDER TRACKING</p><h1>Your spice deliveries.</h1>{user ? <><p className="tracking-intro">Choose an order to see its live store updates and courier details.</p>{isError && <button onClick={() => refetch()}>Retry loading orders</button>}{data?.items.map(o => <article className="order-card" key={o._id}><div><b>{o.orderNumber}</b><p>{new Date(o.createdAt).toLocaleDateString('en-IN')}</p></div><span className="status">{o.status.replaceAll('_',' ')}</span><strong>{money(o.total)}</strong><button type="button" className="tracking-link" onClick={() => { setSelected(o); setGuestOrder(null); }}>View tracking</button></article>)}{data && !data.items.length && <p className="empty">You have not placed an order from this account yet.</p>}</> : <p className="tracking-intro">Sign in to see orders from your account, or use the order number and email from checkout to track a guest order.</p>}<section className="guest-tracking"><h2>Track a guest order</h2><form onSubmit={trackGuestOrder}><label>Order number<input required value={lookup.orderNumber} placeholder="SS-2026-ABC123" onChange={event => setLookup({ ...lookup, orderNumber: event.target.value })}/></label><label>Email used at checkout<input required type="email" value={lookup.email} onChange={event => setLookup({ ...lookup, email: event.target.value })}/></label><button className="button saffron" disabled={lookingUp}>{lookingUp ? 'Finding order…' : 'Track order'}</button></form>{lookupError && <p className="tracking-error" role="alert">{lookupError}</p>}</section>{visibleOrder && <TrackingDetails order={visibleOrder}/>}</main> }
+
+function GuestTracking({ signedIn }) {
+  const [searchParams] = useSearchParams();
+  const resultRef = useRef(null);
+  const [order, setOrder] = useState(null);
+  const [error, setError] = useState('');
+  const [lookingUp, setLookingUp] = useState(false);
+  const heading = signedIn ? <h2>Track a guest order</h2> : <h1>Track your order</h1>;
+  useEffect(() => {
+    if (order) {
+      resultRef.current.focus({ preventScroll: true });
+      resultRef.current.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
+  }, [order]);
+  const track = async event => {
+    event.preventDefault();
+    const body = Object.fromEntries(new window.FormData(event.currentTarget));
+    setLookingUp(true);
+    setError('');
+    setOrder(null);
+    try {
+      const result = await request('/orders/track', { method: 'POST', body });
+      setOrder(result.order);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLookingUp(false);
+    }
+  };
+  return <section className="guest-tracking">
+    <div className="tracking-lookup">
+      <div className="tracking-intro">
+        <span className="tracking-icon"><Package aria-hidden="true"/></span>
+        {heading}
+        <p>Enter your order number and the email you used at checkout to see delivery updates.</p>
+      </div>
+      <form onSubmit={track}>
+        <label>Order number<input name="orderNumber" required minLength={4} maxLength={40}
+          defaultValue={searchParams.get('order') || ''} placeholder="SS-2026-ABC123" autoCapitalize="characters" spellCheck={false}/></label>
+        <label>Email used at checkout<input name="email" required type="email" maxLength={254} autoComplete="email" placeholder="you@example.com"/></label>
+        {error && <p role="alert">{error}</p>}
+        <button className="button saffron" disabled={lookingUp}>
+          {lookingUp ? 'Finding order…' : 'Track order'} <ArrowRight size={17} aria-hidden="true"/>
+        </button>
+        {!signedIn && <p className="tracking-login"><Link className="order-link" to="/login" state={{ returnTo: '/orders' }}>Sign in</Link> to see all your orders</p>}
+      </form>
+    </div>
+    {order && <div ref={resultRef} tabIndex={-1} className="tracking-result" role="region" aria-label={`Tracking for ${order.orderNumber}`}>
+      <TrackingDetails order={order} guest/>
+    </div>}
+  </section>;
+}
+
+function Orders() {
+  const { user, storeReady } = useStore();
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, []);
+  return <main className="orders-page">
+    <div className="detail-links">
+      <Link className="detail-home" to="/"><House size={17} aria-hidden="true"/>Home</Link>
+    </div>
+    {!storeReady ? <p role="status">Loading orders…</p> :
+      <div key={user?.id || 'guest'} className={user ? 'orders-layout' : 'orders-guest'}>
+        {user && <OrderHistory user={user}/>}
+        <GuestTracking signedIn={Boolean(user)}/>
+      </div>}
+  </main>;
+}
 function Quality() { const [tab, setTab] = useState(new URLSearchParams(location.search).get('tab') || 'reports'); const { data, isError, refetch } = useQuery({ queryKey: ['quality', tab], queryFn: () => request(`/quality/${tab}`).catch(error => { if (error.code === 'NOT_AVAILABLE') return { items: [] }; throw error; }) }); return <main className="section"><p className="eyebrow">QUALITY DOCUMENTS</p><h1>Proof, when available.</h1><div className="tabs"><button className={tab==='reports'?'active':''} onClick={()=>setTab('reports')}>Lab reports</button><button className={tab==='certificates'?'active':''} onClick={()=>setTab('certificates')}>Certificates</button></div>{isError ? <button onClick={() => refetch()}>Retry loading documents</button> : data && !data.items.length ? <p className="empty">This section is not currently published.</p> : <div className="docs">{data?.items.map(x => <article key={x._id}><ShieldCheck/><h3>{x.title}</h3><p>{x.laboratoryName || x.issuingAuthority}</p>{x.documentUrl && <a target="_blank" rel="noreferrer" href={x.documentUrl}>Preview document</a>}</article>)}</div>}</main> }
 function App() { return <StoreProvider><Header/><Routes><Route path="/" element={<StorefrontHome/>}/><Route path="/shop" element={<Shop/>}/><Route path="/shop/:slug" element={<Detail/>}/><Route path="/product/:slug" element={<Detail/>}/><Route path="/register" element={<Login/>}/><Route path="/track-order" element={<Orders/>}/><Route path="/account" element={<Orders/>}/><Route path="/addresses" element={<Addresses/>}/><Route path="/cart" element={<Cart/>}/><Route path="/checkout" element={<Checkout/>}/><Route path="/login" element={<Login/>}/><Route path="/confirmation/:id" element={<Confirmation/>}/><Route path="/orders" element={<Orders/>}/><Route path="/quality" element={<Quality/>}/></Routes><footer><div className="brand"><Leaf/> SPICE & STEM</div><p>Small-batch spice essentials for a more delicious everyday.</p><div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold"><Link to="/shop">Shop</Link><a href="/#story">Our story</a><Link to="/orders">Track your order</Link><a href="/#faq">FAQs</a><a href="/#contact">Contact us</a></div><small>© {new Date().getFullYear()} Spice &amp; Stem</small></footer></StoreProvider> }
 export default App;

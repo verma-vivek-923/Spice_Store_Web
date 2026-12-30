@@ -617,49 +617,152 @@
   }
   .customer-app .confirmation h1 { @apply my-4 text-[clamp(2.25rem,5vw,3.4rem)] leading-tight; }
   .customer-app .confirmation .button { @apply mt-5; }
-  .customer-app .order-card { @apply my-4 grid grid-cols-1 items-center gap-3 break-words border border-[color:var(--store-line)] bg-white p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_auto_auto_auto]; }
-  .customer-app .order-card p { @apply text-sm text-[color:var(--store-muted)]; }
   .customer-app .status { @apply text-xs font-extrabold tracking-wide text-[color:var(--leaf)]; }
-  .customer-app .tracking-intro { @apply mt-3 max-w-2xl leading-relaxed text-[color:var(--store-muted)]; }
   .customer-app .product-price { @apply my-2 flex flex-wrap items-center gap-2; }
   .customer-app .product-price del { @apply text-sm text-[color:var(--store-muted)]; }
   .customer-app .product-price span { @apply text-xs font-bold text-[color:var(--leaf)]; }
-  .customer-app .tracking-link { @apply min-h-11 border border-[color:var(--leaf)] px-3 py-2 text-sm font-bold text-[color:var(--leaf)]; }
-  .customer-app .guest-tracking { @apply mt-8 max-w-2xl border border-[color:var(--store-line)] bg-[color:var(--parchment)] p-5; }
-  .customer-app .guest-tracking h2 { @apply text-2xl; }
-  .customer-app .guest-tracking form { @apply mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end; }
-  .customer-app .guest-tracking label { @apply grid gap-1.5 text-sm font-bold; }
-  .customer-app .guest-tracking input { @apply min-h-11 min-w-0 border border-[color:var(--store-line)] bg-white px-3 py-2 text-base; }
-  .customer-app .tracking-error { @apply mt-3 text-sm font-semibold text-[color:var(--chili-strong)]; }
-  .customer-app .tracking-details { @apply mt-6 max-w-2xl border border-[color:var(--store-line)] bg-white p-5; }
-  .customer-app .tracking-summary { @apply flex flex-wrap items-end justify-between gap-3 border-b border-[color:var(--store-line)] pb-4; }
-  .customer-app .tracking-summary .eyebrow { @apply mb-1; }
-  .customer-app .tracking-summary h2 { @apply text-2xl; }
-  .customer-app .tracking-summary > p { @apply text-sm text-[color:var(--store-muted)]; }
-  .customer-app .tracking-heading { @apply mt-6 text-base font-bold; }
-  .customer-app .tracking-state { @apply mt-2 text-sm text-[color:var(--store-muted)]; }
-  .customer-app .tracking-progress { @apply mt-5 grid grid-cols-4; }
-  .customer-app .tracking-step { @apply relative flex min-w-0 flex-col items-center gap-1 px-1 text-center text-xs; }
-  .customer-app .tracking-step:not(:first-child)::before { content: ''; @apply absolute right-1/2 top-3 h-0.5 w-full bg-[#d8ddd4]; }
-  .customer-app .tracking-step.complete:not(:first-child)::before, .customer-app .tracking-step.current:not(:first-child)::before { @apply bg-[color:var(--leaf)]; }
-  .customer-app .tracking-dot { @apply relative z-[1] grid size-6 shrink-0 place-items-center rounded-full border-2 border-[#c6cec3] bg-white text-xs font-bold text-white; }
-  .customer-app .tracking-step.complete .tracking-dot { @apply border-[color:var(--leaf)] bg-[color:var(--leaf)]; }
-  .customer-app .tracking-step.current .tracking-dot { @apply border-[color:var(--leaf)] bg-white shadow-[inset_0_0_0_5px_white]; background-color: var(--leaf); }
-  .customer-app .tracking-step-label { @apply mt-1 font-bold; }
-  .customer-app .tracking-step-state { @apply text-[color:var(--store-muted)]; }
-  .customer-app .tracking-step.upcoming { @apply text-[color:var(--store-muted)]; }
-  @media (max-width: 480px) {
-    .customer-app .tracking-progress { @apply grid-cols-1 gap-0; }
-    .customer-app .tracking-step { @apply min-h-16 flex-row items-start gap-3 px-0 text-left; }
-    .customer-app .tracking-step:not(:first-child)::before { @apply bottom-1/2 left-[11px] right-auto top-auto h-full w-0.5; }
-    .customer-app .tracking-step-label { @apply mt-1; }
-    .customer-app .tracking-step-state { @apply ml-auto mt-1 text-right; }
+  .customer-app .orders-page {
+    width: min(1120px, 92%);
+    margin: 0 auto;
+    padding-bottom: max(3rem, env(safe-area-inset-bottom));
+    font-variant-numeric: tabular-nums;
   }
-  .customer-app .shipment-details { @apply mt-4 grid gap-1 border-l-4 border-[color:var(--saffron)] bg-[color:var(--parchment)] p-4 text-sm; }
-  .customer-app .shipment-details a { @apply mt-1 font-bold text-[color:var(--leaf)]; }
-  .customer-app .tracking-timeline { @apply mt-3 grid gap-4; }
-  .customer-app .tracking-timeline li { @apply grid gap-1 border-l-2 border-[color:var(--leaf)] pl-4 text-sm; }
-  .customer-app .tracking-timeline span, .customer-app .tracking-timeline time { @apply text-[color:var(--store-muted)]; }
+  .orders-page .orders-layout {
+    @apply grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-7;
+  }
+  .orders-page .order-history { @apply grid min-w-0 grid-cols-1 gap-3; }
+  .customer-app .orders-page h1 { @apply m-0 text-3xl font-bold leading-tight sm:text-4xl; }
+  .orders-page :is(.guest-tracking, .order-card, .orders-empty) {
+    @apply min-w-0 rounded-2xl border border-[color:var(--store-line)] bg-white;
+    box-shadow: 0 6px 24px #63271909;
+  }
+  .orders-page .orders-empty {
+    @apply flex flex-col items-center gap-3 px-5 py-10 text-center text-[color:var(--store-muted)];
+  }
+  .orders-page .orders-empty h2 { @apply text-2xl font-bold text-[color:var(--ink)]; }
+  .orders-page .orders-empty .button { @apply mt-2; }
+  .orders-page .order-card { @apply px-3 sm:px-4; container-type: inline-size; }
+  .orders-page .order-card > [id] { scroll-margin-top: 9rem; }
+  .orders-page .order-meta { @apply flex flex-wrap items-center justify-between gap-2 border-b border-[color:var(--store-line)] py-4; }
+  .orders-page .order-meta h2 { @apply font-sans text-base font-bold tracking-normal; }
+  .orders-page .order-meta p { @apply text-sm text-[color:var(--store-muted)]; }
+  .orders-page .order-card .order-meta { @apply gap-x-4 py-2.5; }
+  .orders-page .order-card .order-meta > div { margin-right: auto; }
+  .orders-page .order-meta .order-link { @apply rounded-full bg-[#fff3ee] px-3; }
+  .orders-page .order-actions { @apply py-2 text-right; }
+  .orders-page .order-total { @apply text-sm text-[color:var(--store-muted)]; }
+  .orders-page .order-total strong { @apply ml-1 text-lg text-[color:var(--ink)]; }
+  @container (max-width: 36rem) {
+    .orders-page .order-card .order-meta { @apply grid grid-cols-[minmax(0,1fr)_auto] gap-2; }
+    .orders-page .order-card .order-meta h2 { @apply text-sm; }
+    .orders-page .order-card .order-meta p { @apply text-xs; }
+    .orders-page .order-meta .order-link { @apply col-start-2 row-start-1 justify-self-end px-2; }
+    .orders-page .order-card .order-status { @apply justify-self-start; }
+  }
+  @container (max-width: 16rem) {
+    .orders-page .order-card .order-meta { @apply flex gap-2; }
+    .orders-page .order-meta .order-link { @apply w-full; }
+  }
+  .orders-page .order-status { @apply rounded-full bg-[#fbeddd] px-3 py-1.5 text-xs font-bold text-[#81421c]; }
+  .orders-page .order-status:is([data-status="DELIVERED"],[data-status="SHIPPED"],[data-status="OUT_FOR_DELIVERY"]) {
+    @apply bg-[#e7f3e3] text-[#315d38];
+  }
+  .orders-page .order-status:is([data-status="CANCELLED"],[data-status^="RETURN"]) {
+    @apply bg-[#fce7e3] text-[color:var(--chili)];
+  }
+  .orders-page .order-product {
+    @apply flex min-h-11 w-full items-center gap-2.5 border-b border-[#f1e6db] py-1.5 text-left;
+  }
+  .orders-page .order-product:is(:hover, :focus-visible) { background: var(--cream); }
+  .orders-page .order-product > svg { @apply shrink-0 text-[color:var(--chili)]; }
+  .orders-page .order-product[aria-expanded="true"] > svg { transform: rotate(-90deg); }
+  .orders-page .order-image {
+    @apply grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-[color:var(--parchment)];
+  }
+  .orders-page .order-image img { @apply size-full min-h-0 min-w-0 object-contain; }
+  .orders-page .order-item-copy { @apply flex min-w-0 flex-1 flex-col text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-x-3; }
+  .orders-page .order-item-copy b { @apply capitalize; }
+  .orders-page .order-item-copy > span { @apply text-[color:var(--store-muted)] sm:shrink-0; }
+  .orders-page .order-more { @apply ml-2 inline-block font-bold text-[color:var(--chili)]; }
+  .orders-page .order-link {
+    @apply inline-flex min-h-11 items-center justify-center gap-1 text-sm font-bold text-[color:var(--chili-strong)] underline-offset-4 hover:underline;
+  }
+  .orders-page .order-link[aria-expanded="true"] svg { transform: rotate(-90deg); }
+  .customer-app .orders-page:has(.orders-guest) { @apply max-w-4xl; }
+  .orders-page .tracking-result { scroll-margin-top: 6rem; }
+  .orders-page .tracking-result:focus-visible { outline: 2px solid var(--chili); outline-offset: -2px; }
+  @media (min-width: 64rem) and (max-height: 41rem) {
+    .customer-app .orders-page .detail-links { padding-block: .75rem; }
+    .orders-layout .tracking-intro { padding-top: 1rem; }
+    .orders-layout .guest-tracking form { padding-block: 1rem; gap: .75rem; }
+  }
+  .orders-page .guest-tracking { @apply overflow-hidden; }
+  .orders-page .tracking-lookup { @apply grid grid-cols-1; }
+  .orders-guest .tracking-lookup { @apply md:grid-cols-[.9fr_1.1fr]; }
+  .orders-page .tracking-intro { @apply flex flex-col items-start gap-2 p-5 sm:p-6; }
+  .orders-page .tracking-intro h2 { @apply text-2xl font-bold; }
+  .orders-page .tracking-intro p { @apply max-w-md text-sm leading-relaxed; }
+  .orders-page .tracking-icon { @apply mb-1 grid size-11 place-items-center rounded-xl bg-[#fce9e1] text-[color:var(--chili)]; }
+  .orders-page .orders-guest .tracking-intro {
+    @apply relative justify-center overflow-hidden text-white md:gap-4 md:p-9;
+    background: radial-gradient(circle at 100% 0%, #b23a30, transparent 70%), linear-gradient(130deg, var(--chili), #5c191a);
+  }
+  .orders-guest .tracking-intro::before {
+    content: '';
+    position: absolute;
+    width: 18rem;
+    aspect-ratio: 1;
+    top: -13rem;
+    right: -8rem;
+    border-radius: 50%;
+    border: 1px solid #ffffff24;
+    box-shadow: 0 0 0 1.5rem #ffffff08, 0 0 0 3rem #ffffff07;
+  }
+  .orders-guest .tracking-intro p { @apply text-[#ffece3] md:text-base; }
+  .orders-guest .tracking-icon { @apply border border-white/25 bg-white/10 text-white md:size-14; }
+  .orders-layout .tracking-intro { @apply pb-0; }
+  .orders-layout .tracking-intro p { @apply text-[color:var(--store-muted)]; }
+  .orders-page .guest-tracking form { @apply grid min-w-0 grid-cols-1 gap-4 p-5 sm:p-6; }
+  .orders-guest .guest-tracking form { @apply md:px-9 md:py-7; }
+  .orders-page .guest-tracking label { @apply grid min-w-0 gap-1.5 text-sm font-bold; }
+  .customer-app .orders-page .guest-tracking input { @apply min-h-12 rounded-lg text-base font-normal placeholder:text-[#816f65]; }
+  .orders-page .guest-tracking [role="alert"] { @apply text-sm font-semibold text-[color:var(--chili-strong)]; }
+  .orders-page .guest-tracking .button.saffron { background: linear-gradient(115deg, var(--chili-strong), var(--chili)); }
+  .orders-page .tracking-login { @apply -mt-2 text-center text-sm text-[color:var(--store-muted)]; }
+  .orders-page .tracking-login a { @apply mr-1 underline; }
+  .orders-page .tracking-details {
+    @apply border-t border-[color:var(--store-line)] pb-5;
+    container-type: inline-size;
+  }
+  .orders-page .guest-tracking .tracking-details { @apply px-5 sm:px-6; }
+  .orders-page .tracking-details h3 { @apply mb-3 mt-5 font-bold; }
+  .orders-page .tracking-progress { @apply grid grid-cols-4 py-1; }
+  .orders-page .tracking-step { @apply relative flex min-w-0 flex-col items-center gap-1 text-center text-xs text-[color:var(--store-muted)]; }
+  .orders-page .tracking-step b { @apply text-sm; }
+  .orders-page .tracking-step:not(.upcoming) b { color: var(--ink); }
+  .orders-page .tracking-step:not(:first-child)::before { content: ''; @apply absolute right-1/2 top-3 h-0.5 w-full bg-[color:var(--store-line)]; }
+  .orders-page .tracking-step:not(.upcoming)::before { background: var(--chili); }
+  .orders-page .tracking-dot { @apply relative z-[1] grid size-6 shrink-0 place-items-center rounded-full border-2 border-[#cdbdaf] bg-white text-white; }
+  .orders-page .tracking-step:not(.upcoming) .tracking-dot { @apply border-[color:var(--chili)] bg-[color:var(--chili)]; }
+  .orders-page .tracking-step.current .tracking-dot { box-shadow: inset 0 0 0 4px white; }
+  @container (max-width: 30rem) {
+    .orders-page .tracking-progress { grid-template-columns: 1fr; }
+    .orders-page .tracking-step { @apply flex-row items-start gap-2 text-left; }
+    .orders-page .tracking-step:not(:last-child) { @apply pb-5; }
+    .orders-page .tracking-step:not(:first-child)::before { @apply bottom-[calc(100%-12px)] left-[11px] right-auto top-auto h-full w-0.5; }
+    .orders-page .tracking-step:last-child::before { height: calc(100% + 1.25rem); }
+    .orders-page .tracking-step > span:last-child { @apply ml-auto pt-1 text-right; }
+  }
+  .orders-page .shipment-details { @apply mt-4 grid justify-items-start gap-1 rounded-xl bg-[color:var(--cream)] px-4 py-3 text-sm; }
+  .orders-page .tracking-timeline { @apply grid gap-4; }
+  .orders-page .tracking-timeline li { @apply flex flex-wrap justify-between gap-x-3 gap-y-1 border-l-2 border-[color:var(--chili-wash)] pl-3 text-sm; }
+  .orders-page .tracking-timeline p { @apply w-full; }
+  .orders-page .tracking-timeline :is(p, time) { color: var(--store-muted); }
+  .customer-app .orders-page :is(input, a, button):focus-visible { outline: 2px solid var(--chili-strong); outline-offset: 2px; }
+  .orders-page :is(input, a, button) { scroll-margin-top: 7rem; }
+  @media (prefers-reduced-motion: reduce) {
+    .customer-app .orders-page .button:is(:hover, :enabled) { transition: none; transform: none; }
+  }
   .customer-app .tabs { @apply mb-6 flex flex-wrap gap-2 border-b border-[color:var(--store-line)]; }
   .customer-app .tabs button { @apply min-h-11 px-4 py-2; }
   .customer-app .tabs button.active { @apply border-b-2 border-[color:var(--saffron)] font-bold text-[color:var(--chili-strong)]; }
@@ -2051,6 +2154,12 @@
     .customer-app .store-header .header-search.open input { flex: 1; }
     .customer-app .store-header .header-search.open .mobile-search-toggle { display: grid; }
     .customer-app .store-header .header-actions { grid-column: 3; grid-row: 1; margin-left: 0; }
+    .customer-app:has(> .orders-page) .store-header { container: orders-nav / inline-size; padding-inline: 5vw; }
+    @container orders-nav (max-width: 17rem) {
+      .customer-app .store-header > .brand { grid-column: 1 / -1; justify-self: center; }
+      .customer-app .store-header .header-search:not(.open) { grid-column: 1 / 3; grid-row: 2; }
+      .customer-app .store-header .header-actions { grid-row: 2; }
+    }
     .customer-app .brand-mark { width: 2.5rem; height: 2.5rem; }
     .customer-app .brand-name b { font-size: 1.1rem; }
     .customer-app .store-header .header-actions { margin-left: auto; gap: .25rem; }

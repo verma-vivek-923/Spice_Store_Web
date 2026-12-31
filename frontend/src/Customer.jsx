@@ -514,6 +514,17 @@ function Login({ createAccount = false }) {
     event.preventDefault();
     if (busy) return;
     setErrorMessage('');
+    const invalid = event.currentTarget.querySelector('input:invalid');
+    if (invalid) {
+      const messages = {
+        name: 'Enter your full name (at least 2 characters).',
+        email: 'Enter a valid email address.',
+        password: 'Enter your password (at least 8 characters).',
+      };
+      invalid.focus();
+      notify('warning', messages[invalid.name]);
+      return;
+    }
     setBusy(true);
     try {
       const { user, redirectTo } = await request(register ? '/auth/register' : '/auth/login', {
@@ -528,6 +539,7 @@ function Login({ createAccount = false }) {
       navigate(redirectTo ?? (user.role === 'ADMIN' ? '/admin' : '/'), { replace: true });
     } catch (error) {
       setErrorMessage(error.message);
+      notify('error', error.message);
     } finally {
       setBusy(false);
     }
@@ -543,7 +555,7 @@ function Login({ createAccount = false }) {
         </div>
       </div>
       <Link className="auth-home" to="/"><House size={17} aria-hidden="true"/> Home</Link>
-      <form className="auth-form" aria-labelledby="auth-title" onSubmit={submit} aria-busy={busy}>
+      <form className="auth-form" aria-labelledby="auth-title" onSubmit={submit} noValidate aria-busy={busy}>
         <div className="auth-heading">
           <h1 id="auth-title">{register ? 'Create account' : 'Sign in'}</h1>
           <p>{register ? 'Save your details for faster checkout.' : 'Use your email and password to continue.'}</p>
@@ -578,7 +590,7 @@ function Login({ createAccount = false }) {
             </button>
           </div>
         </div>
-        {errorMessage && <p className="auth-error" role="alert">{errorMessage}</p>}
+        {errorMessage && <p className="auth-error">{errorMessage}</p>}
         <button className="auth-submit" type="submit" disabled={busy} aria-busy={busy}>
           {register ? (busy ? 'Creating account…' : 'Create account') : (busy ? 'Signing in…' : 'Sign in')}
           <ArrowRight size={18} aria-hidden="true"/>

@@ -1536,6 +1536,7 @@
     padding: .2rem .45rem; color: #4f6353; font-size: .66rem; font-weight: 700; line-height: 1.2; white-space: nowrap;
     transition: background-color .16s ease, border-color .16s ease, color .16s ease;
   }
+  .admin-app .editor-image-actions .editor-image-up { display: grid; width: 1.95rem; place-items: center; padding: .2rem 0; }
   .admin-app .editor-image-actions button:hover:not(:disabled) { border-color: #b9cdb1; background: #f2f7ef; color: var(--moss); }
   .admin-app .editor-image-actions button:disabled { opacity: .4; cursor: not-allowed; }
   .admin-app .editor-image-actions .editor-image-remove { color: #a2463d; }

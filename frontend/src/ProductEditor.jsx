@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, ImagePlus, IndianRupee, Info, Layers, Package, Plus, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, ArrowUp, ImagePlus, IndianRupee, Info, Layers, Package, Plus, Trash2, Upload } from 'lucide-react';
 import { apiUrl, mediaUrl, request } from './api.js';
 
 const rupees = n => (Number(n || 0) / 100).toString();
@@ -107,7 +107,7 @@ export default function ProductEditor({ product, categories, onBack, onSaved }) 
               {i === 0 ? <span className="editor-image-primary">Primary image</span> : <span className="editor-image-secondary">Gallery image</span>}
             </div>
             <div className="editor-image-actions">
-              <button type="button" disabled={i === 0} onClick={() => { const next = [...form.images]; [next[i-1], next[i]] = [next[i], next[i-1]]; update('images', next); }}>Move left</button>
+              <button type="button" className="editor-image-up" disabled={i === 0} aria-label="Move image up" title="Move up" onClick={() => { const next = [...form.images]; [next[i-1], next[i]] = [next[i], next[i-1]]; update('images', next); }}><ArrowUp size={15} aria-hidden="true"/></button>
               <button type="button" className="editor-image-remove" onClick={() => update('images', form.images.filter((_, n) => n !== i))}>Remove</button>
             </div>
           </div>)}</div>

@@ -5,7 +5,11 @@ import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-qu
 import Customer from './Customer.jsx';
 import Admin from './Admin.jsx';
 import Toasts from './Toasts.jsx';
+import { StoreIdentityProvider } from './StoreIdentity.jsx';
 import { notify } from './notifications.js';
+import '@fontsource-variable/dm-sans';
+import '@fontsource-variable/plus-jakarta-sans';
+import '@fontsource-variable/plus-jakarta-sans/wght-italic.css';
 import './app.css';
 
 const Agentation = import.meta.env.DEV
@@ -25,11 +29,11 @@ const queryClient = new QueryClient({
 function Application() {
   const { pathname } = useLocation();
   const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
-  return <>
+  return <StoreIdentityProvider>
     {isAdmin
       ? <div className="admin-app min-h-dvh min-w-0 bg-[color:var(--paper)] text-[color:var(--pine)]"><Admin /></div>
       : <div className="customer-app flex min-h-dvh min-w-0 flex-col bg-[color:var(--cream)] text-[color:var(--ink)]"><Customer /></div>}
     {Agentation && <React.Suspense fallback={null}><Agentation /></React.Suspense>}
-  </>;
+  </StoreIdentityProvider>;
 }
 createRoot(document.getElementById('root')).render(<React.StrictMode><QueryClientProvider client={queryClient}><BrowserRouter><Application /><Toasts /></BrowserRouter></QueryClientProvider></React.StrictMode>);

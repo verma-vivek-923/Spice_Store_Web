@@ -1,19 +1,82 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, BarChart3, Boxes, ClipboardList, Eye, EyeOff, FileCheck2, FolderTree, House, LayoutDashboard, LayoutGrid, List, LogOut, Package, PanelsTopLeft, Pencil, Plus, RotateCcw, Search, Send, Settings, ShieldCheck, Tag, Truck, X } from 'lucide-react';
+import { ArrowUpDown, BarChart3, Boxes, CalendarDays, ClipboardList, EyeOff, FileCheck2, FolderTree, House, LayoutDashboard, LayoutGrid, List, LogOut, Package, PanelsTopLeft, Pencil, Plus, Printer, RotateCcw, Search, Send, Settings, ShieldCheck, Tag, Trash2, Truck, X } from 'lucide-react';
 import AdminLogin from './AdminLogin.jsx';
+import Categories from './Categories.jsx';
+import { MoveButtons } from './ContentItems.jsx';
+import { displayLimits, moveItem } from './homepage.js';
+import { loadCatalogue, sortCatalogue } from './catalogue.js';
 import ProductEditor from './ProductEditor.jsx';
 import SiteContentEditor from './SiteContentEditor.jsx';
 import PhoneInput from './PhoneInput.jsx';
 import { request as api } from './api.js';
 import { notify, withFeedback } from './notifications.js';
+import { AccountAvatar, StoreBrand, useStoreSite } from './StoreIdentity.jsx';
 const money = n => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format((n || 0) / 100);
+const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+function printReceipt(order, storeName) {
+  const address = order.deliveryAddress || {};
+  const customer = order.customerSnapshot || {};
+  const addressLines = [address.recipient, address.phone, address.line1, address.line2, [address.city, address.state, address.postalCode].filter(Boolean).join(', '), address.country].filter(Boolean);
+  const rows = (order.items || []).map(item => '<tr><td><b>' + escapeHtml(item.name) + '</b>' + (item.variant || item.sku ? '<small>' + escapeHtml([item.variant, item.sku && 'SKU ' + item.sku].filter(Boolean).join(' · ')) + '</small>' : '') + '</td><td class="num">' + escapeHtml(item.quantity) + '</td><td class="num">' + escapeHtml(money(item.unitPrice)) + '</td><td class="num"><b>' + escapeHtml(money(item.lineTotal)) + '</b></td></tr>').join('');
+  const placed = order.createdAt ? new Date(order.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Receipt ${escapeHtml(order.orderNumber)}</title><style>
+    *{box-sizing:border-box}body{margin:0;padding:24px;font-family:Arial,sans-serif;color:#2e2722;background:#fff}
+    .receipt{max-width:680px;margin:0 auto}
+    header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:2px solid #2e5a40;padding-bottom:12px}
+    h1{margin:0;font-size:24px;letter-spacing:.04em}h1 small{display:block;font-family:Arial,sans-serif;font-size:10px;letter-spacing:.22em;color:#714227;margin-top:4px}
+    .meta{text-align:right;font-family:Arial,sans-serif;font-size:12px;color:#5c5049;line-height:1.6}
+    .meta b{color:#2e2722;font-size:14px}
+    .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+    .box{border:1px solid #e3d6c8;border-radius:8px;padding:10px 12px;font-family:Arial,sans-serif;font-size:12px;line-height:1.6}
+    .box h2{margin:0 0 4px;font-family:Arial,sans-serif;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#714227}
+    .box p{margin:0}
+    table{width:100%;border-collapse:collapse;margin-top:8px;font-family:Arial,sans-serif;font-size:12px}
+    th{text-align:left;padding:8px 6px;border-bottom:1.5px solid #2e5a40;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#2e5a40}
+    td{padding:8px 6px;border-bottom:1px solid #eee3d7;vertical-align:top}
+    td small{display:block;margin-top:2px;color:#76675c;font-size:10px}
+    .num{text-align:right;white-space:nowrap}
+    .totals{margin-left:auto;margin-top:10px;width:260px;font-family:Arial,sans-serif;font-size:12px}
+    .totals div{display:flex;justify-content:space-between;padding:4px 0}
+    .totals .grand{border-top:1.5px solid #2e5a40;margin-top:4px;padding-top:8px;font-size:14px;font-weight:700}
+    footer{margin-top:22px;border-top:1px dashed #d9cbb8;padding-top:10px;font-family:Arial,sans-serif;font-size:10px;color:#76675c;text-align:center;line-height:1.6}
+    @media print{body{padding:0}.receipt{max-width:none}}
+  </style></head><body><div class="receipt">
+    <header><h1>${escapeHtml(storeName)}<small>ORDER RECEIPT</small></h1>
+      <div class="meta"><b>${escapeHtml(order.orderNumber)}</b><br>Placed: ${escapeHtml(placed)}<br>Status: ${escapeHtml((order.status || '').replaceAll('_', ' '))}</div></header>
+    <div class="cols">
+      <div class="box"><h2>Customer</h2><p><b>${escapeHtml(customer.name || address.recipient || 'Guest customer')}</b><br>${escapeHtml(customer.email || 'No email provided')}<br>${escapeHtml(customer.phone || address.phone || 'No mobile number provided')}</p></div>
+      <div class="box"><h2>Delivery address</h2>${addressLines.length ? addressLines.map(line => '<p>' + escapeHtml(line) + '</p>').join('') : '<p>No delivery address saved.</p>'}</div>
+    </div>
+    <table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="totals">
+      <div><span>Subtotal</span><span>${escapeHtml(money(order.subtotal))}</span></div>
+      ${order.discount ? '<div><span>Discount</span><span>-' + escapeHtml(money(order.discount)) + '</span></div>' : ''}
+      <div><span>Shipping</span><span>${escapeHtml(money(order.shipping))}</span></div>
+      <div class="grand"><span>Total</span><span>${escapeHtml(money(order.total))}</span></div>
+    </div>
+    <div class="box" style="margin-top:16px"><h2>Payment</h2><p>${escapeHtml(order.paymentMethod || 'COD')} · ${escapeHtml(order.paymentStatus || 'PENDING')}${order.couponCode ? ' · Coupon ' + escapeHtml(order.couponCode) : ''}</p>${order.shipment?.awb ? '<p>Shipment: ' + escapeHtml(order.shipment.courier || 'Courier') + ' · ' + escapeHtml(order.shipment.awb) + '</p>' : ''}</div>
+    <footer>${escapeHtml(storeName)} · Small-batch spice essentials for a more delicious everyday.<br>This is a computer-generated receipt.</footer>
+  </div></body></html>`;
+  const win = window.open('', '_blank', 'width=760,height=920');
+  if (!win) { notify('error', 'Allow pop-ups in your browser to print the receipt.'); return; }
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
+  win.focus();
+  globalThis.setTimeout(() => win.print(), 300);
+}
 const nav=[['/admin',LayoutDashboard,'Dashboard'],['/admin/content',PanelsTopLeft,'Website content'],['/admin/catalogue',Package,'Products'],['/admin/categories',FolderTree,'Categories'],['/admin/orders',ClipboardList,'Orders'],['/admin/shipping',Truck,'Shipping'],['/admin/quality',FileCheck2,'Quality docs'],['/admin/coupons',Tag,'Coupons'],['/admin/settings',Settings,'Settings'],['/admin/audit',ShieldCheck,'Audit logs']];
-function Shell({ user, onLogout }) { return <div className="shell"><aside><div className="identity"><b>S&S</b><span>SPICE & STEM<br/><small>STORE ADMIN</small></span></div><nav>
+function Shell({ user, onLogout }) {
+  return <div className="shell"><aside>
+    <div className="identity">
+      <div className="admin-brand"><StoreBrand/></div>
+      <small>Store admin</small>
+    </div>
+    <nav>
   <Link to="/"><House size={18} aria-hidden="true"/>Home</Link>
-  {nav.map(([to,Icon,label])=><NavLink key={label} to={to} end={to==='/admin'}><Icon size={18}/>{label}</NavLink>)}</nav><div className="side-bottom"><div className="side-user" title={user.email}><b aria-hidden="true">{(user.name || 'A').trim().charAt(0).toUpperCase()}</b><span>{user.name}</span></div><button onClick={onLogout} aria-label="Sign out" title="Sign out"><LogOut size={17} aria-hidden="true"/></button></div></aside><div className="mobile-nav">{nav.slice(0,5).map(([to,Icon,label])=><NavLink key={label} to={to} end={to==='/admin'}><Icon size={18}/><small>{label}</small></NavLink>)}</div><section className="workspace">
-  <Link to="/" className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold lg:hidden"><House size={18} aria-hidden="true"/>Home</Link>
+  {nav.map(([to,Icon,label])=><NavLink key={label} to={to} end={to==='/admin'}><Icon size={18}/>{label}</NavLink>)}</nav><div className="side-bottom"><div className="side-user" title={user.email}><AccountAvatar user={user}/><span className="side-user-name">{user.name}</span></div><button onClick={onLogout} aria-label="Sign out" title="Sign out"><LogOut size={17} aria-hidden="true"/></button></div></aside><div className="mobile-nav">{nav.slice(0,5).map(([to,Icon,label])=><NavLink key={label} to={to} end={to==='/admin'}><Icon size={18}/><small>{label}</small></NavLink>)}</div><section className="workspace">
   <Routes><Route path="/admin" element={<Dashboard/>}/><Route path="/admin/dashboard" element={<Dashboard/>}/><Route path="/admin/login" element={<Dashboard/>}/><Route path="/admin/content" element={<SiteContentEditor/>}/><Route path="/admin/products" element={<Products/>}/><Route path="/admin/lab-reports" element={<Quality/>}/><Route path="/admin/certificates" element={<Quality/>}/><Route path="/admin/catalogue" element={<Products/>}/><Route path="/admin/categories" element={<Categories/>}/><Route path="/admin/orders" element={<Orders/>}/><Route path="/admin/shipping" element={<Shipping/>}/><Route path="/admin/quality" element={<Quality/>}/><Route path="/admin/coupons" element={<Coupons/>}/><Route path="/admin/settings" element={<SettingsPage/>}/><Route path="/admin/audit" element={<Audit/>}/></Routes></section></div> }
 function Page({ eyebrow, title, action, children }) { return <><div className="page-head"><div><p>{eyebrow}</p><h1>{title}</h1></div>{action}</div>{children}</> }
 function Dashboard() {
@@ -41,98 +104,278 @@ function Dashboard() {
   const m = data.metrics;
   return <Page eyebrow="OVERVIEW" title="Good morning, store team."><div className="metrics">{[['Total sales',money(m.totalSales),BarChart3],['Orders awaiting fulfilment',m.pendingOrders,ClipboardList],['Active products',m.activeProducts,Package],['Low-stock variants',m.lowStockVariants,Boxes]].map(([l,v,I])=><article key={l}><I/><small>{l}</small><strong>{v}</strong></article>)}</div><div className="dash-grid"><section className="panel"><h2>Recent orders</h2>{data.recent.map(x=><div className="row" key={x._id}><span><b>{x.orderNumber}</b><small>{x.customerSnapshot?.name||'Guest'}</small></span><em>{x.status.replaceAll('_',' ')}</em><strong>{money(x.total)}</strong></div>)}{!data.recent.length&&<p className="muted">Orders will appear here once customers begin checking out.</p>}</section><section className="panel"><h2>Stock attention</h2>{data.lowStock.slice(0,7).map(x=><div className="row" key={x._id}><span><b>{x.name}</b><small>{x.sku}</small></span><em className={x.available<=0?'danger':''}>{x.available<=0?'Out of stock':'Low stock'}</em><strong>{x.available}</strong></div>)}{!data.lowStock.length&&<p className="muted">All variants are above their configured thresholds.</p>}</section></div></Page>;
 }
-function Modal({title,children,onClose}){return <div className="modal-back"><section className="modal"><button className="close" onClick={onClose} aria-label="Close"><X/></button><h2>{title}</h2>{children}</section></div>}
-function Categories(){const qc=useQueryClient(),{data}=useQuery({queryKey:['admin','categories'],queryFn:()=>api('/admin/categories')});const[form,setForm]=useState(false),[value,setValue]=useState({name:'',description:'',status:'PUBLISHED'});const save=withFeedback(async e=>{e.preventDefault();await api('/admin/categories',{method:'POST',body:value});qc.invalidateQueries({queryKey:['admin','categories']});setForm(false)}, "Category created.");return <Page eyebrow="CATALOGUE" title="Categories" action={<button className="primary" onClick={()=>setForm(true)}><Plus/>New category</button>}><section className="panel table">{data?.items.map(x=><div className="row" key={x._id}><span><b>{x.name}</b><small>/{x.slug}</small></span><em>{x.status}</em><p>{x.description}</p></div>)}</section>{form&&<Modal title="Add category" onClose={()=>setForm(false)}><form onSubmit={save}><label>Name<input required value={value.name} onChange={e=>setValue({...value,name:e.target.value})}/></label><label>Description<textarea value={value.description} onChange={e=>setValue({...value,description:e.target.value})}/></label><label>Status<select value={value.status} onChange={e=>setValue({...value,status:e.target.value})}><option>PUBLISHED</option><option>DRAFT</option></select></label><button className="primary">Save category</button></form></Modal>}</Page>}
+function Modal({ title, children, onClose, actions }) {
+  return <div className="modal-back" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+    <section className="modal" role="dialog" aria-modal="true" aria-label={title}>
+      <header className="modal-head">
+        <h2>{title}</h2>
+        {actions}
+        <button type="button" className="close" onClick={onClose} aria-label="Close"><X aria-hidden="true"/></button>
+      </header>
+      <div className="modal-body">{children}</div>
+    </section>
+  </div>;
+}
+const publicationDate = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+function PublishedDate({ item }) {
+  return <span className="catalogue-date" title={item.publishedAt ? 'First published' : undefined}>
+    {item.publishedAt ? <><CalendarDays size={14} aria-hidden="true"/><time dateTime={item.publishedAt}><span className="sr-only">First published </span>{publicationDate.format(new Date(item.publishedAt))}</time></>
+      : item.status === 'PUBLISHED' ? 'Date unavailable' : 'Not published'}
+  </span>;
+}
+
+function DeleteProductDialog({ item, onCancel, onDeleted }) {
+  const dialog = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    element.showModal();
+    element.querySelector('.secondary').focus();
+    return () => element.close();
+  }, []);
+  const remove = async event => {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/admin/products/${item._id}`, { method: 'DELETE' });
+      onDeleted();
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  };
+  return <dialog ref={dialog} className="category-dialog product-delete-dialog" aria-labelledby="delete-product-title"
+    aria-describedby="delete-product-info" onCancel={e => { e.preventDefault(); if (!busy) onCancel(); }}
+    onClick={e => { if (!busy && e.target === e.currentTarget) onCancel(); }}>
+    <form onSubmit={remove} aria-busy={busy}>
+      <div className="category-dialog-head">
+        <h2 id="delete-product-title">Delete product?</h2>
+        <button type="button" disabled={busy} onClick={onCancel} aria-label="Close"><X size={20} aria-hidden="true"/></button>
+      </div>
+      <p id="delete-product-info" className="category-fields category-warning">
+        <span>This will permanently remove <strong>{item.name}</strong> from the catalogue and shopping carts. Order history will be kept.</span>
+      </p>
+      <div className="category-dialog-actions">
+        {error && <p role="alert">{error}</p>}
+        <button className="secondary" type="button" disabled={busy} onClick={onCancel}>Cancel</button>
+        <button className="primary category-confirm" type="submit" disabled={busy}>
+          <Trash2 size={16} aria-hidden="true"/>{busy ? 'Deleting…' : 'Delete product'}
+        </button>
+      </div>
+    </form>
+  </dialog>;
+}
+
 function Products() {
   const qc = useQueryClient();
-  const { data, isPending, isError, refetch } = useQuery({ queryKey: ['admin', 'products'], queryFn: () => api('/admin/products?limit=100') });
+  const location = useLocation();
+  const { data, isPending, isError, refetch } = useQuery({ queryKey: ['admin', 'products'], queryFn: loadCatalogue });
   const { data: cats } = useQuery({ queryKey: ['admin', 'categories'], queryFn: () => api('/admin/categories') });
   const [editing, setEditing] = useState(null);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(location.state?.categorySearch ?? '');
   const [status, setStatus] = useState('ALL');
   const [view, setView] = useState('list');
-  const invalidate = () => { qc.invalidateQueries({ queryKey: ['admin', 'products'] }); qc.invalidateQueries({ queryKey: ['products'] }); qc.invalidateQueries({ queryKey: ['home'] }); qc.invalidateQueries({ queryKey: ['home-catalogue'] }); };
+  const [sort, setSort] = useState('manual');
+  const [moving, setMoving] = useState(false);
+  const [deleting, setDeleting] = useState(null);
+  const invalidate = () => {
+    for (const queryKey of [['admin', 'products'], ['admin', 'categories'], ['products'], ['home'], ['home-catalogue'],
+      ['admin', 'homepage-options', 'productIds'], ['admin', 'site-content'], ['admin', 'dash']]) qc.invalidateQueries({ queryKey });
+  };
   const publish = withFeedback(async (item, status) => { await api(`/admin/products/${item._id}/publication`, { method: 'PATCH', body: { status } }); invalidate(); }, 'Product status updated.');
   if (editing) return <ProductEditor product={editing === 'new' ? null : editing} categories={cats?.items || []} onBack={() => setEditing(null)} onSaved={message => { invalidate(); setEditing(null); notify('success', message); }}/>;
-  const items = data?.items ?? [];
+  const items = sortCatalogue(data?.items ?? [], 'manual');
+  const positions = new Map(items.filter(item => item.status === 'PUBLISHED').map((item, index) => [item._id, index]));
   const term = query.trim().toLowerCase();
   const counts = { ALL: items.length, PUBLISHED: items.filter(item => item.status === 'PUBLISHED').length, DRAFT: items.filter(item => item.status === 'DRAFT').length, ARCHIVED: items.filter(item => item.status === 'ARCHIVED').length };
-  const visible = items.filter(item => (status === 'ALL' || item.status === status)
+  const visible = (sort === 'manual' ? items : sortCatalogue(items, sort)).filter(item => (status === 'ALL' || item.status === status)
     && [item.name, item.category?.name, item.slug].some(value => value?.toLowerCase().includes(term)));
+  const manual = sort === 'manual' && !term;
+  const move = async (index, delta) => {
+    if (moving || !manual || !positions.has(items[index + delta]?._id)) return;
+    const item = items[index];
+    setMoving(true);
+    try {
+      const { position } = await api(`/admin/products/${item._id}/position`, {
+        method: 'PATCH', body: { delta, neighbor: items[index + delta]._id },
+      });
+      qc.setQueryData(['admin', 'products'], { items: moveItem(items, index, delta) });
+      invalidate();
+      notify('success', `${item.name} moved to position ${position}.`);
+      globalThis.requestAnimationFrame(() => document.getElementById('catalogue-' + item._id)?.scrollIntoView({ block: 'nearest' }));
+    } catch (err) {
+      notify('error', err.message);
+      refetch();
+    } finally { setMoving(false); }
+  };
+  const deleted = () => {
+    const index = visible.findIndex(item => item._id === deleting._id);
+    const next = visible[index + 1] ?? visible[index - 1];
+    qc.setQueryData(['admin', 'products'], current => current && ({
+      ...current, items: current.items.filter(item => item._id !== deleting._id),
+    }));
+    setDeleting(null);
+    qc.removeQueries({ queryKey: ['product', deleting.slug] });
+    qc.invalidateQueries({ queryKey: ['quality'] });
+    invalidate();
+    notify('success', `${deleting.name} deleted.`);
+    globalThis.requestAnimationFrame(() => {
+      const target = next && document.getElementById('catalogue-' + next._id)?.querySelector('.catalogue-details');
+      (target || document.querySelector('.catalogue-search input'))?.focus();
+    });
+  };
+  const details = item => item.status === 'PUBLISHED'
+    ? <a className="catalogue-details" href={`/shop/${item.slug}`} target="_blank" rel="noreferrer" aria-label={`View ${item.name} (opens in a new tab)`}>{item.name}</a>
+    : <button type="button" className="catalogue-details" onClick={() => setEditing(item)}>{item.name}</button>;
   const packets = item => item.variants.reduce((sum, v) => sum + (v.active ? Math.max(0, v.onHand - v.reserved - v.allocated) : 0), 0);
-  const price = item => item.variants.length ? `From ${money(Math.min(...item.variants.map(v => v.sellingPrice)))}` : 'No variants';
-  const media = item => item.images?.[0]?.url ? <img src={item.images[0].url} alt="" loading="lazy"/> : <Package aria-hidden="true"/>;
-  const actions = item => <div className="catalogue-card-actions">
-    <button type="button" className="catalogue-act-edit" onClick={() => setEditing(item)}><Pencil size={16} aria-hidden="true"/>Edit</button>
-    {item.status === 'PUBLISHED' && <a className="catalogue-act-view" href={`/shop/${item.slug}`} target="_blank" rel="noreferrer"><Eye size={16} aria-hidden="true"/>View</a>}
-    {item.status === 'DRAFT' && <button type="button" className="catalogue-act-publish" onClick={() => publish(item, 'PUBLISHED')}><Send size={16} aria-hidden="true"/>Publish</button>}
-    {item.status === 'PUBLISHED' && <button type="button" className="catalogue-act-unpublish" onClick={() => publish(item, 'DRAFT')}><EyeOff size={16} aria-hidden="true"/>Unpublish</button>}
-    {item.status === 'ARCHIVED'
-      ? <button type="button" className="catalogue-act-restore" onClick={() => publish(item, 'DRAFT')}><RotateCcw size={16} aria-hidden="true"/>Restore</button>
-      : <button type="button" className="catalogue-archive" onClick={() => publish(item, 'ARCHIVED')}><Archive size={16} aria-hidden="true"/>Archive</button>}
-  </div>;
-  return <>
+  const price = item => item.variants.length ? `${item.variants.length > 1 ? 'From ' : ''}${money(Math.min(...item.variants.map(v => v.sellingPrice)))}` : 'No variants';
+  const statuses = [['ALL', 'All'], ['PUBLISHED', 'Published'], ['DRAFT', 'Draft'], ['ARCHIVED', 'Archived']]
+    .filter(([key]) => key !== 'ARCHIVED' || counts[key] || status === key);
+  const clearFilters = () => { setQuery(''); setStatus('ALL'); setSort('manual'); };
+  const actions = item => {
+    const published = item.status === 'PUBLISHED';
+    const archived = item.status === 'ARCHIVED';
+    const label = published ? 'Unpublish' : archived ? 'Restore' : 'Publish';
+    const Icon = published ? EyeOff : archived ? RotateCcw : Send;
+    return <div className="catalogue-tools">
+      {positions.has(item._id) && <MoveButtons name={item.name} index={positions.get(item._id)} count={positions.size}
+        disabled={moving || !manual} onMove={delta => move(positions.get(item._id), delta)}/>}
+      <div className="catalogue-card-actions">
+        <button type="button" className="catalogue-act-edit" title="Edit" aria-label={`Edit ${item.name}`} onClick={() => setEditing(item)}>
+          <Pencil size={16} aria-hidden="true"/><span>Edit</span>
+        </button>
+        <button type="button" className={`catalogue-act-${label.toLowerCase()}`} title={label} aria-label={`${label} ${item.name}`}
+          onClick={() => publish(item, published || archived ? 'DRAFT' : 'PUBLISHED')}>
+          <Icon size={16} aria-hidden="true"/><span>{label}</span>
+        </button>
+        <button type="button" className="catalogue-delete" aria-label={`Delete ${item.name}`} title="Delete product"
+          disabled={moving} onClick={() => setDeleting(item)}><Trash2 size={17} aria-hidden="true"/></button>
+      </div>
+    </div>;
+  };
+  return <div className="product-catalogue">
     <header className="catalogue-hero">
       <div className="catalogue-hero-copy">
-        <p className="catalogue-hero-eyebrow"><Package size={13} aria-hidden="true"/>CATALOGUE</p>
+        <p className="catalogue-hero-eyebrow"><Package size={14} aria-hidden="true"/>CATALOGUE</p>
         <h1>Products</h1>
-        <p className="catalogue-hero-text">Add, edit, and manage every product in your store.</p>
       </div>
-      <div className="catalogue-hero-side">
-        {data && <div className="catalogue-hero-stats">
-          {[['ALL', 'Total'], ['PUBLISHED', 'Published'], ['DRAFT', 'Draft'], ['ARCHIVED', 'Archived']].map(([key, label]) => <span key={key} className={`catalogue-hero-stat catalogue-hero-stat-${key.toLowerCase()}`}><b>{counts[key]}</b> {label}</span>)}
-        </div>}
-        <button className="primary catalogue-hero-action" onClick={() => setEditing('new')}><Plus aria-hidden="true"/>New product</button>
-      </div>
+      <p className="catalogue-hero-text">The first {displayLimits.productIds} published products appear on Home.</p>
+      <button className="primary catalogue-hero-action" onClick={() => setEditing('new')}><Plus aria-hidden="true"/>New product</button>
     </header>
-    <section className="catalogue-toolbar" aria-label="Product filters">
-      <label className="catalogue-search"><Search size={18} aria-hidden="true"/><input type="search" aria-label="Search products" placeholder="Search by name, category or slug" value={query} onChange={e => setQuery(e.target.value)}/></label>
+    <section className="product-filters" aria-label="Product filters">
+      <label className="catalogue-search">
+        <Search size={18} aria-hidden="true"/>
+        <input type="search" aria-label="Search products" placeholder="Search products" value={query} onChange={e => setQuery(e.target.value)}/>
+      </label>
       <div className="catalogue-filters" role="group" aria-label="Filter by status">
-        {[['ALL', 'All'], ['PUBLISHED', 'Published'], ['DRAFT', 'Draft'], ['ARCHIVED', 'Archived']].map(([key, label]) => <button key={key} type="button" className={status === key ? 'on' : ''} aria-pressed={status === key} onClick={() => setStatus(key)}>{label}<span>{counts[key]}</span></button>)}
+        {statuses.map(([key, label]) => <button key={key} type="button" className={status === key ? 'on' : ''}
+          aria-pressed={status === key} onClick={() => setStatus(key)}>{label}<span>{counts[key]}</span></button>)}
       </div>
+      <label className="product-status-select">
+        <select aria-label="Filter by status" value={status} onChange={e => setStatus(e.target.value)}>
+          {statuses.map(([key, label]) => <option key={key} value={key}>{label} ({counts[key]})</option>)}
+        </select>
+      </label>
+      <label className="catalogue-sortbar">
+        <ArrowUpDown size={16} aria-hidden="true"/>
+        <select aria-label="Sort products" value={sort} onChange={e => setSort(e.target.value)}>
+          <option value="manual">Store order</option>
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+          <option value="name">Name A–Z</option>
+        </select>
+      </label>
       <div className="catalogue-view" role="group" aria-label="Product layout">
-        <button type="button" className={view === 'list' ? 'on' : ''} aria-pressed={view === 'list'} onClick={() => setView('list')}><List size={17} aria-hidden="true"/>List</button>
-        <button type="button" className={view === 'grid' ? 'on' : ''} aria-pressed={view === 'grid'} onClick={() => setView('grid')}><LayoutGrid size={17} aria-hidden="true"/>Grid</button>
+        <button type="button" aria-label="List" title="List" aria-pressed={view === 'list'} onClick={() => setView('list')}><List size={19} aria-hidden="true"/></button>
+        <button type="button" aria-label="Grid" title="Grid" aria-pressed={view === 'grid'} onClick={() => setView('grid')}><LayoutGrid size={18} aria-hidden="true"/></button>
       </div>
     </section>
-    {isPending && <p role="status">Loading products…</p>}{isError && <button className="secondary" onClick={() => refetch()}>Retry loading products</button>}
+    {isPending && <p className="catalogue-empty" role="status">Loading products…</p>}
+    {isError && <button className="secondary" onClick={() => refetch()}>Retry loading products</button>}
     {data && <>
-      <p className="catalogue-count" role="status">Showing {visible.length} of {items.length} product{items.length === 1 ? '' : 's'}</p>
-      {visible.length ? (view === 'list' ? <div className="catalogue-list">
+      <p className="sr-only" role="status">{moving ? 'Saving order…' : `${visible.length} of ${items.length} products`}</p>
+      {!manual && !!visible.length && <div className="catalogue-summary">
+        <span>{visible.length} of {items.length} products</span>
+        <button className="catalogue-reset" onClick={() => { setQuery(''); setSort('manual'); }}>
+          {visible.some(item => positions.has(item._id)) ? 'Show store order to move products' : 'Clear search and sort'}
+        </button>
+      </div>}
+      {visible.length ? <div className={view === 'list' ? 'catalogue-list' : 'catalogue-grid'}>
+        {view === 'list' && <div className="catalogue-columns" aria-hidden="true">
+          <span>Product</span><span>Status</span><span>Price</span><span>Stock</span><span>Actions</span>
+        </div>}
         {visible.map(item => {
           const available = packets(item);
-          return <article className="catalogue-row" key={item._id}>
-            <div className="catalogue-row-thumb">{media(item)}</div>
-            <div className="catalogue-row-main">
-              <div className="catalogue-row-title"><strong>{item.name}</strong><span className={`catalogue-status catalogue-status-${item.status.toLowerCase()}`}>{item.status}</span></div>
+          return <article className={view === 'list' ? 'catalogue-row' : 'catalogue-card'} key={item._id} id={'catalogue-' + item._id}>
+            <div className={view === 'list' ? 'catalogue-row-thumb' : 'catalogue-thumb'}>
+              {item.images?.[0]?.url ? <img src={item.images[0].url} alt="" loading="lazy"/> : <Package aria-hidden="true"/>}
+            </div>
+            <div className={view === 'list' ? 'catalogue-row-title' : 'catalogue-title'}>
+              <strong>{details(item)}</strong>
               <small>{item.category?.name || 'Uncategorised'} · {item.variants.length} variant{item.variants.length === 1 ? '' : 's'}</small>
-              <div className="catalogue-row-facts"><span>{price(item)}</span><span className={available <= 0 ? 'is-empty' : ''}>{available} packets available</span></div>
+              <PublishedDate item={item}/>
             </div>
+            <div className="product-publication">
+              <span className={`catalogue-status catalogue-status-${item.status.toLowerCase()}`}>{statuses.find(([key]) => key === item.status)?.[1]}</span>
+            </div>
+            <span className="product-amount">{price(item)}</span>
+            <span className={`product-stock${available <= 0 ? ' is-empty' : ''}`}>
+              {available <= 0 ? 'Out of stock' : `${available} packet${available === 1 ? '' : 's'}`}
+            </span>
             {actions(item)}
           </article>;
         })}
-      </div> : <div className="catalogue-grid">
-        {visible.map(item => {
-          const available = packets(item);
-          return <article className="catalogue-card" key={item._id}>
-            <div className="catalogue-thumb">{media(item)}</div>
-            <div className="catalogue-card-head">
-              <div className="catalogue-title"><strong>{item.name}</strong><small>{item.category?.name || 'Uncategorised'} · {item.variants.length} variant{item.variants.length === 1 ? '' : 's'}</small></div>
-              <span className={`catalogue-status catalogue-status-${item.status.toLowerCase()}`}>{item.status}</span>
-            </div>
-            <dl className="catalogue-meta">
-              <div><dt>Price</dt><dd>{price(item)}</dd></div>
-              <div><dt>Packets available</dt><dd className={available <= 0 ? 'is-empty' : ''}>{available}</dd></div>
-            </dl>
-            {actions(item)}
-          </article>;
-        })}
-      </div>) : <div className="catalogue-empty"><Package size={28} aria-hidden="true"/><p>{items.length ? 'No products match this search or filter.' : 'No products yet. Add your first product.'}</p></div>}
+      </div> : <div className="catalogue-empty">
+        <Package size={28} aria-hidden="true"/><p>{items.length ? 'No products match this search or filter.' : 'No products yet. Add your first product.'}</p>
+        {items.length > 0 && <button className="secondary" onClick={clearFilters}>Clear filters</button>}
+      </div>}
     </>}
-  </>;
+    {deleting && <DeleteProductDialog item={deleting} onCancel={() => setDeleting(null)} onDeleted={deleted}/>}
+  </div>;
 }
-function OrderDetails({ order }) { const address = order.deliveryAddress || {}; const timeline = [...(order.timeline || [])].sort((a, b) => new Date(b.at) - new Date(a.at)); const addressLines = [address.recipient, address.phone, address.line1, address.line2, [address.city, address.state, address.postalCode].filter(Boolean).join(', '), address.country].filter(Boolean); return <div className="order-details"><section><h3>Customer</h3><p><b>{order.customerSnapshot?.name || address.recipient || 'Guest customer'}</b></p><p>{order.customerSnapshot?.email || 'No email provided'}</p><p>{order.customerSnapshot?.phone || address.phone || 'No mobile number provided'}</p></section><section><h3>Delivery address</h3>{addressLines.length ? addressLines.map((line, index) => <p key={`${line}-${index}`}>{line}</p>) : <p>No delivery address saved.</p>}</section><section><h3>Items</h3>{order.items?.map(item => <div className="order-detail-item" key={item._id || `${item.sku}-${item.variantId}`}><span><b>{item.name}</b><small>{item.variant} · SKU {item.sku}</small></span><span>{item.quantity} × {money(item.unitPrice)}<b>{money(item.lineTotal)}</b></span></div>)}<div className="order-detail-total"><span>Subtotal</span><b>{money(order.subtotal)}</b><span>Shipping</span><b>{money(order.shipping)}</b><span>Total</span><b>{money(order.total)}</b></div></section><section><h3>Payment</h3><p>{order.paymentMethod} · {order.paymentStatus}</p></section><section><h3>Shipment</h3>{order.shipment?.awb ? <><p><b>{order.shipment.courier}</b> · {order.shipment.awb}</p>{order.shipment.estimatedDelivery && <p>Estimated delivery: {new Date(order.shipment.estimatedDelivery).toLocaleDateString('en-IN')}</p>}{order.shipment.notes && <p>{order.shipment.notes}</p>}{order.shipment.trackingUrl && <a href={order.shipment.trackingUrl} target="_blank" rel="noreferrer">Open courier tracking</a>}</> : <p>No shipment details have been added.</p>}</section><section><h3>Order updates</h3><ol className="order-detail-timeline">{timeline.map((entry, index) => <li key={`${entry.status}-${entry.at}-${index}`}><b>{entry.status.replaceAll('_', ' ')}</b><span>{entry.note}</span><time>{new Date(entry.at).toLocaleString('en-IN')}</time></li>)}</ol></section></div> }
-function Orders(){const qc=useQueryClient(),{data}=useQuery({queryKey:['admin','orders'],queryFn:()=>api('/admin/orders?limit=100')});const[selected,setSelected]=useState(null);const next={PLACED:'CONFIRMED',CONFIRMED:'PROCESSING',PROCESSING:'PACKED',PACKED:'SHIPPED',SHIPPED:'OUT_FOR_DELIVERY',OUT_FOR_DELIVERY:'DELIVERED'};const move=withFeedback(async(o)=>{await api(`/admin/orders/${o._id}/status`,{method:'PATCH',body:{status:next[o.status]}});qc.invalidateQueries({queryKey:['admin','orders']});setSelected(current=>current?{...current,status:next[o.status],timeline:[...(current.timeline||[]),{status:next[o.status],note:'Status updated by store',at:new Date().toISOString()}]}:current)}, "Order status updated.");return <Page eyebrow="SALES" title="Orders"><section className="panel table">{data?.items.map(o=><div className="order-row" key={o._id}><button type="button" className="order-summary" onClick={()=>setSelected(o)} aria-label={`View details for ${o.orderNumber}`}><b>{o.orderNumber}</b><small>{o.customerSnapshot?.name || o.deliveryAddress?.recipient || 'Guest customer'} · {o.customerSnapshot?.phone || o.deliveryAddress?.phone || 'No phone'}</small><small>{o.items.map(x=>`${x.name} (${x.quantity})`).join(', ')}</small><span>View details</span></button><em>{o.status.replaceAll('_',' ')}</em><strong>{money(o.total)}</strong>{next[o.status]?<button className="secondary" onClick={()=>move(o)}>Mark {next[o.status].replaceAll('_',' ')}</button>:<span/>}</div>)}{!data?.items.length&&<p className="muted">No orders yet.</p>}</section>{selected&&<Modal title={`Order · ${selected.orderNumber}`} onClose={()=>setSelected(null)}><OrderDetails order={selected}/></Modal>}</Page>}
+function OrderDetails({ order }) { const address = order.deliveryAddress || {}; const timeline = [...(order.timeline || [])].sort((a, b) => new Date(b.at) - new Date(a.at)); const addressLines = [address.recipient, address.phone, address.line1, address.line2, [address.city, address.state, address.postalCode].filter(Boolean).join(', '), address.country].filter(Boolean); return <div className="order-details"><section><h3>Customer</h3><p><b>{order.customerSnapshot?.name || address.recipient || 'Guest customer'}</b></p><p>{order.customerSnapshot?.email || 'No email provided'}</p><p>{order.customerSnapshot?.phone || address.phone || 'No mobile number provided'}</p></section><section><h3>Delivery address</h3>{addressLines.length ? addressLines.map((line, index) => <p key={`${line}-${index}`}>{line}</p>) : <p>No delivery address saved.</p>}</section><section><h3>Items</h3>{order.items?.map(item => <div className="order-detail-item" key={item._id || `${item.sku}-${item.variantId}`}><span className="order-detail-goods"><span className="order-detail-thumb">{item.image ? <img src={item.image} alt="" loading="lazy"/> : <Package size={16} aria-hidden="true"/>}</span><span><b>{item.name}</b><small>{item.variant} · SKU {item.sku}</small></span></span><span>{item.quantity} × {money(item.unitPrice)}<b>{money(item.lineTotal)}</b></span></div>)}<div className="order-detail-total"><span>Subtotal</span><b>{money(order.subtotal)}</b><span>Shipping</span><b>{money(order.shipping)}</b><span>Total</span><b>{money(order.total)}</b></div></section><section><h3>Payment</h3><p>{order.paymentMethod} · {order.paymentStatus}</p></section><section><h3>Shipment</h3>{order.shipment?.awb ? <><p><b>{order.shipment.courier}</b> · {order.shipment.awb}</p>{order.shipment.estimatedDelivery && <p>Estimated delivery: {new Date(order.shipment.estimatedDelivery).toLocaleDateString('en-IN')}</p>}{order.shipment.notes && <p>{order.shipment.notes}</p>}{order.shipment.trackingUrl && <a href={order.shipment.trackingUrl} target="_blank" rel="noreferrer">Open courier tracking</a>}</> : <p>No shipment details have been added.</p>}</section><section><h3>Order updates</h3><ol className="order-detail-timeline">{timeline.map((entry, index) => <li key={`${entry.status}-${entry.at}-${index}`}><b>{entry.status.replaceAll('_', ' ')}</b><span>{entry.note}</span><time>{new Date(entry.at).toLocaleString('en-IN')}</time></li>)}</ol></section></div> }
+function Orders() {
+  const { name: storeName } = useStoreSite();
+  const qc = useQueryClient();
+  const { data, isPending } = useQuery({ queryKey: ['admin', 'orders'], queryFn: () => api('/admin/orders?limit=100') });
+  const [selected, setSelected] = useState(null);
+  const next = { PLACED: 'CONFIRMED', CONFIRMED: 'PROCESSING', PROCESSING: 'PACKED', PACKED: 'SHIPPED', SHIPPED: 'OUT_FOR_DELIVERY', OUT_FOR_DELIVERY: 'DELIVERED' };
+  const move = withFeedback(async o => {
+    await api(`/admin/orders/${o._id}/status`, { method: 'PATCH', body: { status: next[o.status] } });
+    qc.invalidateQueries({ queryKey: ['admin', 'orders'] });
+    setSelected(current => current ? { ...current, status: next[o.status], timeline: [...(current.timeline || []), { status: next[o.status], note: 'Status updated by store', at: new Date().toISOString() }] } : current);
+  }, 'Order status updated.');
+  const items = data?.items ?? [];
+  return <Page eyebrow="SALES" title="Orders" action={data && <span className="orders-count">{items.length} {items.length === 1 ? 'order' : 'orders'}</span>}>
+    {isPending && <p role="status">Loading orders…</p>}
+    {data && !items.length && <div className="orders-empty"><ClipboardList size={28} aria-hidden="true"/><p className="muted">No orders yet. New customer orders will appear here.</p></div>}
+    {items.length > 0 && <div className="orders-list">
+      {items.map(o => <article className="order-item" key={o._id}>
+        <button type="button" className="order-summary" onClick={() => setSelected(o)} aria-label={`View details for ${o.orderNumber}`}>
+          <span className="order-summary-head"><b>{o.orderNumber}</b><small>{o.customerSnapshot?.name || o.deliveryAddress?.recipient || 'Guest customer'} · {o.customerSnapshot?.phone || o.deliveryAddress?.phone || 'No phone'}</small></span>
+          <span className="order-goods">
+            <span className="order-thumbs">
+              {o.items.slice(0, 4).map((x, index) => <span className="order-thumb" key={x._id || `${x.sku}-${x.variantId}-${index}`} title={`${x.name} (${x.quantity})`}>
+                {x.image ? <img src={x.image} alt={x.name} loading="lazy"/> : <Package size={14} aria-hidden="true"/>}
+              </span>)}
+              {o.items.length > 4 && <span className="order-thumb-more">+{o.items.length - 4}</span>}
+            </span>
+            <small className="order-summary-items">{o.items.map(x => `${x.name} (${x.quantity})`).join(', ')}</small>
+          </span>
+          <span className="order-summary-link">View details</span>
+        </button>
+        <span className={`order-state order-state-${o.status.toLowerCase()}`}>{o.status.replaceAll('_', ' ')}</span>
+        <strong className="order-amount">{money(o.total)}</strong>
+        {next[o.status] ? <button type="button" className="secondary order-advance" onClick={() => move(o)}>Mark {next[o.status].replaceAll('_', ' ')}</button> : <span className="order-done">Final status</span>}
+      </article>)}
+    </div>}
+    {selected && <Modal title={`Order · ${selected.orderNumber}`} onClose={() => setSelected(null)} actions={<button type="button" className="modal-print" onClick={() => printReceipt(selected, storeName)}><Printer size={15} aria-hidden="true"/>Print receipt</button>}><OrderDetails order={selected}/></Modal>}
+  </Page>;
+}
 function Shipping(){const qc=useQueryClient(),{data}=useQuery({queryKey:['admin','shipping'],queryFn:()=>api('/admin/orders?limit=100')});const[editing,setEditing]=useState(null),[v,setV]=useState({courier:'',awb:'',trackingUrl:'',notes:''});const save=withFeedback(async e=>{e.preventDefault();await api(`/admin/orders/${editing._id}/shipment`,{method:'PATCH',body:{...v, trackingUrl:v.trackingUrl || undefined}});qc.invalidateQueries({queryKey:['admin','shipping']});setEditing(null)}, "Shipment saved.");return <Page eyebrow="FULFILMENT" title="Manual shipping"><p className="intro">No courier integration is connected. Enter the external courier details after packing; customers will see only the details you enter.</p><section className="panel table">{data?.items.filter(x=>['PACKED','SHIPPED','OUT_FOR_DELIVERY'].includes(x.status)).map(x=><div className="order-row" key={x._id}><div><b>{x.orderNumber}</b><small>{x.customerSnapshot?.name} · {x.status.replaceAll('_',' ')}</small></div><span>{x.shipment?.awb?`${x.shipment.courier} · ${x.shipment.awb}`:'No shipment details'}</span><button className="secondary" onClick={()=>{setEditing(x);setV({courier:x.shipment?.courier||'',awb:x.shipment?.awb||'',trackingUrl:x.shipment?.trackingUrl||'',notes:x.shipment?.notes||''})}}>{x.shipment?.awb?'Edit':'Add'} shipment</button></div>)}</section>{editing&&<Modal title={`Shipment · ${editing.orderNumber}`} onClose={()=>setEditing(null)}><form onSubmit={save}>{[['courier','Courier company'],['awb','AWB / tracking reference'],['trackingUrl','Tracking URL'],['notes','Shipment notes']].map(([key,label])=><label key={key}>{label}<input required={key==='courier'||key==='awb'} type={key==='trackingUrl'?'url':'text'} value={v[key]} onChange={e=>setV({...v,[key]:e.target.value})}/></label>)}<button className="primary">Save shipment</button></form></Modal>}</Page>}
 function Quality(){const qc=useQueryClient(),[tab,setTab]=useState('lab-reports'),{data}=useQuery({queryKey:['admin','quality',tab],queryFn:()=>api(`/admin/${tab}`)});const[open,setOpen]=useState(false),[v,setV]=useState({title:'',laboratoryName:'',issuingAuthority:'',status:'DRAFT',documentUrl:''});const save=withFeedback(async e=>{e.preventDefault();await api(`/admin/${tab}`,{method:'POST',body:{...v, documentUrl:v.documentUrl || undefined}});qc.invalidateQueries({queryKey:['admin','quality',tab]});setOpen(false)}, "Quality document saved.");return <Page eyebrow="CONTENT" title="Quality documents" action={<button className="primary" onClick={()=>setOpen(true)}><Plus/>Add document</button>}><div className="tabs"><button className={tab==='lab-reports'?'on':''} onClick={()=>setTab('lab-reports')}>Laboratory reports</button><button className={tab==='certificates'?'on':''} onClick={()=>setTab('certificates')}>Certificates</button></div><section className="panel table">{data?.items.map(x=><div className="row" key={x._id}><span><b>{x.title}</b><small>{x.laboratoryName||x.issuingAuthority||'No authority entered'}</small></span><em>{x.status}</em>{x.documentUrl?<a href={x.documentUrl} target="_blank" rel="noreferrer">Preview</a>:<span className="muted">No upload URL</span>}</div>)}</section>{open&&<Modal title={`Add ${tab==='lab-reports'?'laboratory report':'certificate'}`} onClose={()=>setOpen(false)}><form onSubmit={save}><label>Title<input required value={v.title} onChange={e=>setV({...v,title:e.target.value})}/></label><label>{tab==='lab-reports'?'Laboratory name':'Issuing authority'}<input value={tab==='lab-reports'?v.laboratoryName:v.issuingAuthority} onChange={e=>setV({...v,[tab==='lab-reports'?'laboratoryName':'issuingAuthority']:e.target.value})}/></label><label>Document URL (configured media storage)<input type="url" value={v.documentUrl} onChange={e=>setV({...v,documentUrl:e.target.value})}/></label><label>Status<select value={v.status} onChange={e=>setV({...v,status:e.target.value})}><option>DRAFT</option><option>PUBLISHED</option><option>ARCHIVED</option></select></label><button className="primary">Save document</button></form></Modal>}</Page>}
 function Coupons(){const qc=useQueryClient(),{data}=useQuery({queryKey:['admin','coupons'],queryFn:()=>api('/admin/coupons')});const[v,setV]=useState({code:'',type:'PERCENTAGE',value:10,minimumSpend:0,active:true});const save=withFeedback(async e=>{e.preventDefault();await api('/admin/coupons',{method:'POST',body:{...v,value:+v.value,minimumSpend:+v.minimumSpend}});qc.invalidateQueries({queryKey:['admin','coupons']});setV({code:'',type:'PERCENTAGE',value:10,minimumSpend:0,active:true})}, "Coupon created.");return <Page eyebrow="MARKETING" title="Coupons"><div className="two"><section className="panel"><h2>Create coupon</h2><form onSubmit={save}><label>Code<input required value={v.code} onChange={e=>setV({...v,code:e.target.value})}/></label><label>Discount type<select value={v.type} onChange={e=>setV({...v,type:e.target.value})}><option>PERCENTAGE</option><option>FIXED</option></select></label><label>Value {v.type==='FIXED'?'(paise)':'(%)'}<input type="number" value={v.value} onChange={e=>setV({...v,value:e.target.value})}/></label><label>Minimum spend (paise)<input type="number" value={v.minimumSpend} onChange={e=>setV({...v,minimumSpend:e.target.value})}/></label><button className="primary">Create coupon</button></form></section><section className="panel"><h2>Current coupons</h2>{data?.items.map(x=><div className="row" key={x._id}><span><b>{x.code}</b><small>{x.type==='FIXED'?money(x.value):`${x.value}%`} off</small></span><em>{x.active?'Active':'Inactive'}</em><strong>{x.uses} uses</strong></div>)}</section></div></Page>}

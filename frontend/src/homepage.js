@@ -7,7 +7,7 @@ export function publicLink(value) {
   }
 }
 
-export const displayLimits = { productIds: 6, reportIds: 3, certificateIds: 3, reviewIds: 6 };
+export const displayLimits = { productIds: 8, reportIds: 3, certificateIds: 3, reviewIds: 6 };
 export const contactKeys = ['supportPhone', 'supportWhatsApp', 'supportEmail'];
 export const qualityKeys = ['reports', 'certificates'];
 

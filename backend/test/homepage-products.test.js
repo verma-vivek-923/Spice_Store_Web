@@ -6,7 +6,7 @@ import { Product } from '../src/models/index.js';
 afterEach(() => vi.restoreAllMocks());
 
 it('looks up homepage products across the catalogue without exposing unpublished products', async () => {
-  const ids = ['1'.repeat(24), '2'.repeat(24)];
+  const ids = Array.from({ length: 8 }, (_, i) => String(i + 1).repeat(24));
   const query = {
     populate: vi.fn().mockReturnThis(),
     sort: vi.fn().mockReturnThis(),
@@ -25,7 +25,7 @@ it('looks up homepage products across the catalogue without exposing unpublished
 
 it('rejects invalid or oversized homepage product lists before querying', async () => {
   vi.spyOn(Product, 'find');
-  for (const ids of ['bad-id', '', Array(7).fill('1'.repeat(24)).join(',')]) {
+  for (const ids of ['bad-id', '', Array(9).fill('1'.repeat(24)).join(',')]) {
     await request(app).get('/api/v1/products').query({ ids }).expect(422);
   }
   expect(Product.find).not.toHaveBeenCalled();

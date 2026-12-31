@@ -9,7 +9,7 @@ import { contactKeys, moveItem, orderedKeys, qualityKeys } from './homepage.js';
 import { MoveButtons, Showcase } from './ContentItems.jsx';
 
 const sections = [
-  ['branding', Store, 'App name & logo', 'Set the name and logo shown in the store header.'],
+  ['branding', Store, 'App name & logo', 'Set the name and logo for the storefront and admin dashboard.'],
   ['announcement', PanelTop, 'Announcement bar', 'The small message at the very top of the storefront.'],
   ['hero', Sparkles, 'Hero', 'Create, edit, reorder, or remove homepage hero slides.'],
   ['benefits', ShieldCheck, 'Top benefits', 'The reassurance row below the hero.'],

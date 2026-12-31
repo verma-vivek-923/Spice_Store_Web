@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Eye, EyeOff, Leaf, LockKeyhole, Mail, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck } from 'lucide-react';
+import { StoreBrand } from './StoreIdentity.jsx';
 import { request } from './api.js';
 import { notify } from './notifications.js';
 
@@ -43,7 +44,7 @@ export default function AdminLogin({ onLogin }) {
   return <main className="admin-signin grid min-h-dvh place-items-center bg-[#eeeee6]">
     <div className="signin-frame grid w-full max-w-[65rem] grid-cols-1 rounded-3xl border border-[#d8ddd3] bg-[#fffdf7] md:min-h-[min(37rem,calc(100dvh-var(--signin-gutter)-var(--signin-gutter)))] md:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)]">
       <div className="signin-brand-pane flex min-w-0 flex-col justify-between gap-[clamp(1rem,4dvh,2rem)] rounded-t-[calc(1.5rem-1px)] p-[clamp(1rem,4dvh,3rem)] md:rounded-bl-[calc(1.5rem-1px)] md:rounded-tr-none">
-        <div className="signin-brand"><span><Leaf size={21} aria-hidden="true" /></span> Spice &amp; Stem</div>
+        <div className="admin-brand"><StoreBrand/></div>
         <div className="hidden md:block">
           <p className="signin-kicker">Store operations</p>
           <p className="signin-display">Behind the<br /> spice cabinet.</p>

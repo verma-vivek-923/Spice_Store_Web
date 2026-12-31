@@ -321,10 +321,10 @@ function Products() {
             <div className={view === 'list' ? 'catalogue-row-title' : 'catalogue-title'}>
               <strong>{details(item)}</strong>
               <small>{item.category?.name || 'Uncategorised'} · {item.variants.length} variant{item.variants.length === 1 ? '' : 's'}</small>
+              <PublishedDate item={item}/>
             </div>
             <div className="product-publication">
               <span className={`catalogue-status catalogue-status-${item.status.toLowerCase()}`}>{statuses.find(([key]) => key === item.status)?.[1]}</span>
-              <PublishedDate item={item}/>
             </div>
             <span className="product-amount">{price(item)}</span>
             <span className={`product-stock${available <= 0 ? ' is-empty' : ''}`}>

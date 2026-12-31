@@ -1824,10 +1824,13 @@
   .catalogue-details::after { content: ''; position: absolute; inset: 0; z-index: 1; cursor: pointer; border-radius: .85rem; }
   .catalogue-details:focus-visible::after { outline: 2px solid var(--moss); outline-offset: -3px; }
   .catalogue-details:hover { color: var(--moss); }
-  .catalogue-row-title small, .catalogue-title small, .catalogue-date {
+  .catalogue-row-title small, .catalogue-title small {
     font-size: .8125rem; line-height: 1.45; color: #706257; font-weight: 500;
   }
-  .catalogue-date { display: inline-flex; gap: .3rem; align-items: center; font-variant-numeric: tabular-nums; }
+  .catalogue-date {
+    display: inline-flex; gap: .3rem; align-items: center; color: #8a7c70;
+    font-size: .69rem; font-weight: 500; line-height: 1.4; font-variant-numeric: tabular-nums;
+  }
   .catalogue-date svg { flex: none; }
   .product-publication .catalogue-status {
     display: inline-flex; align-items: center; gap: .38rem; border-radius: 999px; padding: .22rem .55rem;
@@ -1901,15 +1904,16 @@
     .product-filters .catalogue-filters { display: none; }
     .product-filters .product-status-select { display: flex; padding-left: .4rem; }
     .catalogue-row { grid-template-columns: 3.25rem minmax(0,1fr) 6rem; gap: .25rem .5rem; padding: .75rem; }
-    .catalogue-row-thumb { grid-area: 1 / 1 / 3; align-self: start; }
+    .catalogue-row-thumb { grid-area: 1 / 1 / 4; align-self: start; }
     .catalogue-row-title, .catalogue-row .product-publication { display: contents; }
     .catalogue-row-title strong { grid-area: 1 / 2; }
     .catalogue-row-title small { grid-area: 2 / 2; align-self: start; text-wrap: pretty; }
     .catalogue-row .catalogue-status { grid-area: 1 / 3; place-self: start end; }
-    .catalogue-row .catalogue-date { grid-area: 2 / 3; place-self: start end; text-align: right; }
-    .catalogue-row :is(.catalogue-date, .catalogue-row-title small) { font-size: .78rem; }
-    .catalogue-row .product-amount { grid-area: 3 / 1 / auto / 3; }
-    .catalogue-row .product-stock { grid-area: 3 / 3; }
+    .catalogue-row .catalogue-date { grid-area: 3 / 2; align-self: start; justify-self: start; text-align: left; }
+    .catalogue-row .catalogue-row-title small { font-size: .78rem; }
+    .catalogue-row .catalogue-date { font-size: .66rem; }
+    .catalogue-row .product-amount { grid-area: 4 / 1 / auto / 3; }
+    .catalogue-row .product-stock { grid-area: 4 / 3; }
     .catalogue-row .catalogue-tools { margin-top: .2rem; padding-top: .45rem; }
     .catalogue-row .catalogue-card-actions button:not(.catalogue-delete) { padding-inline: .4rem; }
     .product-filters input::placeholder { font-size: .88rem; }

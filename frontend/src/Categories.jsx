@@ -3,11 +3,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { FolderTree, Package, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { request } from './api.js';
+import { useSingleFlight, Skeleton, Spinner } from './Loading.jsx';
 import { notify } from './notifications.js';
 
 const statuses = { PUBLISHED: 'Published', DRAFT: 'Draft', ARCHIVED: 'Archived' };
 
 function CategoryDialog({ category, deleting, onClose, onSaved }) {
+  const once = useSingleFlight();
   const client = useQueryClient();
   const dialog = useRef(null);
   const [saving, setSaving] = useState(false);
@@ -52,7 +54,7 @@ function CategoryDialog({ category, deleting, onClose, onSaved }) {
     aria-describedby={deleting ? 'category-warning' : undefined}
     onCancel={event => { event.preventDefault(); if (!saving) onClose(); }}
     onClick={event => { if (!saving && event.target === event.currentTarget) onClose(); }}>
-    <form onSubmit={save} aria-busy={saving}>
+    <form onSubmit={once(save)} aria-busy={saving}>
       <div className="category-dialog-head">
         <h2 id="category-title">{title}</h2>
         <button type="button" disabled={saving} onClick={onClose} aria-label="Close"><X size={20} aria-hidden="true"/></button>
@@ -82,8 +84,8 @@ function CategoryDialog({ category, deleting, onClose, onSaved }) {
         <button type="button" className="secondary" disabled={saving} onClick={onClose}>Cancel</button>
         {inUse ? <Link className="primary" to="/admin/catalogue" state={{ categorySearch: category.name }}>View products</Link>
           : deleting ? <button type="submit" className="primary category-confirm" disabled={saving}>
-            <Trash2 size={16} aria-hidden="true"/>{saving ? 'Deleting…' : 'Delete category'}
-          </button> : <button type="submit" className="primary" disabled={saving}>{saving ? 'Saving…' : 'Save category'}</button>}
+            {saving ? <Spinner/> : <Trash2 size={16} aria-hidden="true"/>}{saving ? 'Deleting…' : 'Delete category'}
+          </button> : <button type="submit" className="primary" disabled={saving} aria-busy={saving}>{saving && <Spinner/>}{saving ? 'Saving…' : 'Save category'}</button>}
       </div>
     </form>
   </dialog>;
@@ -112,7 +114,7 @@ export default function Categories() {
       client.setQueryData(['admin', 'categories'], current => current && ({
         ...current, items: current.items.filter(item => item._id !== editor.category._id),
       }));
-      requestAnimationFrame(() => {
+      globalThis.requestAnimationFrame(() => {
         const target = next && document.getElementById(`edit-category-${next._id}`);
         (target || newCategory.current)?.focus();
       });
@@ -134,7 +136,7 @@ export default function Categories() {
         <Plus aria-hidden="true"/>New category
       </button>
     </header>
-    {isPending && <p className="catalogue-empty" role="status">Loading categories…</p>}
+    {isPending && <Skeleton label="Loading categories" count={5}/>}
     {isError && <div className="catalogue-empty">
       <p>Couldn’t load categories.</p>
       <button className="secondary" onClick={() => refetch()}>Try again</button>
@@ -152,7 +154,7 @@ export default function Categories() {
             const count = key === 'ALL' ? matches.length : matches.filter(item => item.status === key).length;
             return <button type="button" key={key} aria-pressed={status === key}
               className={status === key ? 'on' : ''} onClick={() => setStatus(key)}>
-              {label}<span>{count}</span>
+              {label}<span>{isPending ? '…' : count}</span>
             </button>;
           })}
         </div>

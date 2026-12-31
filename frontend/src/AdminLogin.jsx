@@ -5,7 +5,10 @@ import { StoreBrand } from './StoreIdentity.jsx';
 import { request } from './api.js';
 import { notify } from './notifications.js';
 
+import { useSingleFlight, Spinner } from './Loading.jsx';
+
 export default function AdminLogin({ onLogin }) {
+  const once = useSingleFlight();
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [invalidField, setInvalidField] = useState(null);
@@ -58,7 +61,7 @@ export default function AdminLogin({ onLogin }) {
           <p className="signin-kicker admin-access-label"><ShieldCheck size={16} aria-hidden="true" /> Staff access only</p>
           <h1>Admin sign in</h1>
           <p className="signin-description">Use your administrator account to continue.</p>
-          <form onSubmit={submit} noValidate aria-busy={busy}>
+          <form onSubmit={once(submit)} noValidate aria-busy={busy}>
             <div className="signin-field">
               <label htmlFor="admin-email">Email address</label>
               <div className="signin-input">
@@ -78,7 +81,7 @@ export default function AdminLogin({ onLogin }) {
                 </button>
               </div>
             </div>
-            <button className="signin-submit" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in to admin'}<ArrowRight size={18} aria-hidden="true" /></button>
+            <button className="signin-submit" type="submit" disabled={busy} aria-busy={busy}>{busy ? 'Signing in…' : 'Sign in to admin'}{busy ? <Spinner/> : <ArrowRight size={18} aria-hidden="true" />}</button>
           </form>
         </div>
       </div>

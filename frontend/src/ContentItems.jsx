@@ -4,6 +4,8 @@ import { ArrowDown, ArrowUp, Check, ExternalLink, FileText, Image, Search, Star,
 import { request } from './api.js';
 import { displayLimits, moveItem, publicLink } from './homepage.js';
 
+import { LoadingImage, Skeleton, Spinner } from './Loading.jsx';
+
 function EditorDialog({ title, children, onClose }) {
   const dialog = useRef(null);
   const titleId = useId();
@@ -19,10 +21,10 @@ function EditorDialog({ title, children, onClose }) {
   </dialog>;
 }
 
-export function MoveButtons({ index, count, name, onMove, disabled }) {
+export function MoveButtons({ index, count, name, onMove, disabled, pending }) {
   return <div className="content-move">
-    <button type="button" title="Move up" aria-label={`Move ${name} up`} disabled={disabled || index === 0} onClick={() => onMove(-1)}><ArrowUp size={17} /></button>
-    <button type="button" title="Move down" aria-label={`Move ${name} down`} disabled={disabled || index === count - 1} onClick={() => onMove(1)}><ArrowDown size={17} /></button>
+    <button type="button" title="Move up" aria-label={`Move ${name} up`} disabled={disabled || index === 0} onClick={() => onMove(-1)}>{pending === -1 ? <Spinner label="Moving up"/> : <ArrowUp size={17} />}</button>
+    <button type="button" title="Move down" aria-label={`Move ${name} down`} disabled={disabled || index === count - 1} onClick={() => onMove(1)}>{pending === 1 ? <Spinner label="Moving down"/> : <ArrowDown size={17} />}</button>
   </div>;
 }
 
@@ -55,7 +57,7 @@ function describe(item, Icon) {
   return {
     title: item.name || item.title || item.reviewerName,
     description: item.category?.name || item.shortDescription || item.laboratoryName || item.issuingAuthority || item.content,
-    media: item.images?.[0]?.url ? <img src={item.images[0].url} loading="lazy" alt="" /> : <Icon aria-hidden="true" />,
+    media: item.images?.[0]?.url ? <LoadingImage src={item.images[0].url} loading="lazy" alt="" /> : <Icon aria-hidden="true" />,
   };
 }
 
@@ -126,7 +128,7 @@ export function Showcase({ field, ids, onChange, hidden, children }) {
       </div>
     </div>
     {hidden && <p className="picker-warning">Hidden by store settings. <a href="/admin/settings" target="_blank" rel="noreferrer">Enable visibility</a> to show these items.</p>}
-    {isPending ? <p role="status">Loading {source.label.toLowerCase()}…</p> : isError ?
+    {isPending ? <Skeleton label={`Loading ${source.label.toLowerCase()}`}/> : isError ?
       <button type="button" className="secondary" onClick={() => refetch()}>Retry loading {source.label.toLowerCase()}</button> :
       <>
         {order.map((id, index) => {

@@ -9,13 +9,15 @@ import PhoneInput from './PhoneInput.jsx';
 const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0 });
 const money = paise => rupees.format(paise / 100);
 
+import { LoadingImage, useSingleFlight, AsyncButton, Skeleton, Spinner } from './Loading.jsx';
+
 function OrderLine({ item }) {
   const { product, variant, quantity, lineTotal } = item;
   const [failed, setFailed] = useState(false);
   const src = variant.image || product.images?.[0]?.url;
   return <li className="checkout-item">
     <div className="checkout-photo">
-      {src && !failed ? <img src={src} alt={product.name} width="80" height="80" onError={() => setFailed(true)}/>
+      {src && !failed ? <LoadingImage src={src} alt={product.name} width="80" height="80" onError={() => setFailed(true)}/>
         : <Package aria-hidden="true"/>}
     </div>
     <div>
@@ -44,6 +46,7 @@ function AddressFields({ user }) {
 }
 
 function Delivery({ user, addresses, selectedId, onSelect, editing, setEditing, busy, place }) {
+  const once = useSingleFlight();
   const client = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -74,7 +77,7 @@ function Delivery({ user, addresses, selectedId, onSelect, editing, setEditing, 
       {user && !editing && <button type="button" className="checkout-link" disabled={busy}
         onClick={() => setEditing(true)}><Plus size={16} aria-hidden="true"/>Add address</button>}
     </div>
-    <form id={editing ? 'save-address' : 'checkout-order'} onSubmit={saveOrOrder}>
+    <form id={editing ? 'save-address' : 'checkout-order'} onSubmit={once(saveOrOrder)}>
       <fieldset disabled={busy || saving}>
         <legend className="sr-only">Delivery address</legend>
         {user && !editing ? addresses.map(address =>
@@ -91,7 +94,7 @@ function Delivery({ user, addresses, selectedId, onSelect, editing, setEditing, 
           </label>) : <AddressFields user={user}/>}
         {error && <p role="alert">{error}</p>}
         {editing && <div className="address-buttons">
-          <button type="submit" className="button saffron">{saving ? 'Saving…' : 'Save and use address'}</button>
+          <button type="submit" className="button saffron" aria-busy={saving}>{saving && <Spinner/>}{saving ? 'Saving…' : 'Save and use address'}</button>
           {addresses.length > 0 && <button type="button" className="checkout-link" onClick={() => {
             setEditing(false);
             setError('');
@@ -103,6 +106,7 @@ function Delivery({ user, addresses, selectedId, onSelect, editing, setEditing, 
 }
 
 function OrderReview({ cart, user, refresh }) {
+  const once = useSingleFlight();
   const navigate = useNavigate();
   const [addressId, setAddressId] = useState('');
   const [adding, setAdding] = useState(false);
@@ -150,8 +154,8 @@ function OrderReview({ cart, user, refresh }) {
       const body = { ...delivery, paymentMethod: 'COD', couponCode: applied?.code, expectedTotal: total };
       const { order } = await request('/orders/checkout', { method: 'POST', body });
       try {
-        sessionStorage.setItem('ss:last-order', JSON.stringify(order));
-        sessionStorage.setItem('ss:order-anim', order._id);
+        globalThis.sessionStorage.setItem('ss:last-order', JSON.stringify(order));
+        globalThis.sessionStorage.setItem('ss:order-anim', order._id);
       } catch { /* storage can be blocked */ }
       navigate(`/confirmation/${order._id}`, { state: order });
       await refresh();
@@ -162,7 +166,9 @@ function OrderReview({ cart, user, refresh }) {
         setCode(applied?.code || '');
         if (error.code === 'TOTAL_CHANGED') await refresh();
       }
-      setOrderError(error.message);
+      setOrderError(error.code === 'TIMEOUT'
+        ? 'Confirmation timed out. Check your orders or email before placing another order.'
+        : error.message);
     } finally {
       setPending('');
     }
@@ -177,15 +183,15 @@ function OrderReview({ cart, user, refresh }) {
         </div>
         <ul>{cart.items.map(item => <OrderLine item={item} key={item.variant._id}/>)}</ul>
       </section>
-      {user && addressQuery.isLoading ? <p role="status">Loading saved addresses…</p>
+      {user && addressQuery.isLoading ? <Skeleton count={2} label="Loading saved addresses"/>
         : user && addressQuery.isError && !addressQuery.data
           ? <button className="checkout-link" onClick={() => addressQuery.refetch()}>Retry loading addresses</button>
           : <Delivery user={user} addresses={addresses} selectedId={selected?._id} onSelect={setAddressId}
-            editing={editing} setEditing={setAdding} busy={busy} place={place}/>}
+            editing={editing} setEditing={setAdding} busy={busy} place={once(place)}/>}
     </div>
     <aside className="checkout-panel checkout-bill" aria-label="Order summary">
       <h2>Order summary</h2>
-      <form className="checkout-coupon" onSubmit={applyCoupon}>
+      <form className="checkout-coupon" onSubmit={once(applyCoupon)}>
         <label htmlFor={applied ? undefined : 'coupon'}><TicketPercent size={18} aria-hidden="true"/>Coupon code</label>
         {applied ? <div className="coupon-success">
           <span role="status"><Check size={17} aria-hidden="true"/>{applied.code} applied</span>
@@ -194,7 +200,7 @@ function OrderReview({ cart, user, refresh }) {
           <input id="coupon" autoComplete="off" value={code} placeholder="Enter code" disabled={busy}
             aria-invalid={!!couponError} aria-describedby={couponError ? 'coupon-error' : undefined}
             onChange={event => { setCode(event.target.value); setCouponError(''); }}/>
-          <button className="button button-outline" disabled={busy}>{pending === 'coupon' ? 'Checking…' : 'Apply'}</button>
+          <button className="button button-outline" disabled={busy} aria-busy={pending === 'coupon'}>{pending === 'coupon' && <Spinner/>}{pending === 'coupon' ? 'Checking…' : 'Apply'}</button>
         </div>}
         {couponError && <p id="coupon-error" role="alert">{couponError}</p>}
       </form>
@@ -205,11 +211,11 @@ function OrderReview({ cart, user, refresh }) {
         <div className="checkout-total"><dt>Order total</dt><dd>{priced ? money(total) : '—'}</dd></div>
       </dl>
       <p className="checkout-payment"><Banknote aria-hidden="true"/>Cash on delivery</p>
-      {!priced && <button className="checkout-link" onClick={refresh}>Retry loading delivery charges</button>}
+      {!priced && <AsyncButton className="checkout-link" onClick={refresh} progress="Checking delivery…">Retry loading delivery charges</AsyncButton>}
       {editing && <p className="checkout-help">Save your delivery address to place the order.</p>}
       {orderError && <p role="alert">{orderError}</p>}
-      <button type="submit" form="checkout-order" className="button saffron checkout-submit" disabled={busy || editing || !priced}>
-        {pending === 'order' ? 'Placing order…' : 'Place order'} <ArrowRight size={18} aria-hidden="true"/>
+      <button type="submit" form="checkout-order" className="button saffron checkout-submit" aria-busy={pending === 'order'} disabled={busy || editing || !priced || (user && !addressQuery.data)}>
+        {pending === 'order' ? 'Placing order…' : 'Place order'} {pending === 'order' ? <Spinner/> : <ArrowRight size={18} aria-hidden="true"/>}
       </button>
     </aside>
   </div>;
@@ -222,7 +228,7 @@ export default function CheckoutPage({ user, cart, refresh, ready, adminWarning 
     <div className="detail-links">
       <Link to="/" className="detail-home"><House size={17} aria-hidden="true"/>Home</Link>
     </div>
-    {!ready ? <p role="status">Loading your bag…</p>
+    {!ready ? <Skeleton label="Loading checkout" kind="panels" count={2}/>
       : user?.role === 'ADMIN' ? <p role="alert">{adminWarning}</p>
       : !cart.items.length ? <div className="empty"><p>Your bag is empty.</p><Link to="/shop" className="button saffron">Shop spices</Link></div>
       : <OrderReview key={user?.id || 'guest'} cart={cart} user={user} refresh={refresh}/>}

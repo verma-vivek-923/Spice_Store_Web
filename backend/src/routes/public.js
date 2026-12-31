@@ -1,22 +1,26 @@
 import { Router } from 'express'; import { z } from 'zod';
 import { priceOrder } from '../lib/pricing.js';
+import mongoose from 'mongoose';
+import { cataloguePage } from '../lib/catalogue.js';
 import { Category, Product, LabReport, Certificate, Testimonial, Setting, Order } from '../models/index.js'; import { asyncRoute, fail, ok, parsePagination } from '../lib/http.js';
 const router = Router(); const published = { status: 'PUBLISHED' };
 const settings = async () => Object.fromEntries((await Setting.find({ key: { $in: ['showLabReports', 'showCertificates', 'googleBusinessUrl', 'googleReadReviewsUrl', 'googleWriteReviewUrl', 'shippingFlatRate', 'freeShippingThreshold', 'processVideoUrl', 'supportEmail', 'supportPhone', 'supportWhatsApp', 'siteContent'] } })).map(x => [x.key, x.value]));
-router.get('/home', asyncRoute(async (_req, res) => { const config = await settings(); const [categories, featured, reports, certificates, testimonials] = await Promise.all([Category.find(published).sort('sortOrder name').lean(), Product.find({ ...published, featured: true }).limit(8).populate('category', 'name slug').lean(), config.showLabReports ? LabReport.find(published).sort('displayOrder').lean() : [], config.showCertificates ? Certificate.find({ ...published, $or: [{ expiryDate: null }, { expiryDate: { $gte: new Date() } }] }).sort('displayOrder').lean() : [], Testimonial.find(published).sort('displayOrder').lean()]); ok(res, { homeContent: { processVideoUrl: config.processVideoUrl || null, supportEmail: config.supportEmail || null, supportPhone: config.supportPhone || null, supportWhatsApp: config.supportWhatsApp || null, siteContent: config.siteContent || {} }, categories, featured, labReports: reports, certificates, testimonials, reviewLinks: { business: config.googleBusinessUrl || null, read: config.googleReadReviewsUrl || null, write: config.googleWriteReviewUrl || null }, qualityVisibility: { labReports: Boolean(config.showLabReports && reports.length), certificates: Boolean(config.showCertificates && certificates.length) } }); }));
+router.get('/home', asyncRoute(async (_req, res) => { const config = await settings(); const [categories, featured, reports, certificates, testimonials] = await Promise.all([Category.find(published).sort('sortOrder name').lean(), cataloguePage(published, 0, 8), config.showLabReports ? LabReport.find(published).sort('displayOrder').lean() : [], config.showCertificates ? Certificate.find({ ...published, $or: [{ expiryDate: null }, { expiryDate: { $gte: new Date() } }] }).sort('displayOrder').lean() : [], Testimonial.find(published).sort('displayOrder').lean()]); ok(res, { homeContent: { processVideoUrl: config.processVideoUrl || null, supportEmail: config.supportEmail || null, supportPhone: config.supportPhone || null, supportWhatsApp: config.supportWhatsApp || null, siteContent: config.siteContent || {} }, categories, featured, labReports: reports, certificates, testimonials, reviewLinks: { business: config.googleBusinessUrl || null, read: config.googleReadReviewsUrl || null, write: config.googleWriteReviewUrl || null }, qualityVisibility: { labReports: Boolean(config.showLabReports && reports.length), certificates: Boolean(config.showCertificates && certificates.length) } }); }));
 router.get('/categories', asyncRoute(async (_req, res) => ok(res, { items: await Category.find(published).sort('sortOrder name').lean() })));
 router.get('/products', asyncRoute(async (req, res) => {
   const { page, limit } = parsePagination(req.query);
   const filter = { ...published };
-  if (req.query.category) filter.category = req.query.category;
-  if (req.query.q) filter.$text = { $search: req.query.q };
+  if (req.query.category) filter.category = new mongoose.Types.ObjectId(z.string().regex(/^[a-f\d]{24}$/i).parse(req.query.category));
+  if (req.query.q) filter.$text = { $search: z.string().parse(req.query.q) };
   if (req.query.featured === 'true') filter.featured = true;
   if (req.query.ids !== undefined) {
     const ids = z.string().parse(req.query.ids).split(',');
     filter._id = { $in: z.array(z.string().regex(/^[a-f\d]{24}$/i)).max(8).parse(ids) };
   }
   const [items, total] = await Promise.all([
-    Product.find(filter).populate('category', 'name slug').sort(req.query.sort === 'price-asc' ? { 'variants.sellingPrice': 1 } : { createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+    filter._id || req.query.sort === 'price-asc'
+      ? Product.find(filter).populate('category', 'name slug').sort(req.query.sort === 'price-asc' ? { 'variants.sellingPrice': 1 } : { createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean()
+      : cataloguePage(filter, (page - 1) * limit, limit),
     Product.countDocuments(filter),
   ]);
   ok(res, { items, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });

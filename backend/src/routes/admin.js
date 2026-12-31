@@ -1,7 +1,9 @@
 import express, { Router } from 'express'; import mongoose from 'mongoose'; import { z } from 'zod'; import { createHash, randomUUID } from 'node:crypto'; import { mkdir, writeFile } from 'node:fs/promises'; import { fileURLToPath } from 'node:url'; import path from 'node:path';
 import { AuditLog, Category, Certificate, Coupon, InventoryTransaction, LabReport, Order, Product, Setting, Testimonial, User } from '../models/index.js'; import { asyncRoute, fail, ok, parsePagination, slugify } from '../lib/http.js'; import { authenticate, requireRole } from '../middlewares/auth.js';
-import { requireTransactionDatabase } from '../config/db.js';
+import { catalogueWrite, requireTransactionDatabase } from '../config/db.js';
+import { Cart } from '../models/index.js';
 import { calculateVariantPrices } from '../lib/product-pricing.js';
+import { cataloguePage, moveProduct } from '../lib/catalogue.js';
 const router = Router(); router.use(authenticate, requireRole('ADMIN'));
 const uploadDir = fileURLToPath(new URL('../../uploads/', import.meta.url));
 router.post('/site-videos', express.raw({ type: ['video/mp4', 'video/webm'], limit: '50mb' }), asyncRoute(async (req, res) => {
@@ -100,11 +102,59 @@ router.delete('/categories/:id', asyncRoute(async (req, res) => {
 }));
 router.post('/categories', asyncRoute(async (req, res) => { const input = categoryInput.parse(req.body); const item = await Category.create({ ...input, slug: input.slug ? slugify(input.slug) : slugify(input.name) }); await log(req, 'CREATE', 'Category', item.id); ok(res, { item }, 201); }));
 router.patch('/categories/:id', asyncRoute(async (req, res) => { const input = categoryInput.partial().parse(req.body); const item = await Category.findByIdAndUpdate(req.params.id, { ...input, ...(input.slug && { slug: slugify(input.slug) }) }, { new: true, runValidators: true }); if (!item) throw fail(404, 'NOT_FOUND', 'Category not found'); await log(req, 'UPDATE', 'Category', item.id); ok(res, { item }); }));
-router.get('/products', asyncRoute(async (req, res) => { const { page, limit } = parsePagination(req.query); const filter = req.query.status ? { status: req.query.status } : {}; if (req.query.q) filter.$text = { $search: req.query.q }; const [items, total] = await Promise.all([Product.find(filter).populate('category', 'name').sort('-updatedAt').skip((page - 1) * limit).limit(limit), Product.countDocuments(filter)]); ok(res, { items, pagination: { page, limit, total, pages: Math.ceil(total / limit) } }); }));
+router.get('/products', asyncRoute(async (req, res) => {
+  const { page, limit } = parsePagination(req.query);
+  const filter = req.query.status ? { status: z.string().parse(req.query.status) } : {};
+  if (req.query.q) filter.$text = { $search: z.string().parse(req.query.q) };
+  const [items, total] = await Promise.all([
+    cataloguePage(filter, (page - 1) * limit, limit, true),
+    Product.countDocuments(filter),
+  ]);
+  ok(res, { items, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
+}));
+router.patch('/products/:id/position', asyncRoute(async (req, res) => {
+  const objectId = z.string().regex(/^[a-f\d]{24}$/i);
+  const id = objectId.parse(req.params.id);
+  const { neighbor, delta } = z.object({ neighbor: objectId, delta: z.union([z.literal(-1), z.literal(1)]) }).parse(req.body);
+  const position = await moveProduct(id, neighbor, delta);
+  await log(req, 'PRODUCT_MOVE', 'Product', id, { position });
+  ok(res, { position });
+}));
 router.post('/products/editor', asyncRoute(async (req, res) => saveEditor(req, res, null)));
 router.patch('/products/:id/editor', asyncRoute(async (req, res) => { const item = await Product.findById(req.params.id); if (!item) throw fail(404, 'NOT_FOUND', 'Product not found'); await saveEditor(req, res, item); }));
-router.post('/products', asyncRoute(async (req, res) => { const input = productInput.parse(req.body); if (input.pricingMode) { try { input.variants = calculateVariantPrices(input); } catch (error) { throw fail(422, 'PRICING_INVALID', error.message); } } const item = await Product.create({ ...input, slug: input.slug ? slugify(input.slug) : slugify(input.name) }); await log(req, 'CREATE', 'Product', item.id); ok(res, { item }, 201); }));
+router.post('/products', asyncRoute(async (req, res) => {
+  const input = productInput.parse(req.body);
+  if (input.pricingMode) {
+    try { input.variants = calculateVariantPrices(input); }
+    catch (error) { throw fail(422, 'PRICING_INVALID', error.message); }
+  }
+  if (input.status === 'PUBLISHED') input.publishedAt = new Date();
+  const item = await Product.create({ ...input, slug: slugify(input.slug || input.name) });
+  await log(req, 'CREATE', 'Product', item.id);
+  ok(res, { item }, 201);
+}));
 router.get('/products/:id', asyncRoute(async (req, res) => { const item = await Product.findById(req.params.id).populate('category', 'name'); if (!item) throw fail(404, 'NOT_FOUND', 'Product not found'); ok(res, { item }); }));
+router.delete('/products/:id', asyncRoute(async (req, res) => {
+  const id = z.string().regex(/^[a-f\d]{24}$/i).parse(req.params.id).toLowerCase();
+  await catalogueWrite(async session => {
+    // Dispatch still needs the live variant. Completed orders have their own item snapshots.
+    const pending = await Order.exists({
+      'items.product': id,
+      status: { $in: ['PENDING_PAYMENT', 'PLACED', 'CONFIRMED', 'PROCESSING', 'PACKED'] },
+    }).session(session);
+    if (pending) throw fail(409, 'PRODUCT_IN_USE', 'This product is in an order awaiting dispatch. Unpublish it to stop new sales.');
+    const item = await Product.findByIdAndDelete(id, { session });
+    if (!item) throw fail(404, 'NOT_FOUND', 'Product not found.');
+    await Cart.updateMany({ 'items.product': id }, { $pull: { items: { product: id } } }, { session });
+    await Setting.updateOne({ key: 'catalogueOrder', 'value.ids': id }, { $pull: { 'value.ids': id } }, { session });
+    await Setting.updateOne({ key: 'siteContent', 'value.catalogue.productIds': id }, { $pull: { 'value.catalogue.productIds': id } }, { session });
+    for (const model of [LabReport, Certificate]) {
+      await model.updateMany({ linkedProduct: id }, { $unset: { linkedProduct: 1 } }, { session });
+    }
+    await AuditLog.create([{ actor: req.user.id, action: 'DELETE', entity: 'Product', entityId: id, details: { name: item.name } }], { session });
+  });
+  ok(res, { deleted: true });
+}));
 router.patch('/products/:id/publication', asyncRoute(async (req, res) => {
   const { status } = z.object({ status: z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']) }).parse(req.body);
   const item = await Product.findById(req.params.id);
@@ -122,7 +172,17 @@ router.patch('/products/:id/publication', asyncRoute(async (req, res) => {
   await log(req, 'PRODUCT_PUBLICATION', 'Product', item.id, { status });
   ok(res, { item });
 }));
-router.patch('/products/:id', asyncRoute(async (req, res) => { const input = productInput.partial().parse(req.body); const item = await Product.findByIdAndUpdate(req.params.id, { ...input, ...(input.slug && { slug: slugify(input.slug) }) }, { new: true, runValidators: true }); if (!item) throw fail(404, 'NOT_FOUND', 'Product not found'); await log(req, 'UPDATE', 'Product', item.id); ok(res, { item }); }));
+router.patch('/products/:id', asyncRoute(async (req, res) => {
+  const input = productInput.partial().parse(req.body);
+  if (input.status === 'PUBLISHED') {
+    const current = await Product.findById(req.params.id).select('publishedAt status');
+    if (current && !current.publishedAt && current.status !== 'PUBLISHED') input.publishedAt = new Date();
+  }
+  const item = await Product.findByIdAndUpdate(req.params.id, { ...input, ...(input.slug && { slug: slugify(input.slug) }) }, { new: true, runValidators: true });
+  if (!item) throw fail(404, 'NOT_FOUND', 'Product not found');
+  await log(req, 'UPDATE', 'Product', item.id);
+  ok(res, { item });
+}));
 router.post('/products/:id/inventory', asyncRoute(async (req, res) => { const { variantId, delta, reason } = z.object({ variantId: z.string(), delta: z.number().int().refine(x => x !== 0), reason: z.string().min(3).max(300) }).parse(req.body); const product = await Product.findById(req.params.id); const item = product?.variants.id(variantId); if (!item) throw fail(404, 'NOT_FOUND', 'Variant not found'); if (item.onHand + delta < item.reserved + item.allocated) throw fail(422, 'NEGATIVE_INVENTORY', 'Stock cannot fall below reserved and allocated packets'); item.onHand += delta; await product.save(); await InventoryTransaction.create({ product: product.id, variantId, delta, reason, actor: req.user.id }); await log(req, 'INVENTORY_ADJUSTMENT', 'Product', product.id, { variantId, delta, reason }); ok(res, { item: product }); }));
 router.get('/orders', asyncRoute(async (req, res) => { const { page, limit } = parsePagination(req.query); const filter = req.query.status ? { status: req.query.status } : {}; const [items, total] = await Promise.all([Order.find(filter).sort('-createdAt').skip((page - 1) * limit).limit(limit), Order.countDocuments(filter)]); ok(res, { items, pagination: { page, limit, total } }); }));
 const transitions = { PENDING_PAYMENT: ['PLACED', 'CANCELLED'], PLACED: ['CONFIRMED', 'CANCELLED'], CONFIRMED: ['PROCESSING', 'CANCELLED'], PROCESSING: ['PACKED', 'CANCELLED'], PACKED: ['SHIPPED'], SHIPPED: ['OUT_FOR_DELIVERY'], OUT_FOR_DELIVERY: ['DELIVERED'], DELIVERED: ['RETURN_REQUESTED'], RETURN_REQUESTED: ['RETURNED'] };

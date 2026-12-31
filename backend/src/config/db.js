@@ -17,6 +17,11 @@ export function requireTransactionDatabase() {
   }
 }
 
+// Local catalogue previews also run on standalone MongoDB, where checkout is disabled.
+export function catalogueWrite(work) {
+  return transactionsSupported ? mongoose.connection.transaction(work) : work(null);
+}
+
 export async function connectDatabase() {
   transactionsSupported = false;
   mongoose.set('strictQuery', true);

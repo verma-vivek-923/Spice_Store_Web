@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { BadgeCheck, ChevronLeft, ChevronRight, FlaskConical, Leaf, Mail, MessageCircle, PackageCheck, Pause, Phone, Play, ShieldCheck, ShoppingBag, Truck } from 'lucide-react';
 import { request } from './api.js';
-import { contactKeys, displayLimits, homepageVisibility, orderedKeys, productRequest, publicLink, qualityKeys, selectedItems } from './homepage.js';
+import { contactKeys, displayLimits, homepageVisibility, orderedKeys, productRequest, publicLink, qualityKeys } from './homepage.js';
 import { sampleCatalogue, sampleContact, sampleDocuments, sampleReviews } from './homepage-previews.js';
 import { resolveSiteContent } from './siteContent.js';
 
@@ -248,16 +248,12 @@ export default function Home({ ProductCard }) {
   const { data, isPending, refetch } = useQuery({ queryKey: ['home'], queryFn: () => request('/home') });
   const sections = homepageVisibility(data, preview);
   const content = resolveSiteContent(data?.homeContent?.siteContent);
-  const ids = content.catalogue.productIds;
-  const path = productRequest(ids);
+  const path = productRequest();
   const { data: catalog, isError: catalogError, refetch: retryCatalogue } = useQuery({
     queryKey: ['home-catalogue', path], queryFn: () => request(path), enabled: Boolean(data && path),
   });
-  const products = Array.isArray(ids)
-    ? selectedItems(catalog?.items ?? [], ids, displayLimits.productIds)
-    : catalog?.items ?? data?.featured ?? [];
-  const categories = (data?.categories ?? []).filter(item => !Array.isArray(ids)
-    || products.some(product => (product.category?._id ?? product.category) === item._id));
+  const products = catalog?.items ?? data?.featured ?? [];
+  const categories = data?.categories ?? [];
   const processVideo = content.process.video !== undefined ? content.process.video : publicLink(data?.homeContent?.processVideoUrl);
   useEffect(() => {
     if (hash && !isPending) window.document.getElementById(hash.slice(1))?.scrollIntoView();
@@ -290,7 +286,7 @@ export default function Home({ ProductCard }) {
         {content.benefits.map((item, index) => { const Icon = [Leaf, PackageCheck, Truck][index % 3]; return <li key={index} className="flex items-center gap-2"><Icon size={19} aria-hidden="true" /> {item}</li>; })}
       </ul>
     </div>
-    {Array.isArray(ids) && path && !catalog
+    {!catalog && !products.length && (catalogError || !data)
       ? <section id="collections" className="section">{catalogError ? <button onClick={() => retryCatalogue()}>Retry loading products</button> : <p role="status">Loading products…</p>}</section>
       : <Catalogue key={path} categories={categories} products={products} ProductCard={ProductCard} content={content} />}
     <ProcessVideos processVideo={processVideo} content={content} />

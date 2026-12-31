@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, BarChart3, Boxes, ClipboardList, Eye, EyeOff, FileCheck2, FolderTree, House, LayoutDashboard, LayoutGrid, List, LogOut, Package, PanelsTopLeft, Pencil, Plus, Printer, RotateCcw, Search, Send, Settings, ShieldCheck, Tag, Truck, X } from 'lucide-react';
+import { ArrowUpDown, BarChart3, Boxes, CalendarDays, ClipboardList, EyeOff, FileCheck2, FolderTree, House, LayoutDashboard, LayoutGrid, List, LogOut, Package, PanelsTopLeft, Pencil, Plus, Printer, RotateCcw, Search, Send, Settings, ShieldCheck, Tag, Trash2, Truck, X } from 'lucide-react';
 import AdminLogin from './AdminLogin.jsx';
 import Categories from './Categories.jsx';
+import { MoveButtons } from './ContentItems.jsx';
+import { displayLimits, moveItem } from './homepage.js';
+import { loadCatalogue, sortCatalogue } from './catalogue.js';
 import ProductEditor from './ProductEditor.jsx';
 import SiteContentEditor from './SiteContentEditor.jsx';
 import PhoneInput from './PhoneInput.jsx';
@@ -62,7 +65,7 @@ function printReceipt(order, storeName) {
   win.document.write(html);
   win.document.close();
   win.focus();
-  setTimeout(() => win.print(), 300);
+  globalThis.setTimeout(() => win.print(), 300);
 }
 const nav=[['/admin',LayoutDashboard,'Dashboard'],['/admin/content',PanelsTopLeft,'Website content'],['/admin/catalogue',Package,'Products'],['/admin/categories',FolderTree,'Categories'],['/admin/orders',ClipboardList,'Orders'],['/admin/shipping',Truck,'Shipping'],['/admin/quality',FileCheck2,'Quality docs'],['/admin/coupons',Tag,'Coupons'],['/admin/settings',Settings,'Settings'],['/admin/audit',ShieldCheck,'Audit logs']];
 function Shell({ user, onLogout }) {
@@ -117,45 +120,146 @@ function Modal({ title, children, onClose, actions }) {
     </section>
   </div>;
 }
+const publicationDate = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+function PublishedDate({ item }) {
+  return <span className="catalogue-date"><CalendarDays size={14} aria-hidden="true"/>
+    {item.publishedAt ? <time dateTime={item.publishedAt}>First published {publicationDate.format(new Date(item.publishedAt))}</time>
+      : item.status === 'PUBLISHED' ? 'Publish date unavailable' : 'Not published'}
+  </span>;
+}
+
+function DeleteProductDialog({ item, onCancel, onDeleted }) {
+  const dialog = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    element.showModal();
+    element.querySelector('.secondary').focus();
+    return () => element.close();
+  }, []);
+  const remove = async event => {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/admin/products/${item._id}`, { method: 'DELETE' });
+      onDeleted();
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  };
+  return <dialog ref={dialog} className="category-dialog product-delete-dialog" aria-labelledby="delete-product-title"
+    aria-describedby="delete-product-info" onCancel={e => { e.preventDefault(); if (!busy) onCancel(); }}
+    onClick={e => { if (!busy && e.target === e.currentTarget) onCancel(); }}>
+    <form onSubmit={remove} aria-busy={busy}>
+      <div className="category-dialog-head">
+        <h2 id="delete-product-title">Delete product?</h2>
+        <button type="button" disabled={busy} onClick={onCancel} aria-label="Close"><X size={20} aria-hidden="true"/></button>
+      </div>
+      <p id="delete-product-info" className="category-fields category-warning">
+        <span>This will permanently remove <strong>{item.name}</strong> from the catalogue and shopping carts. Order history will be kept.</span>
+      </p>
+      <div className="category-dialog-actions">
+        {error && <p role="alert">{error}</p>}
+        <button className="secondary" type="button" disabled={busy} onClick={onCancel}>Cancel</button>
+        <button className="primary category-confirm" type="submit" disabled={busy}>
+          <Trash2 size={16} aria-hidden="true"/>{busy ? 'Deleting…' : 'Delete product'}
+        </button>
+      </div>
+    </form>
+  </dialog>;
+}
+
 function Products() {
   const qc = useQueryClient();
   const location = useLocation();
-  const { data, isPending, isError, refetch } = useQuery({ queryKey: ['admin', 'products'], queryFn: () => api('/admin/products?limit=100') });
+  const { data, isPending, isError, refetch } = useQuery({ queryKey: ['admin', 'products'], queryFn: loadCatalogue });
   const { data: cats } = useQuery({ queryKey: ['admin', 'categories'], queryFn: () => api('/admin/categories') });
   const [editing, setEditing] = useState(null);
   const [query, setQuery] = useState(location.state?.categorySearch ?? '');
   const [status, setStatus] = useState('ALL');
   const [view, setView] = useState('list');
-  const invalidate = () => { qc.invalidateQueries({ queryKey: ['admin', 'products'] }); qc.invalidateQueries({ queryKey: ['admin', 'categories'] }); qc.invalidateQueries({ queryKey: ['products'] }); qc.invalidateQueries({ queryKey: ['home'] }); qc.invalidateQueries({ queryKey: ['home-catalogue'] }); };
+  const [sort, setSort] = useState('manual');
+  const [moving, setMoving] = useState(false);
+  const [deleting, setDeleting] = useState(null);
+  const invalidate = () => {
+    for (const queryKey of [['admin', 'products'], ['admin', 'categories'], ['products'], ['home'], ['home-catalogue'],
+      ['admin', 'homepage-options', 'productIds'], ['admin', 'site-content'], ['admin', 'dash']]) qc.invalidateQueries({ queryKey });
+  };
   const publish = withFeedback(async (item, status) => { await api(`/admin/products/${item._id}/publication`, { method: 'PATCH', body: { status } }); invalidate(); }, 'Product status updated.');
   if (editing) return <ProductEditor product={editing === 'new' ? null : editing} categories={cats?.items || []} onBack={() => setEditing(null)} onSaved={message => { invalidate(); setEditing(null); notify('success', message); }}/>;
-  const items = data?.items ?? [];
+  const items = sortCatalogue(data?.items ?? [], 'manual');
+  const positions = new Map(items.filter(item => item.status === 'PUBLISHED').map((item, index) => [item._id, index]));
   const term = query.trim().toLowerCase();
   const counts = { ALL: items.length, PUBLISHED: items.filter(item => item.status === 'PUBLISHED').length, DRAFT: items.filter(item => item.status === 'DRAFT').length, ARCHIVED: items.filter(item => item.status === 'ARCHIVED').length };
-  const visible = items.filter(item => (status === 'ALL' || item.status === status)
+  const visible = (sort === 'manual' ? items : sortCatalogue(items, sort)).filter(item => (status === 'ALL' || item.status === status)
     && [item.name, item.category?.name, item.slug].some(value => value?.toLowerCase().includes(term)));
+  const manual = sort === 'manual' && !term;
+  const move = async (index, delta) => {
+    if (moving || !manual || !positions.has(items[index + delta]?._id)) return;
+    const item = items[index];
+    setMoving(true);
+    try {
+      const { position } = await api(`/admin/products/${item._id}/position`, {
+        method: 'PATCH', body: { delta, neighbor: items[index + delta]._id },
+      });
+      qc.setQueryData(['admin', 'products'], { items: moveItem(items, index, delta) });
+      invalidate();
+      notify('success', `${item.name} moved to position ${position}.`);
+      globalThis.requestAnimationFrame(() => document.getElementById('catalogue-' + item._id)?.scrollIntoView({ block: 'nearest' }));
+    } catch (err) {
+      notify('error', err.message);
+      refetch();
+    } finally { setMoving(false); }
+  };
+  const deleted = () => {
+    const index = visible.findIndex(item => item._id === deleting._id);
+    const next = visible[index + 1] ?? visible[index - 1];
+    qc.setQueryData(['admin', 'products'], current => current && ({
+      ...current, items: current.items.filter(item => item._id !== deleting._id),
+    }));
+    setDeleting(null);
+    qc.removeQueries({ queryKey: ['product', deleting.slug] });
+    qc.invalidateQueries({ queryKey: ['quality'] });
+    invalidate();
+    notify('success', `${deleting.name} deleted.`);
+    globalThis.requestAnimationFrame(() => {
+      const target = next && document.getElementById('catalogue-' + next._id)?.querySelector('.catalogue-details');
+      (target || document.querySelector('.catalogue-search input'))?.focus();
+    });
+  };
+  const details = item => item.status === 'PUBLISHED'
+    ? <a className="catalogue-details" href={`/shop/${item.slug}`} target="_blank" rel="noreferrer" aria-label={`View ${item.name} (opens in a new tab)`}>{item.name}</a>
+    : <button type="button" className="catalogue-details" onClick={() => setEditing(item)}>{item.name}</button>;
   const packets = item => item.variants.reduce((sum, v) => sum + (v.active ? Math.max(0, v.onHand - v.reserved - v.allocated) : 0), 0);
   const price = item => item.variants.length ? `From ${money(Math.min(...item.variants.map(v => v.sellingPrice)))}` : 'No variants';
   const media = item => item.images?.[0]?.url ? <img src={item.images[0].url} alt="" loading="lazy"/> : <Package aria-hidden="true"/>;
-  const actions = item => <div className="catalogue-card-actions">
+  const actions = item => <div className="catalogue-tools">
+    {positions.has(item._id) && <MoveButtons name={item.name} index={positions.get(item._id)} count={positions.size}
+      disabled={moving || !manual} onMove={delta => move(positions.get(item._id), delta)}/>}
+    <div className="catalogue-card-actions">
     <button type="button" className="catalogue-act-edit" onClick={() => setEditing(item)}><Pencil size={16} aria-hidden="true"/>Edit</button>
-    {item.status === 'PUBLISHED' && <a className="catalogue-act-view" href={`/shop/${item.slug}`} target="_blank" rel="noreferrer"><Eye size={16} aria-hidden="true"/>View</a>}
     {item.status === 'DRAFT' && <button type="button" className="catalogue-act-publish" onClick={() => publish(item, 'PUBLISHED')}><Send size={16} aria-hidden="true"/>Publish</button>}
     {item.status === 'PUBLISHED' && <button type="button" className="catalogue-act-unpublish" onClick={() => publish(item, 'DRAFT')}><EyeOff size={16} aria-hidden="true"/>Unpublish</button>}
-    {item.status === 'ARCHIVED'
-      ? <button type="button" className="catalogue-act-restore" onClick={() => publish(item, 'DRAFT')}><RotateCcw size={16} aria-hidden="true"/>Restore</button>
-      : <button type="button" className="catalogue-archive" onClick={() => publish(item, 'ARCHIVED')}><Archive size={16} aria-hidden="true"/>Archive</button>}
+    {item.status === 'ARCHIVED' && <button type="button" className="catalogue-act-restore" onClick={() => publish(item, 'DRAFT')}><RotateCcw size={16} aria-hidden="true"/>Restore</button>}
+    <button type="button" className="catalogue-delete" aria-label={`Delete ${item.name}`} title="Delete product"
+      disabled={moving} onClick={() => setDeleting(item)}><Trash2 size={17} aria-hidden="true"/></button>
+    </div>
   </div>;
   return <>
     <header className="catalogue-hero">
       <div className="catalogue-hero-copy">
         <p className="catalogue-hero-eyebrow"><Package size={13} aria-hidden="true"/>CATALOGUE</p>
         <h1>Products</h1>
-        <p className="catalogue-hero-text">Add, edit, and manage every product in your store.</p>
+        <p className="catalogue-hero-text">The first {displayLimits.productIds} published products appear on Home.</p>
       </div>
       <div className="catalogue-hero-side">
         {data && <div className="catalogue-hero-stats">
-          {[['ALL', 'Total'], ['PUBLISHED', 'Published'], ['DRAFT', 'Draft'], ['ARCHIVED', 'Archived']].map(([key, label]) => <span key={key} className={`catalogue-hero-stat catalogue-hero-stat-${key.toLowerCase()}`}><b>{counts[key]}</b> {label}</span>)}
+          {[['ALL', 'Total'], ['PUBLISHED', 'Published'], ['DRAFT', 'Draft'], ['ARCHIVED', 'Archived']].map(([key, label]) => key === 'ARCHIVED' && !counts[key] ? null : <span key={key} className={`catalogue-hero-stat catalogue-hero-stat-${key.toLowerCase()}`}><b>{counts[key]}</b> {label}</span>)}
         </div>}
         <button className="primary catalogue-hero-action" onClick={() => setEditing('new')}><Plus aria-hidden="true"/>New product</button>
       </div>
@@ -163,7 +267,7 @@ function Products() {
     <section className="catalogue-toolbar" aria-label="Product filters">
       <label className="catalogue-search"><Search size={18} aria-hidden="true"/><input type="search" aria-label="Search products" placeholder="Search by name, category or slug" value={query} onChange={e => setQuery(e.target.value)}/></label>
       <div className="catalogue-filters" role="group" aria-label="Filter by status">
-        {[['ALL', 'All'], ['PUBLISHED', 'Published'], ['DRAFT', 'Draft'], ['ARCHIVED', 'Archived']].map(([key, label]) => <button key={key} type="button" className={status === key ? 'on' : ''} aria-pressed={status === key} onClick={() => setStatus(key)}>{label}<span>{counts[key]}</span></button>)}
+        {[['ALL', 'All'], ['PUBLISHED', 'Published'], ['DRAFT', 'Draft'], ['ARCHIVED', 'Archived']].map(([key, label]) => key === 'ARCHIVED' && !counts[key] && status !== key ? null : <button key={key} type="button" className={status === key ? 'on' : ''} aria-pressed={status === key} onClick={() => setStatus(key)}>{label}<span>{counts[key]}</span></button>)}
       </div>
       <div className="catalogue-view" role="group" aria-label="Product layout">
         <button type="button" className={view === 'list' ? 'on' : ''} aria-pressed={view === 'list'} onClick={() => setView('list')}><List size={17} aria-hidden="true"/>List</button>
@@ -172,16 +276,30 @@ function Products() {
     </section>
     {isPending && <p role="status">Loading products…</p>}{isError && <button className="secondary" onClick={() => refetch()}>Retry loading products</button>}
     {data && <>
-      <p className="catalogue-count" role="status">Showing {visible.length} of {items.length} product{items.length === 1 ? '' : 's'}</p>
+      <div className="catalogue-sortbar">
+        <p role="status">{moving ? 'Saving order…' : <>{visible.length !== items.length && `${visible.length} of `}{items.length} product{items.length === 1 ? '' : 's'}</>}</p>
+        <label><ArrowUpDown size={16} aria-hidden="true"/>Sort
+          <select aria-label="Sort products" value={sort} onChange={e => setSort(e.target.value)}>
+            <option value="manual">Store order</option>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="name">Name A–Z</option>
+          </select>
+        </label>
+      </div>
+      {!manual && visible.some(item => positions.has(item._id)) && <button className="catalogue-reset" onClick={() => { setQuery(''); setSort('manual'); }}>
+        Show store order to move products
+      </button>}
       {visible.length ? (view === 'list' ? <div className="catalogue-list">
         {visible.map(item => {
           const available = packets(item);
-          return <article className="catalogue-row" key={item._id}>
+          return <article className="catalogue-row" key={item._id} id={'catalogue-' + item._id}>
             <div className="catalogue-row-thumb">{media(item)}</div>
             <div className="catalogue-row-main">
-              <div className="catalogue-row-title"><strong>{item.name}</strong><span className={`catalogue-status catalogue-status-${item.status.toLowerCase()}`}>{item.status}</span></div>
+              <div className="catalogue-row-title"><strong>{details(item)}</strong><span className={`catalogue-status catalogue-status-${item.status.toLowerCase()}`}>{item.status}</span></div>
               <small>{item.category?.name || 'Uncategorised'} · {item.variants.length} variant{item.variants.length === 1 ? '' : 's'}</small>
               <div className="catalogue-row-facts"><span>{price(item)}</span><span className={available <= 0 ? 'is-empty' : ''}>{available} packets available</span></div>
+              <PublishedDate item={item}/>
             </div>
             {actions(item)}
           </article>;
@@ -189,21 +307,23 @@ function Products() {
       </div> : <div className="catalogue-grid">
         {visible.map(item => {
           const available = packets(item);
-          return <article className="catalogue-card" key={item._id}>
+          return <article className="catalogue-card" key={item._id} id={'catalogue-' + item._id}>
             <div className="catalogue-thumb">{media(item)}</div>
             <div className="catalogue-card-head">
-              <div className="catalogue-title"><strong>{item.name}</strong><small>{item.category?.name || 'Uncategorised'} · {item.variants.length} variant{item.variants.length === 1 ? '' : 's'}</small></div>
+              <div className="catalogue-title"><strong>{details(item)}</strong><small>{item.category?.name || 'Uncategorised'} · {item.variants.length} variant{item.variants.length === 1 ? '' : 's'}</small></div>
               <span className={`catalogue-status catalogue-status-${item.status.toLowerCase()}`}>{item.status}</span>
             </div>
             <dl className="catalogue-meta">
               <div><dt>Price</dt><dd>{price(item)}</dd></div>
               <div><dt>Packets available</dt><dd className={available <= 0 ? 'is-empty' : ''}>{available}</dd></div>
             </dl>
+            <PublishedDate item={item}/>
             {actions(item)}
           </article>;
         })}
       </div>) : <div className="catalogue-empty"><Package size={28} aria-hidden="true"/><p>{items.length ? 'No products match this search or filter.' : 'No products yet. Add your first product.'}</p></div>}
     </>}
+    {deleting && <DeleteProductDialog item={deleting} onCancel={() => setDeleting(null)} onDeleted={deleted}/>}
   </>;
 }
 function OrderDetails({ order }) { const address = order.deliveryAddress || {}; const timeline = [...(order.timeline || [])].sort((a, b) => new Date(b.at) - new Date(a.at)); const addressLines = [address.recipient, address.phone, address.line1, address.line2, [address.city, address.state, address.postalCode].filter(Boolean).join(', '), address.country].filter(Boolean); return <div className="order-details"><section><h3>Customer</h3><p><b>{order.customerSnapshot?.name || address.recipient || 'Guest customer'}</b></p><p>{order.customerSnapshot?.email || 'No email provided'}</p><p>{order.customerSnapshot?.phone || address.phone || 'No mobile number provided'}</p></section><section><h3>Delivery address</h3>{addressLines.length ? addressLines.map((line, index) => <p key={`${line}-${index}`}>{line}</p>) : <p>No delivery address saved.</p>}</section><section><h3>Items</h3>{order.items?.map(item => <div className="order-detail-item" key={item._id || `${item.sku}-${item.variantId}`}><span className="order-detail-goods"><span className="order-detail-thumb">{item.image ? <img src={item.image} alt="" loading="lazy"/> : <Package size={16} aria-hidden="true"/>}</span><span><b>{item.name}</b><small>{item.variant} · SKU {item.sku}</small></span></span><span>{item.quantity} × {money(item.unitPrice)}<b>{money(item.lineTotal)}</b></span></div>)}<div className="order-detail-total"><span>Subtotal</span><b>{money(order.subtotal)}</b><span>Shipping</span><b>{money(order.shipping)}</b><span>Total</span><b>{money(order.total)}</b></div></section><section><h3>Payment</h3><p>{order.paymentMethod} · {order.paymentStatus}</p></section><section><h3>Shipment</h3>{order.shipment?.awb ? <><p><b>{order.shipment.courier}</b> · {order.shipment.awb}</p>{order.shipment.estimatedDelivery && <p>Estimated delivery: {new Date(order.shipment.estimatedDelivery).toLocaleDateString('en-IN')}</p>}{order.shipment.notes && <p>{order.shipment.notes}</p>}{order.shipment.trackingUrl && <a href={order.shipment.trackingUrl} target="_blank" rel="noreferrer">Open courier tracking</a>}</> : <p>No shipment details have been added.</p>}</section><section><h3>Order updates</h3><ol className="order-detail-timeline">{timeline.map((entry, index) => <li key={`${entry.status}-${entry.at}-${index}`}><b>{entry.status.replaceAll('_', ' ')}</b><span>{entry.note}</span><time>{new Date(entry.at).toLocaleString('en-IN')}</time></li>)}</ol></section></div> }

@@ -115,7 +115,9 @@ export function Showcase({ field, ids, onChange, hidden, children }) {
     <div className="repeat-toolbar">
       <div>
         <h3>{source.label} {data && <span className="picker-count">{order.length} / {limit}</span>}</h3>
-        {data && <p>{automatic ? 'Automatic' : 'Custom order'} · Published items only</p>}
+        {data && <p>{field === 'productIds'
+          ? 'The first 8 published products appear on Home. Chosen products go first, then the catalogue fills any open spots.'
+          : <>{automatic ? 'Automatic' : 'Custom order'} · Published items only</>}</p>}
       </div>
       <div className="content-card-actions">
         {children}
@@ -144,7 +146,7 @@ export function Showcase({ field, ids, onChange, hidden, children }) {
             </div>
           </article>;
         })}
-        {!order.length && <p className="picker-empty">{data.length ? 'Nothing selected for the homepage.' : 'No eligible published items yet.'}</p>}
+        {!order.length && <p className="picker-empty">{data.length ? (field === 'productIds' ? 'Using catalogue order.' : 'Nothing selected for the homepage.') : 'No eligible published items yet.'}</p>}
         {choosing && <Picker source={source} limit={limit} initial={order.filter(id => byId.has(id)).slice(0, limit)}
           options={[...byId.values()]} onApply={change} onClose={() => setChoosing(false)} />}
       </>}

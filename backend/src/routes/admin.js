@@ -78,7 +78,26 @@ async function saveEditor(req, res, existing) {
   ok(res, { item }, existing ? 200 : 201);
 }
 router.get('/dashboard', asyncRoute(async (_req, res) => { const [sales, totalOrders, pending, delivered, activeProducts, customers, lowStock, recent] = await Promise.all([Order.aggregate([{ $match: { paymentStatus: { $in: ['PENDING', 'PAID'] }, status: { $ne: 'CANCELLED' } } }, { $group: { _id: null, total: { $sum: '$total' } } }]), Order.countDocuments(), Order.countDocuments({ status: { $in: ['PLACED', 'CONFIRMED', 'PROCESSING', 'PACKED'] } }), Order.countDocuments({ status: 'DELIVERED' }), Product.countDocuments({ status: 'PUBLISHED' }), User.countDocuments({ role: 'CUSTOMER' }), Product.aggregate([{ $unwind: '$variants' }, { $project: { name: 1, sku: '$variants.sku', available: { $subtract: ['$variants.onHand', { $add: ['$variants.reserved', '$variants.allocated'] }] }, threshold: '$variants.lowStockThreshold' } }, { $match: { $expr: { $lte: ['$available', '$threshold'] } } }]), Order.find().sort('-createdAt').limit(8).select('orderNumber customerSnapshot total status createdAt')]); ok(res, { metrics: { totalSales: sales[0]?.total || 0, totalOrders, pendingOrders: pending, deliveredOrders: delivered, activeProducts, customers, lowStockVariants: lowStock.length, outOfStockVariants: lowStock.filter(x => x.available <= 0).length }, lowStock, recent }); }));
-router.get('/categories', asyncRoute(async (_req, res) => ok(res, { items: await Category.find().sort('sortOrder name') })));
+router.get('/categories', asyncRoute(async (_req, res) => {
+  const [categories, counts] = await Promise.all([
+    Category.find().sort('sortOrder name').lean(),
+    Product.aggregate([{ $group: { _id: '$category', count: { $sum: 1 } } }]),
+  ]);
+  const totals = new Map(counts.map(row => [String(row._id), row.count]));
+  ok(res, { items: categories.map(item => ({ ...item, productCount: totals.get(String(item._id)) ?? 0 })) });
+}));
+router.delete('/categories/:id', asyncRoute(async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.isObjectIdOrHexString(id)) throw fail(422, 'CATEGORY_INVALID', 'Invalid category ID.');
+  // Check all products again, even if the admin list showed zero.
+  if (await Product.exists({ category: id })) {
+    throw fail(409, 'CATEGORY_IN_USE', 'Move all products out of this category first, including drafts and archived products.');
+  }
+  const item = await Category.findByIdAndDelete(id);
+  if (!item) throw fail(404, 'NOT_FOUND', 'Category not found');
+  await log(req, 'DELETE', 'Category', item.id, { name: item.name });
+  ok(res, { deleted: true });
+}));
 router.post('/categories', asyncRoute(async (req, res) => { const input = categoryInput.parse(req.body); const item = await Category.create({ ...input, slug: input.slug ? slugify(input.slug) : slugify(input.name) }); await log(req, 'CREATE', 'Category', item.id); ok(res, { item }, 201); }));
 router.patch('/categories/:id', asyncRoute(async (req, res) => { const input = categoryInput.partial().parse(req.body); const item = await Category.findByIdAndUpdate(req.params.id, { ...input, ...(input.slug && { slug: slugify(input.slug) }) }, { new: true, runValidators: true }); if (!item) throw fail(404, 'NOT_FOUND', 'Category not found'); await log(req, 'UPDATE', 'Category', item.id); ok(res, { item }); }));
 router.get('/products', asyncRoute(async (req, res) => { const { page, limit } = parsePagination(req.query); const filter = req.query.status ? { status: req.query.status } : {}; if (req.query.q) filter.$text = { $search: req.query.q }; const [items, total] = await Promise.all([Product.find(filter).populate('category', 'name').sort('-updatedAt').skip((page - 1) * limit).limit(limit), Product.countDocuments(filter)]); ok(res, { items, pagination: { page, limit, total, pages: Math.ceil(total / limit) } }); }));

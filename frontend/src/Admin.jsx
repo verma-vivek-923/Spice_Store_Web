@@ -3,6 +3,7 @@ import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, BarChart3, Boxes, ClipboardList, Eye, EyeOff, FileCheck2, FolderTree, House, LayoutDashboard, LayoutGrid, List, LogOut, Package, PanelsTopLeft, Pencil, Plus, Printer, RotateCcw, Search, Send, Settings, ShieldCheck, Tag, Truck, X } from 'lucide-react';
 import AdminLogin from './AdminLogin.jsx';
+import Categories from './Categories.jsx';
 import ProductEditor from './ProductEditor.jsx';
 import SiteContentEditor from './SiteContentEditor.jsx';
 import PhoneInput from './PhoneInput.jsx';
@@ -116,16 +117,16 @@ function Modal({ title, children, onClose, actions }) {
     </section>
   </div>;
 }
-function Categories(){const qc=useQueryClient(),{data}=useQuery({queryKey:['admin','categories'],queryFn:()=>api('/admin/categories')});const[form,setForm]=useState(false),[value,setValue]=useState({name:'',description:'',status:'PUBLISHED'});const save=withFeedback(async e=>{e.preventDefault();await api('/admin/categories',{method:'POST',body:value});qc.invalidateQueries({queryKey:['admin','categories']});setForm(false)}, "Category created.");return <Page eyebrow="CATALOGUE" title="Categories" action={<button className="primary" onClick={()=>setForm(true)}><Plus/>New category</button>}><section className="panel table">{data?.items.map(x=><div className="row" key={x._id}><span><b>{x.name}</b><small>/{x.slug}</small></span><em>{x.status}</em><p>{x.description}</p></div>)}</section>{form&&<Modal title="Add category" onClose={()=>setForm(false)}><form onSubmit={save}><label>Name<input required value={value.name} onChange={e=>setValue({...value,name:e.target.value})}/></label><label>Description<textarea value={value.description} onChange={e=>setValue({...value,description:e.target.value})}/></label><label>Status<select value={value.status} onChange={e=>setValue({...value,status:e.target.value})}><option>PUBLISHED</option><option>DRAFT</option></select></label><button className="primary">Save category</button></form></Modal>}</Page>}
 function Products() {
   const qc = useQueryClient();
+  const location = useLocation();
   const { data, isPending, isError, refetch } = useQuery({ queryKey: ['admin', 'products'], queryFn: () => api('/admin/products?limit=100') });
   const { data: cats } = useQuery({ queryKey: ['admin', 'categories'], queryFn: () => api('/admin/categories') });
   const [editing, setEditing] = useState(null);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(location.state?.categorySearch ?? '');
   const [status, setStatus] = useState('ALL');
   const [view, setView] = useState('list');
-  const invalidate = () => { qc.invalidateQueries({ queryKey: ['admin', 'products'] }); qc.invalidateQueries({ queryKey: ['products'] }); qc.invalidateQueries({ queryKey: ['home'] }); qc.invalidateQueries({ queryKey: ['home-catalogue'] }); };
+  const invalidate = () => { qc.invalidateQueries({ queryKey: ['admin', 'products'] }); qc.invalidateQueries({ queryKey: ['admin', 'categories'] }); qc.invalidateQueries({ queryKey: ['products'] }); qc.invalidateQueries({ queryKey: ['home'] }); qc.invalidateQueries({ queryKey: ['home-catalogue'] }); };
   const publish = withFeedback(async (item, status) => { await api(`/admin/products/${item._id}/publication`, { method: 'PATCH', body: { status } }); invalidate(); }, 'Product status updated.');
   if (editing) return <ProductEditor product={editing === 'new' ? null : editing} categories={cats?.items || []} onBack={() => setEditing(null)} onSaved={message => { invalidate(); setEditing(null); notify('success', message); }}/>;
   const items = data?.items ?? [];

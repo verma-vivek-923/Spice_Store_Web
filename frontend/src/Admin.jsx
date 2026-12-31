@@ -77,10 +77,6 @@ function Shell({ user, onLogout }) {
     <nav>
   <Link to="/"><House size={18} aria-hidden="true"/>Home</Link>
   {nav.map(([to,Icon,label])=><NavLink key={label} to={to} end={to==='/admin'}><Icon size={18}/>{label}</NavLink>)}</nav><div className="side-bottom"><div className="side-user" title={user.email}><AccountAvatar user={user}/><span className="side-user-name">{user.name}</span></div><button onClick={onLogout} aria-label="Sign out" title="Sign out"><LogOut size={17} aria-hidden="true"/></button></div></aside><div className="mobile-nav">{nav.slice(0,5).map(([to,Icon,label])=><NavLink key={label} to={to} end={to==='/admin'}><Icon size={18}/><small>{label}</small></NavLink>)}</div><section className="workspace">
-  <div className="admin-mobile-bar lg:hidden">
-    <Link to="/"><House size={17} aria-hidden="true"/>Home</Link>
-    <div className="admin-brand"><StoreBrand/></div>
-  </div>
   <Routes><Route path="/admin" element={<Dashboard/>}/><Route path="/admin/dashboard" element={<Dashboard/>}/><Route path="/admin/login" element={<Dashboard/>}/><Route path="/admin/content" element={<SiteContentEditor/>}/><Route path="/admin/products" element={<Products/>}/><Route path="/admin/lab-reports" element={<Quality/>}/><Route path="/admin/certificates" element={<Quality/>}/><Route path="/admin/catalogue" element={<Products/>}/><Route path="/admin/categories" element={<Categories/>}/><Route path="/admin/orders" element={<Orders/>}/><Route path="/admin/shipping" element={<Shipping/>}/><Route path="/admin/quality" element={<Quality/>}/><Route path="/admin/coupons" element={<Coupons/>}/><Route path="/admin/settings" element={<SettingsPage/>}/><Route path="/admin/audit" element={<Audit/>}/></Routes></section></div> }
 function Page({ eyebrow, title, action, children }) { return <><div className="page-head"><div><p>{eyebrow}</p><h1>{title}</h1></div>{action}</div>{children}</> }
 function Dashboard() {

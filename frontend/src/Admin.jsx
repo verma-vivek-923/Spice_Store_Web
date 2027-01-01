@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowUpDown, BarChart3, Boxes, CalendarDays, ClipboardList, EyeOff, FileCheck2, FolderTree, House, LayoutDashboard, LayoutGrid, List, LogOut, Package, PanelsTopLeft, Pencil, Plus, Printer, RotateCcw, Search, Send, Settings, ShieldCheck, Tag, Trash2, Truck, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpDown, BarChart3, Boxes, CalendarDays, ClipboardList, EyeOff, FileCheck2, FolderTree, House, LayoutDashboard, LayoutGrid, List, LogOut, Package, PanelsTopLeft, Pencil, Plus, Printer, RotateCcw, Search, Send, Settings, ShieldCheck, Tag, Trash2, Truck, X } from 'lucide-react';
 import AdminLogin from './AdminLogin.jsx';
 import { LoadingImage, useSingleFlight, AsyncButton, AsyncForm, Retry, Skeleton, Spinner, useAction } from './Loading.jsx';
 import Categories from './Categories.jsx';
@@ -78,6 +78,7 @@ function Shell({ user, onLogout }) {
     <nav>
   <Link to="/"><House size={18} aria-hidden="true"/>Home</Link>
   {nav.map(([to,Icon,label])=><NavLink key={label} to={to} end={to==='/admin'}><Icon size={18}/>{label}</NavLink>)}</nav><div className="side-bottom"><div className="side-user" title={user.email}><AccountAvatar user={user}/><span className="side-user-name">{user.name}</span></div><AsyncButton onClick={onLogout} progress="" aria-label="Sign out" title="Sign out"><LogOut size={17} aria-hidden="true"/></AsyncButton></div></aside><div className="mobile-nav">{nav.slice(0,5).map(([to,Icon,label])=><NavLink key={label} to={to} end={to==='/admin'}><Icon size={18}/><small>{label}</small></NavLink>)}</div><section className="workspace">
+  <Link to="/" className="workspace-home-link"><ArrowLeft size={14} aria-hidden="true"/><House size={15} aria-hidden="true"/>Home</Link>
   <Routes><Route path="/admin" element={<Dashboard/>}/><Route path="/admin/dashboard" element={<Dashboard/>}/><Route path="/admin/login" element={<Dashboard/>}/><Route path="/admin/content" element={<SiteContentEditor/>}/><Route path="/admin/products" element={<Products/>}/><Route path="/admin/lab-reports" element={<Quality/>}/><Route path="/admin/certificates" element={<Quality/>}/><Route path="/admin/catalogue" element={<Products/>}/><Route path="/admin/categories" element={<Categories/>}/><Route path="/admin/orders" element={<Orders/>}/><Route path="/admin/shipping" element={<Shipping/>}/><Route path="/admin/quality" element={<Quality/>}/><Route path="/admin/coupons" element={<Coupons/>}/><Route path="/admin/settings" element={<SettingsPage/>}/><Route path="/admin/audit" element={<Audit/>}/></Routes></section></div> }
 function Page({ eyebrow, title, action, children }) { return <><div className="page-head"><div><p>{eyebrow}</p><h1>{title}</h1></div>{action}</div>{children}</> }
 function Dashboard() {

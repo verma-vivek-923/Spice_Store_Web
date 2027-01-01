@@ -1192,6 +1192,14 @@
       radial-gradient(40rem 22rem at 55% 112%, #7620210d, transparent 70%),
       linear-gradient(180deg, #f4f7f2 0%, #f7f7f3 38%, #f6f0e7 100%);
   }
+  .admin-app .workspace-home-link {
+    display: inline-flex; align-items: center; gap: .35rem;
+    margin-bottom: .75rem; color: #365543;
+    font-size: .8rem; font-weight: 700; text-decoration: none;
+  }
+  .admin-app .workspace-home-link:hover { text-decoration: underline; text-underline-offset: .2rem; }
+  .admin-app .workspace-home-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  @media (min-width: 1024px) { .admin-app .workspace-home-link { display: none; } }
   .admin-app .page-head {
     position: relative; isolation: isolate; overflow: hidden;
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.25rem;

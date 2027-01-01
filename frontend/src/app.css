@@ -3632,22 +3632,23 @@
     .admin-app .content-nav-heading { grid-column: auto; }
     .admin-app .content-nav-group + .content-nav-group { border-left: 0; border-top: 1px solid #eee5dc; padding-top: .55rem; padding-left: 0; }
     .admin-app .content-editor-intro {
-      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .45rem .5rem;
-      padding: 1rem; background: linear-gradient(120deg, #1f3a2c, #2e5a40 55%, #714227);
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .5rem;
+      padding: .75rem .875rem; background: linear-gradient(120deg, #1f3a2c, #2e5a40 55%, #714227);
     }
     .admin-app .content-editor-intro > div { display: contents; }
-    .admin-app .content-editor-intro p { margin: 0; color: #ffcf80; }
+    .admin-app .content-editor-intro p { margin: 0; color: #ffcf80; font-size: .625rem; }
+    .admin-app .content-editor-intro h1 { font-size: 1.3125rem; line-height: 1.1; }
     .admin-app .content-intro-actions .content-save-state {
-      grid-area: 1 / 2; justify-self: end; width: auto; margin: 0; font-size: .72rem;
+      grid-area: 1 / 2; justify-self: end; width: auto; margin: 0; font-size: .6875rem;
     }
     .admin-app .content-editor-intro > div:first-child > :is(h1, span) { grid-column: 1 / -1; }
-    .admin-app .content-editor-intro > div:first-child > span { margin: 0 0 .3rem; }
+    .admin-app .content-editor-intro > div:first-child > span { margin: 0 0 .15rem; font-size: .75rem; line-height: 1.35; }
     .admin-app .content-intro-actions .content-preview {
-      justify-self: start; padding: 0; background: transparent; border: 0; font-size: .8rem;
+      justify-self: start; padding: 0; background: transparent; border: 0; font-size: .75rem;
     }
     .admin-app .content-preview .preview-suffix { display: none; }
     .admin-app .content-intro-actions .content-publish {
-      justify-self: end; padding: .5rem .8rem; font-size: .8rem;
+      justify-self: end; padding: .45rem .7rem; font-size: .75rem;
       background: linear-gradient(135deg, #ffe0a1, #ffbe57); color: #3a1a06;
     }
     .admin-app .content-intro-actions .content-publish:hover:enabled { background: #ffda94; }

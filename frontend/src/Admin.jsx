@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowUpDown, BarChart3, Boxes, CalendarDays, ClipboardList, EyeOff, FileCheck2, FolderTree, House, LayoutDashboard, LayoutGrid, List, LogOut, Package, PanelsTopLeft, Pencil, Plus, Printer, RotateCcw, Search, Send, Settings, ShieldCheck, Tag, Trash2, Truck, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, ChevronRight, RefreshCw, ArrowUpDown, BarChart3, Boxes, CalendarDays, ClipboardList, EyeOff, FileCheck2, FolderTree, House, LayoutDashboard, LayoutGrid, List, LogOut, Package, PanelsTopLeft, Pencil, Plus, Printer, RotateCcw, Search, Send, Settings, ShieldCheck, Tag, Trash2, Truck, X } from 'lucide-react';
 import AdminLogin from './AdminLogin.jsx';
 import { LoadingImage, useSingleFlight, AsyncButton, AsyncForm, Retry, Skeleton, Spinner, useAction } from './Loading.jsx';
 import Categories from './Categories.jsx';
@@ -93,21 +93,78 @@ function Dashboard() {
     },
   });
 
-  if (isPending) return <Page eyebrow="OVERVIEW" title="Dashboard">
-    <Skeleton kind="dashboard" count={4} label="Loading dashboard metrics"/>
-    <Skeleton kind="panels" count={2} label="Loading recent orders and stock"/>
-  </Page>;
-  if (!data) {
-    return <Page eyebrow="OVERVIEW" title="Dashboard">
-      <section className="panel">
-        <p>Dashboard data is unavailable.</p>
-        <button className="secondary" disabled={isFetching} onClick={() => refetch()}>Try again</button>
-      </section>
-    </Page>;
-  }
+  return <div className="store-overview">
+    <header className="catalogue-hero">
+      <div className="catalogue-hero-copy">
+        <p className="catalogue-hero-eyebrow"><LayoutDashboard size={14} aria-hidden="true"/>DASHBOARD</p>
+        <h1>Store overview</h1>
+        <p className="catalogue-hero-text">{new Date().toLocaleDateString('en-IN', { dateStyle: 'full' })}</p>
+      </div>
+      <button className="overview-refresh" disabled={isFetching} aria-busy={isFetching}
+        aria-label="Refresh dashboard" title="Refresh dashboard" onClick={() => refetch()}>
+        {isFetching ? <Spinner/> : <RefreshCw size={16} aria-hidden="true"/>}<span>Refresh</span>
+      </button>
+    </header>
+    {isPending ? <>
+      <Skeleton kind="dashboard" count={4} label="Loading dashboard metrics"/>
+      <Skeleton kind="panels" count={2} label="Loading recent orders and stock"/>
+    </> : !data ? <section className="panel">
+      <p>Dashboard data is unavailable.</p>
+      <button className="secondary" disabled={isFetching} onClick={() => refetch()}>Try again</button>
+    </section> : <OverviewData {...data}/>}
+  </div>;
+}
 
-  const m = data.metrics;
-  return <Page eyebrow="OVERVIEW" title="Good morning, store team."><div className="metrics">{[['Total sales',money(m.totalSales),BarChart3],['Orders awaiting fulfilment',m.pendingOrders,ClipboardList],['Active products',m.activeProducts,Package],['Low-stock variants',m.lowStockVariants,Boxes]].map(([l,v,I])=><article key={l}><I/><small>{l}</small><strong>{v}</strong></article>)}</div><div className="dash-grid"><section className="panel"><h2>Recent orders</h2>{data.recent.map(x=><div className="row" key={x._id}><span><b>{x.orderNumber}</b><small>{x.customerSnapshot?.name||'Guest'}</small></span><em>{x.status.replaceAll('_',' ')}</em><strong>{money(x.total)}</strong></div>)}{!data.recent.length&&<p className="muted">Orders will appear here once customers begin checking out.</p>}</section><section className="panel"><h2>Stock attention</h2>{data.lowStock.slice(0,7).map(x=><div className="row" key={x._id}><span><b>{x.name}</b><small>{x.sku}</small></span><em className={x.available<=0?'danger':''}>{x.available<=0?'Out of stock':'Low stock'}</em><strong>{x.available}</strong></div>)}{!data.lowStock.length&&<p className="muted">All variants are above their configured thresholds.</p>}</section></div></Page>;
+function OverviewData({ metrics, recent, lowStock }) {
+  const [expanded, setExpanded] = useState(false);
+  const alerts = [...lowStock].sort((a, b) => a.available - b.available);
+  const totals = [
+    ['Total sales', money(metrics.totalSales), BarChart3, 'metric-sales'],
+    ['Orders to fulfil', metrics.pendingOrders, ClipboardList, 'metric-orders'],
+    ['Active products', metrics.activeProducts, Package, 'metric-products'],
+    ['Stock alerts', metrics.lowStockVariants, Boxes, 'metric-stock'],
+  ];
+  return <>
+    <dl className="metrics">
+      {totals.map(([label, value, Icon, theme]) => <div key={theme} className={`metric ${theme}`}>
+        <dt><Icon size={18} aria-hidden="true"/>{label}</dt>
+        <dd style={{ '--value-length': String(value).length }}>{value}</dd>
+      </div>)}
+    </dl>
+    <div className="overview-panels">
+      <section className="overview-panel recent-sales">
+        <header><h2>Recent orders</h2>
+          <Link to="/admin/orders" aria-label="View all orders">View all <ArrowUpRight size={16}/></Link>
+        </header>
+        {recent.length ? <ul>{recent.map(order => <li key={order._id}>
+          <Link className="overview-row" to="/admin/orders" state={{ orderId: order._id }}>
+            <span className="overview-copy"><b>{order.orderNumber}</b><small>{order.customerSnapshot?.name || 'Guest'}</small></span>
+            <span className={`overview-state order-state-${order.status.toLowerCase()}`}>{order.status.toLowerCase().replaceAll('_', ' ')}</span>
+            <strong>{money(order.total)}</strong>
+          </Link>
+        </li>)}</ul> : <p className="overview-empty"><ClipboardList aria-hidden="true"/>No orders yet</p>}
+      </section>
+      <section className="overview-panel inventory-alerts">
+        <header><h2>Stock alerts</h2>
+          <Link to="/admin/catalogue">Products <ArrowUpRight size={16}/></Link>
+        </header>
+        {alerts.length ? <ul>{alerts.slice(0, expanded ? alerts.length : 7).map(item =>
+          <li key={item.sku}>
+            <Link className="overview-row" to="/admin/catalogue" state={{ sku: item.sku }}>
+              <span className="overview-copy"><b>{item.name}</b><small>{item.sku}</small></span>
+              <span className={item.available <= 0 ? 'inventory-level sold-out' : 'inventory-level'}
+                title={`${item.available} available · Alert threshold: ${item.threshold}`}>
+                {item.available <= 0 ? 'Out of stock' : `${item.available} left`}
+              </span>
+              <ChevronRight size={16} aria-hidden="true"/>
+            </Link>
+          </li>)}</ul> : <p className="overview-empty"><Boxes aria-hidden="true"/>All variants are above their stock thresholds.</p>}
+        {alerts.length > 7 && <button className="overview-more" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          {expanded ? 'Show fewer alerts' : `Show all ${alerts.length} alerts`}
+        </button>}
+      </section>
+    </div>
+  </>;
 }
 function Modal({ title, children, onClose, actions, busy }) {
   return <div className="modal-back" onMouseDown={event => { if (!busy && event.target === event.currentTarget) onClose(); }}>
@@ -183,7 +240,7 @@ function Products() {
   const { data, isPending, isError, refetch } = useQuery({ queryKey: ['admin', 'products'], queryFn: loadCatalogue });
   const { data: cats, isError: categoriesError, refetch: retryCategories } = useQuery({ queryKey: ['admin', 'categories'], queryFn: () => api('/admin/categories') });
   const [editing, setEditing] = useState(null);
-  const [query, setQuery] = useState(location.state?.categorySearch ?? '');
+  const [query, setQuery] = useState(location.state?.sku ?? location.state?.categorySearch ?? '');
   const [status, setStatus] = useState('ALL');
   const [view, setView] = useState('list');
   const [sort, setSort] = useState('manual');
@@ -207,7 +264,8 @@ function Products() {
   const term = query.trim().toLowerCase();
   const counts = { ALL: items.length, PUBLISHED: items.filter(item => item.status === 'PUBLISHED').length, DRAFT: items.filter(item => item.status === 'DRAFT').length, ARCHIVED: items.filter(item => item.status === 'ARCHIVED').length };
   const visible = (sort === 'manual' ? items : sortCatalogue(items, sort)).filter(item => (status === 'ALL' || item.status === status)
-    && [item.name, item.category?.name, item.slug].some(value => value?.toLowerCase().includes(term)));
+    && [item.name, item.category?.name, item.slug, ...item.variants.map(v => v.sku)]
+      .some(value => value?.toLowerCase().includes(term)));
   const manual = sort === 'manual' && !term;
   const move = async (index, delta) => {
     if (moving || !manual || !positions.has(items[index + delta]?._id)) return;
@@ -286,7 +344,7 @@ function Products() {
     <section className="product-filters" aria-label="Product filters">
       <label className="catalogue-search">
         <Search size={18} aria-hidden="true"/>
-        <input type="search" aria-label="Search products" placeholder="Search products" value={query} onChange={e => setQuery(e.target.value)}/>
+        <input type="search" aria-label="Search products" placeholder="Search name or SKU" value={query} onChange={e => setQuery(e.target.value)}/>
       </label>
       <div className="catalogue-filters" role="group" aria-label="Filter by status">
         {statuses.map(([key, label]) => <button key={key} type="button" className={status === key ? 'on' : ''}
@@ -315,10 +373,10 @@ function Products() {
     {isError && <button className="secondary" onClick={() => refetch()}>Retry loading products</button>}
     {data && <>
       <p className="sr-only" role="status">{moving ? 'Saving order…' : `${visible.length} of ${items.length} products`}</p>
-      {!manual && !!visible.length && <div className="catalogue-summary">
+      {(!manual || status !== 'ALL') && !!visible.length && <div className="catalogue-summary">
         <span>{visible.length} of {items.length} products</span>
-        <button className="catalogue-reset" onClick={() => { setQuery(''); setSort('manual'); }}>
-          {visible.some(item => positions.has(item._id)) ? 'Show store order to move products' : 'Clear search and sort'}
+        <button className="catalogue-reset" onClick={manual ? clearFilters : () => { setQuery(''); setSort('manual'); }}>
+          <RotateCcw size={14} aria-hidden="true"/>{manual || status === 'ALL' ? 'Reset filters' : 'Reset search and sort'}
         </button>
       </div>}
       {visible.length ? <div className={view === 'list' ? 'catalogue-list' : 'catalogue-grid'}>
@@ -333,7 +391,7 @@ function Products() {
             </div>
             <div className={view === 'list' ? 'catalogue-row-title' : 'catalogue-title'}>
               <strong>{details(item)}</strong>
-              <small>{item.category?.name || 'Uncategorised'} · {item.variants.length} variant{item.variants.length === 1 ? '' : 's'}</small>
+              <small>{item.category?.name || 'Uncategorised'} <span className="variant-count">· {item.variants.length} variant{item.variants.length === 1 ? '' : 's'}</span></small>
               <PublishedDate item={item}/>
             </div>
             <div className="product-publication">
@@ -360,6 +418,13 @@ function Orders() {
   const qc = useQueryClient();
   const { data, isPending, isError, refetch } = useQuery({ queryKey: ['admin', 'orders'], queryFn: () => api('/admin/orders?limit=100') });
   const [selected, setSelected] = useState(null);
+  const { state } = useLocation();
+  const initialOrder = useRef(state?.orderId);
+  useEffect(() => {
+    if (!data || !initialOrder.current) return;
+    setSelected(data.items.find(order => order._id === initialOrder.current) ?? null);
+    initialOrder.current = null;
+  }, [data]);
   const next = { PLACED: 'CONFIRMED', CONFIRMED: 'PROCESSING', PROCESSING: 'PACKED', PACKED: 'SHIPPED', SHIPPED: 'OUT_FOR_DELIVERY', OUT_FOR_DELIVERY: 'DELIVERED' };
   const move = withFeedback(async o => {
     await api(`/admin/orders/${o._id}/status`, { method: 'PATCH', body: { status: next[o.status] } });

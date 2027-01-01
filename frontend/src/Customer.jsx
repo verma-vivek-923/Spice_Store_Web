@@ -1,29 +1,57 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react'; import { createRoot } from 'react-dom/client'; import { BrowserRouter, Link, NavLink, Outlet, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'; import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'; import { ShoppingBag, Menu, X, Minus, Plus, ArrowRight, ArrowUp, Leaf, Eye, EyeOff, LockKeyhole, Mail, UserRound, Search, ShieldCheck, ClipboardList, LayoutDashboard, MapPin, LogOut, House, ChevronRight, Package, CalendarDays, Check, Printer, Store as StoreIcon, BookOpen, CircleHelp } from 'lucide-react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react'; import { createRoot } from 'react-dom/client'; import { BrowserRouter, Link, NavLink, Outlet, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'; import { QueryClient, QueryClientProvider, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'; import { ShoppingBag, RefreshCw, Menu, X, Minus, Plus, ArrowRight, ArrowUp, Leaf, Eye, EyeOff, LockKeyhole, Mail, UserRound, Search, ShieldCheck, ClipboardList, LayoutDashboard, MapPin, LogOut, House, ChevronRight, Package, CalendarDays, Check, Printer, Store as StoreIcon, BookOpen, CircleHelp } from 'lucide-react';
 import { request } from './api.js';
 import Home from './Home.jsx';
 import CheckoutPage from './Checkout.jsx';
 import PhoneInput from './PhoneInput.jsx';
 import { AccountAvatar, StoreBrand, useStoreSite } from './StoreIdentity.jsx';
 import { notify, withFeedback } from './notifications.js';
+import { LoadingImage, useSingleFlight, AsyncButton, Retry, Skeleton, Spinner, useAction } from './Loading.jsx';
 const Store = createContext(); const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(value / 100); const adminPurchaseWarning = 'Store administrators cannot purchase items.';
 function useStore() { return useContext(Store); }
 function StoreProvider({ children }) {
-  const [cart, setCart] = useState({ items: [], subtotal: 0 });
-  const [user, setUser] = useState(null);
-  const [storeReady, setStoreReady] = useState(false);
-  const refresh = withFeedback(async () => setCart(await request('/cart')));
-  useEffect(() => {
-    const session = request('/auth/me').then(x => setUser(x.user)).catch(() => {});
-    Promise.all([refresh(), session]).then(() => setStoreReady(true));
-  }, []);
+  const client = useQueryClient();
+  const session = useQuery({
+    queryKey: ['store-session'], gcTime: 0, staleTime: Infinity,
+    queryFn: async ({ signal }) => {
+      try { return (await request('/auth/me', { signal })).user ?? null; }
+      catch (error) { if (error.status === 401) return null; throw error; }
+    },
+  });
+  const bag = useQuery({
+    queryKey: ['bag'], gcTime: 0, staleTime: Infinity,
+    queryFn: ({ signal }) => request('/cart', { signal }),
+  });
+  const user = session.data;
+  const cart = bag.data ?? { items: [], subtotal: 0 };
+  const setUser = value => {
+    client.cancelQueries({ queryKey: ['store-session'] });
+    client.setQueryData(['store-session'], value);
+  };
+  const refresh = async () => {
+    await client.cancelQueries({ queryKey: ['bag'] });
+    return bag.refetch();
+  };
+  const sessionReady = !session.isPending;
+  const storeReady = sessionReady && !bag.isPending;
+  const writes = useAction();
+  const change = (variantId, quantity) => writes.run(variantId, withFeedback(async () => {
+    await request(`/cart/items/${variantId}`, { method: 'PATCH', body: { quantity } });
+    await refresh();
+  }));
+  const retryStore = () => Promise.all([
+    session.isError && session.refetch(),
+    bag.isError && refresh(),
+  ]);
   const addToCart = async (productId, variantId, quantity = 1) => {
     if (user?.role === 'ADMIN') {
       notify('warning', adminPurchaseWarning);
       return false;
     }
-    await request('/cart/items', { method: 'POST', body: { productId, variantId, quantity } });
-    setCart(await request('/cart'));
-    return true;
+    return writes.run(variantId, async () => {
+      await request('/cart/items', { method: 'POST', body: { productId, variantId, quantity } });
+      const result = await refresh();
+      return !result.isError;
+    });
   };
   const add = async (...args) => {
     try {
@@ -32,11 +60,12 @@ function StoreProvider({ children }) {
       notify('error', error.message);
     }
   };
-  return <Store.Provider value={{ storeReady, cart, refresh, add, buyNow: addToCart, user, setUser }}>{children}</Store.Provider>;
+  return <Store.Provider value={{ storeReady, sessionReady, cart, refresh, add, buyNow: addToCart, user, setUser, change,
+    changing: writes.pending, retryStore, sessionError: session.isError, cartError: bag.isError, refreshing: bag.isFetching }}>{children}</Store.Provider>;
 }
 function Header() {
   const site = useStoreSite();
-  const { cart, user, setUser, refresh } = useStore();
+  const { cart, user, setUser, refresh, sessionReady, refreshing, changing, sessionError, cartError, retryStore } = useStore();
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -107,7 +136,7 @@ function Header() {
         <NavLink className="mobile-cart-link" to="/cart" onClick={() => setOpen(false)}>
           <ShoppingBag size={18} aria-hidden="true" />
           <span>Shopping bag</span>
-          <i>{cart.items.reduce((n, x) => n + x.quantity, 0)}</i>
+          <i>{refreshing || changing ? <Spinner label="Updating bag"/> : cartError ? '!' : cart.items.reduce((n, x) => n + x.quantity, 0)}</i>
         </NavLink>
       </nav>
       <form ref={searchRef} className={`header-search${searchOpen ? ' open' : ''}`} role="search" onSubmit={searchProducts}>
@@ -119,7 +148,8 @@ function Header() {
         </button>
       </form>
       <div className="header-actions">
-        {user ? <div
+        {!sessionReady ? <span className="wait-account"><Spinner label="Checking account"/></span>
+        : sessionError ? <AsyncButton className="wait-account" aria-label="Retry account" title="Retry account" progress="" onClick={retryStore}><RefreshCw size={18}/></AsyncButton> : user ? <div
           className={`account-menu${accountOpen ? ' open' : ''}`}
           onMouseEnter={() => setAccountOpen(true)}
           onMouseLeave={() => setAccountOpen(false)}
@@ -151,15 +181,14 @@ function Header() {
               setAccountOpen(false);
               event.currentTarget.blur();
             }}><span className="account-option-icon"><MapPin size={18} aria-hidden="true" /></span>Addresses</NavLink>}
-            <button className="account-option account-option-logout" type="button" onClick={() => {
-              setAccountOpen(false);
-              logout();
-            }}><span className="account-option-icon"><LogOut size={18} aria-hidden="true" /></span>Sign out</button>
+            <AsyncButton className="account-option account-option-logout" progress="Signing out…" onClick={logout}>
+              <span className="account-option-icon"><LogOut size={18} aria-hidden="true" /></span>Sign out
+            </AsyncButton>
           </div>
         </div> : <Link className="account" to="/login" state={{ returnTo: location.pathname + location.search + location.hash }}>Sign in</Link>}
-        <Link aria-label="View shopping bag" className="bag" to="/cart">
+        <Link aria-label={cartError ? 'Shopping bag unavailable. Open to retry' : 'View shopping bag'} className="bag" to="/cart">
           <ShoppingBag size={20} aria-hidden="true" />
-          <i>{cart.items.reduce((n, x) => n + x.quantity, 0)}</i>
+          <i>{refreshing || changing ? <Spinner label="Updating bag"/> : cart.items.reduce((n, x) => n + x.quantity, 0)}</i>
         </Link>
         <button ref={menuButtonRef} className="menu" type="button" aria-controls="store-navigation" aria-expanded={open} aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => { setOpen(value => !value); setSearchOpen(false); }}>
           {open ? <X /> : <Menu />}
@@ -169,7 +198,8 @@ function Header() {
   </>;
 }
 function ProductCard({ item }) {
-  const { add } = useStore();
+  const once = useSingleFlight();
+  const { add, changing, storeReady } = useStore();
   const [adding, setAdding] = useState(false);
   const variants = (item.variants || []).filter(v => v.active);
   const available = variants.find(v => v.onHand - v.reserved - v.allocated > 0);
@@ -202,9 +232,9 @@ function ProductCard({ item }) {
         {!available && <small className="out-stock">Out of stock</small>}
       </Link>
     </article>
-    {available && <button type="button" className="button button-outline mt-auto" disabled={adding}
-      aria-label={`Add ${item.name}, ${available.label}, to bag`} onClick={addPack}>
-      <ShoppingBag size={16} aria-hidden="true"/>{adding ? 'Adding…' : `Add ${available.label}`}
+    {available && <button type="button" className="button button-outline mt-auto" aria-busy={adding} disabled={adding || !!changing || !storeReady}
+      aria-label={`Add ${item.name}, ${available.label}, to bag`} onClick={once(addPack)}>
+      {adding ? <Spinner/> : <ShoppingBag size={16} aria-hidden="true"/>}{adding ? 'Adding…' : `Add ${available.label}`}
     </button>}
   </div>;
 }
@@ -217,8 +247,9 @@ function Shop() {
   const category = searchParams.get('category') || '';
   const collectionBar = useRef(null);
   const page = Math.max(1, parseInt(searchParams.get('page'), 10) || 1);
-  const { data: cats } = useQuery({ queryKey: ['cats'], queryFn: () => request('/categories') });
-  const { data, isLoading, refetch } = useQuery({
+  const { data: cats, isPending: catsPending, isError: catsError, refetch: retryCats } = useQuery({ queryKey: ['cats'], queryFn: () => request('/categories') });
+  const { data, isLoading, isFetching, isPlaceholderData, refetch } = useQuery({
+    placeholderData: keepPreviousData,
     queryKey: ['products', search, category, page],
     queryFn: ({ signal }) => {
       const params = new URLSearchParams({ limit: '30', page: String(page) });
@@ -256,7 +287,7 @@ function Shop() {
         <h1>Find your next favourite.</h1>
       </div>
       <label className="shop-search">
-        <Search size={19} aria-hidden="true"/>
+        {isFetching && !isLoading ? <Spinner label="Searching products"/> : <Search size={19} aria-hidden="true"/>}
         <input type="search" aria-label="Search the catalogue" placeholder="Search turmeric, pepper, masala…"
           value={search} onChange={e => updateFilter('q', e.target.value)}/>
       </label>
@@ -264,24 +295,26 @@ function Shop() {
     <div className="shop-toolbar">
       <div className="shop-collections" ref={collectionBar} role="group" aria-label="Filter by collection">
         <button aria-pressed={!category} onClick={() => updateFilter('category', '')}>All collections</button>
+        {catsPending && <span role="status" className="wait-collections"><span className="sr-only">Loading collections…</span></span>}
+        {catsError && <Retry onRetry={retryCats}>Retry collections</Retry>}
         {cats?.items.map(item => <button key={item._id} aria-pressed={category === item._id}
           onClick={() => updateFilter('category', item._id)}>{item.name}</button>)}
       </div>
-      <span role="status">{count != null && `${count} ${count === 1 ? 'product' : 'products'}`}</span>
+      <span role="status">{isLoading ? null : isFetching ? 'Updating…' : count != null && `${count} ${count === 1 ? 'product' : 'products'}`}</span>
     </div>
-    {isLoading ? <p className="shop-message" role="status">Loading products…</p>
+    {isLoading ? <Skeleton kind="products" layout="products" count={8} label="Loading products"/>
       : !data ? <div className="shop-message"><p>We couldn’t load the products.</p>
         <button className="button saffron" onClick={() => refetch()}>Try again</button></div>
-      : data.items.length ? <div className="products">
+      : data.items.length ? <div className="products" aria-busy={isPlaceholderData}>
         {data.items.map(item => <ProductCard key={item._id} item={item}/>)}
-      </div> : <div className="shop-message">
+      </div> : isPlaceholderData ? <Skeleton kind="products" layout="products" count={4} label="Searching products"/> : <div className="shop-message">
         <p>No spices found. Try a different search or collection.</p>
         <button className="button saffron" onClick={() => setSearchParams({}, { replace: true })}>Clear filters</button>
       </div>}
     {pages > 1 && <div className="shop-pages">
-      <button disabled={page <= 1} onClick={() => updateFilter('page', page - 1)}>Previous</button>
+      <button disabled={isPlaceholderData || page <= 1} onClick={() => updateFilter('page', page - 1)}>Previous</button>
       <span>Page {page} of {pages}</span>
-      <button disabled={page >= pages} onClick={() => updateFilter('page', page + 1)}>Next</button>
+      <button disabled={isPlaceholderData || page >= pages} onClick={() => updateFilter('page', page + 1)}>Next</button>
     </div>}
   </main>;
 }
@@ -311,7 +344,7 @@ function Detail() {
       <ChevronRight size={15} aria-hidden="true"/>
       <Link to="/shop">All spices</Link>
     </div>
-    {isLoading ? <p className="loading" role="status">Loading spice…</p>
+    {isLoading ? <Skeleton kind="detail" count={1} label="Loading product details"/>
       : data?.item ? <ProductDetails key={slug} product={data.item}/>
       : <div className="loading"><button className="button saffron" onClick={() => refetch()}>Retry loading product</button></div>}
   </main>;
@@ -325,10 +358,12 @@ function ProductPhoto({ src, alt, thumbnail = false }) {
   // Resize only standard, versioned Cloudinary uploads. Keep the original as a fallback.
   const preview = thumbnail && src.replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(?=v\d+\/)/, '$1c_limit,w_600,f_auto,q_auto/');
   const url = preview && failed !== preview ? preview : src;
-  return <img src={url} alt={alt} loading={thumbnail ? 'lazy' : undefined} onError={() => setFailed(url)}/>;
+  return <LoadingImage src={url} alt={alt} loading={thumbnail ? 'lazy' : undefined} onError={() => setFailed(url)}/>;
 }
 
 function ProductDetails({ product: p }) {
+  const once = useSingleFlight();
+  const { changing, storeReady } = useStore();
   const { add, buyNow } = useStore();
   const navigate = useNavigate();
   const [variantId, setVariantId] = useState();
@@ -353,6 +388,7 @@ function ProductDetails({ product: p }) {
   ].filter(([, , value]) => value?.trim());
 
   const purchase = async action => {
+    if (pending) return;
     setPending(action);
     try {
       if (action === 'add') await add(p._id, selected._id, count);
@@ -407,11 +443,11 @@ function ProductDetails({ product: p }) {
         </div>
       </div>
       <div className="detail-actions">
-        <button disabled={!available || !!pending} className="button button-outline" onClick={() => purchase('add')}>
-          <ShoppingBag size={18} aria-hidden="true"/>{pending === 'add' ? 'Adding…' : 'Add to bag'}
+        <button aria-busy={pending === 'add'} disabled={!available || !!pending || !!changing || !storeReady} className="button button-outline" onClick={once(() => purchase('add'))}>
+          {pending === 'add' ? <Spinner/> : <ShoppingBag size={18} aria-hidden="true"/>}{pending === 'add' ? 'Adding…' : 'Add to bag'}
         </button>
-        <button disabled={!available || !!pending} className="button saffron" onClick={() => purchase('buy')}>
-          {pending === 'buy' ? 'Preparing…' : 'Buy now'} <ArrowRight size={18} aria-hidden="true"/>
+        <button aria-busy={pending === 'buy'} disabled={!available || !!pending || !!changing || !storeReady} className="button saffron" onClick={once(() => purchase('buy'))}>
+          {pending === 'buy' ? 'Preparing…' : 'Buy now'} {pending === 'buy' ? <Spinner/> : <ArrowRight size={18} aria-hidden="true"/>}
         </button>
       </div>
       {facts.length > 0 && <dl className="detail-facts">
@@ -423,12 +459,10 @@ function ProductDetails({ product: p }) {
   </div>;
 }
 function Cart() {
-  const { cart, refresh, user } = useStore();
+  const { cart, change, changing, user, storeReady, cartError, sessionError, retryStore } = useStore();
   const navigate = useNavigate();
-  const change = withFeedback(async (id, q) => {
-    await request(`/cart/items/${id}`, { method: 'PATCH', body: { quantity: q } });
-    await refresh();
-  });
+  if (!storeReady) return <main className="section"><Skeleton kind="panels" label="Loading shopping bag" count={2}/></main>;
+  if (cartError || sessionError) return <main className="section"><AsyncButton progress="Retrying…" onClick={retryStore}>Retry loading bag</AsyncButton></main>;
   const checkout = () => {
     if (user?.role === 'ADMIN') {
       notify('warning', adminPurchaseWarning);
@@ -458,14 +492,14 @@ function Cart() {
           <span>{itemCount} {itemCount === 1 ? 'item' : 'items'}</span>
         </div>
         {cart.items.map(x => <article className="cart-line" key={x.variant._id}>
-          <span className="cart-line-image"><img src={x.variant.image || x.product.images?.[0]?.url} alt=""/></span>
+          <span className="cart-line-image"><ProductPhoto src={x.variant.image || x.product.images?.[0]?.url} alt=""/></span>
           <div className="cart-line-copy">
             <h3>{x.product.name}</h3>
             <p>{x.variant.label} · {money(x.variant.sellingPrice)}</p>
             <div className="quantity">
-              <button type="button" aria-label={`Decrease ${x.product.name} quantity`} onClick={() => change(x.variant._id, x.quantity-1)}><Minus size={16}/></button>
-              <span>{x.quantity}</span>
-              <button type="button" aria-label={`Increase ${x.product.name} quantity`} onClick={() => change(x.variant._id, x.quantity+1)}><Plus size={16}/></button>
+              <button type="button" disabled={!!changing} aria-label={`Decrease ${x.product.name} quantity`} onClick={() => change(x.variant._id, x.quantity-1)}><Minus size={16}/></button>
+              <span>{changing === x.variant._id ? <Spinner label="Updating quantity"/> : x.quantity}</span>
+              <button type="button" disabled={!!changing} aria-label={`Increase ${x.product.name} quantity`} onClick={() => change(x.variant._id, x.quantity+1)}><Plus size={16}/></button>
             </div>
           </div>
           <strong>{money(x.lineTotal)}</strong>
@@ -475,32 +509,38 @@ function Cart() {
         <h2>Order summary</h2>
         <p><span>Subtotal</span><strong>{money(cart.subtotal)}</strong></p>
         <small>Shipping is calculated at checkout. Free over ₹999.</small>
-        <button className="button saffron wide" onClick={checkout}>Checkout <ArrowRight size={18} aria-hidden="true"/></button>
+        <button className="button saffron wide" disabled={!!changing} onClick={checkout}>Checkout <ArrowRight size={18} aria-hidden="true"/></button>
         <Link className="order-link" to="/shop">Continue shopping</Link>
       </aside>
     </div>}
   </main>;
 }
 function Checkout() {
-  const { cart, refresh, user, storeReady } = useStore();
-  return <CheckoutPage cart={cart} refresh={refresh} user={user} ready={storeReady} adminWarning={adminPurchaseWarning}/>;
+  const { cart, refresh, user, storeReady, changing, sessionError, cartError, retryStore } = useStore();
+  if (sessionError || cartError) return <main className="section"><AsyncButton progress="Retrying…" onClick={retryStore}>Retry loading checkout</AsyncButton></main>;
+  return <CheckoutPage cart={cart} refresh={refresh} user={user} ready={storeReady && !changing} adminWarning={adminPurchaseWarning}/>;
 }
 const emptyAddress = { label: '', recipient: '', phone: '', line1: '', line2: '', city: '', state: '', postalCode: '', country: 'India' };
 function Addresses() {
-  const { user } = useStore();
+  const once = useSingleFlight();
+  const addressAction = useAction();
+  const { sessionReady, sessionError, retryStore, user } = useStore();
   const [form, setForm] = useState(emptyAddress);
   const [busy, setBusy] = useState(false);
-  const { data, isLoading, refetch } = useQuery({ queryKey: ['addresses', user?.id], queryFn: () => request('/addresses'), enabled: Boolean(user) });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ['addresses', user?.id], queryFn: () => request('/addresses'), enabled: Boolean(user) });
+  if (!sessionReady) return <main className="section"><Skeleton label="Checking account"/></main>;
+  if (sessionError) return <main className="section"><Retry onRetry={retryStore}>Retry account</Retry></main>;
   if (!user) return <main className="section empty"><p>Sign in to save delivery addresses.</p><Link className="button saffron" to="/login" state={{ returnTo: '/addresses' }}>Sign in</Link></main>;
   const addresses = data?.items ?? [];
-  const save = async event => { event.preventDefault(); setBusy(true); try { await request('/addresses', { method: 'POST', body: form }); setForm(emptyAddress); await refetch(); notify('success', 'Address saved.'); } catch (error) { notify('error', error.message); } finally { setBusy(false); } };
+  const save = async event => { event.preventDefault(); if (busy || addressAction.pending) return; setBusy(true); try { await request('/addresses', { method: 'POST', body: form }); setForm(emptyAddress); await refetch(); notify('success', 'Address saved.'); } catch (error) { notify('error', error.message); } finally { setBusy(false); } };
   const makeDefault = async id => { try { await request(`/addresses/${id}`, { method: 'PATCH', body: { isDefault: true } }); await refetch(); } catch (error) { notify('error', error.message); } };
   const remove = async id => { try { await request(`/addresses/${id}`, { method: 'DELETE' }); await refetch(); notify('success', 'Address removed.'); } catch (error) { notify('error', error.message); } };
   return <main className="section addresses">
     <h1 className="sr-only">Delivery addresses</h1>
-    <div className="addresses-layout"><section className="saved-addresses"><div className="address-section-heading"><div><p className="eyebrow">YOUR PLACES</p><h2>Saved addresses</h2></div><span>{addresses.length} saved</span></div>{isLoading ? <p>Loading addresses…</p> : addresses.length ? <div className="address-list">{addresses.map(address => <article className="address-card" key={address._id}><div><div className="address-card-title"><span className="address-pin" aria-hidden="true">⌂</span><b>{address.label || address.recipient}</b>{address.isDefault && <span className="address-default">Default</span>}</div><p>{address.recipient}<br/>{address.phone}<br/>{address.line1}{address.line2 && `, ${address.line2}`}<br/>{address.city}, {address.state} {address.postalCode}</p></div><div className="address-actions"><button type="button" disabled={address.isDefault} className="text-link" onClick={() => makeDefault(address._id)}>{address.isDefault ? 'Default address' : 'Make default'}</button><button type="button" className="text-link danger-link" onClick={() => remove(address._id)}>Remove</button></div></article>)}</div> : <div className="address-list-empty"><span aria-hidden="true">⌂</span><h3>Your address book is waiting.</h3><p>Add your first delivery address and it will be ready for your next order.</p></div>}</section><form className="address-form" onSubmit={save}><div className="address-form-heading"><p className="eyebrow">NEW DELIVERY SPOT</p><h2>Add an address</h2><p>Include a mobile number for this delivery.</p></div>{[['label','Address label (Home, Work)'],['recipient','Full name'],['phone','Mobile number'],['line1','Address line 1'],['line2','Address line 2 (optional)'],['city','City'],['state','State'],['postalCode','PIN code']].map(([key, label]) => key === 'phone' ? <PhoneInput key={key} label={label} required value={form.phone} onChange={value => setForm({ ...form, phone: value })}/> : <label className={key === 'line1' || key === 'line2' ? 'address-field-wide' : ''} key={key}>{label}<input required={!['label', 'line2'].includes(key)} type={key === 'postalCode' ? 'tel' : 'text'} value={form[key]} onChange={event => setForm({ ...form, [key]: event.target.value })}/></label>)}<button disabled={busy} className="button saffron wide">{busy ? 'Saving…' : 'Save address'} <ArrowRight size={17} aria-hidden="true"/></button></form></div></main>;
+    <div className="addresses-layout"><section className="saved-addresses"><div className="address-section-heading"><div><p className="eyebrow">YOUR PLACES</p><h2>Saved addresses</h2></div><span>{!isLoading && !isError && `${addresses.length} saved`}</span></div>{isLoading ? <Skeleton label="Loading addresses" count={2}/> : isError ? <Retry onRetry={refetch}>Retry addresses</Retry> : addresses.length ? <div className="address-list">{addresses.map(address => <article className="address-card" key={address._id}><div><div className="address-card-title"><span className="address-pin" aria-hidden="true">⌂</span><b>{address.label || address.recipient}</b>{address.isDefault && <span className="address-default">Default</span>}</div><p>{address.recipient}<br/>{address.phone}<br/>{address.line1}{address.line2 && `, ${address.line2}`}<br/>{address.city}, {address.state} {address.postalCode}</p></div><div className="address-actions"><button type="button" disabled={busy || !!addressAction.pending || address.isDefault} className="text-link" onClick={() => addressAction.run('default' + address._id, () => makeDefault(address._id))}>{addressAction.pending === 'default' + address._id ? <Spinner label="Setting default"/> : address.isDefault ? 'Default address' : 'Make default'}</button><button type="button" className="text-link danger-link" disabled={busy || !!addressAction.pending} onClick={() => addressAction.run('remove' + address._id, () => remove(address._id))}>{addressAction.pending === 'remove' + address._id ? <Spinner label="Removing address"/> : 'Remove'}</button></div></article>)}</div> : <div className="address-list-empty"><span aria-hidden="true">⌂</span><h3>Your address book is waiting.</h3><p>Add your first delivery address and it will be ready for your next order.</p></div>}</section><form className="address-form" onSubmit={once(save)}><div className="address-form-heading"><p className="eyebrow">NEW DELIVERY SPOT</p><h2>Add an address</h2><p>Include a mobile number for this delivery.</p></div>{[['label','Address label (Home, Work)'],['recipient','Full name'],['phone','Mobile number'],['line1','Address line 1'],['line2','Address line 2 (optional)'],['city','City'],['state','State'],['postalCode','PIN code']].map(([key, label]) => key === 'phone' ? <PhoneInput key={key} label={label} required value={form.phone} onChange={value => setForm({ ...form, phone: value })}/> : <label className={key === 'line1' || key === 'line2' ? 'address-field-wide' : ''} key={key}>{label}<input required={!['label', 'line2'].includes(key)} type={key === 'postalCode' ? 'tel' : 'text'} value={form[key]} onChange={event => setForm({ ...form, [key]: event.target.value })}/></label>)}<button disabled={busy || !!addressAction.pending} aria-busy={busy} className="button saffron wide">{busy && <Spinner/>}{busy ? 'Saving…' : 'Save address'} <ArrowRight size={17} aria-hidden="true"/></button></form></div></main>;
 }
 function Login({ createAccount = false }) {
+  const once = useSingleFlight();
   const { name: storeName } = useStoreSite();
   const { setUser, refresh } = useStore();
   const navigate = useNavigate();
@@ -555,7 +595,7 @@ function Login({ createAccount = false }) {
         </div>
       </div>
       <Link className="auth-home" to="/"><House size={17} aria-hidden="true"/> Home</Link>
-      <form className="auth-form" aria-labelledby="auth-title" onSubmit={submit} noValidate aria-busy={busy}>
+      <form className="auth-form" aria-labelledby="auth-title" onSubmit={once(submit)} noValidate aria-busy={busy}>
         <div className="auth-heading">
           <h1 id="auth-title">{register ? 'Create account' : 'Sign in'}</h1>
           <p>{register ? 'Save your details for faster checkout.' : 'Use your email and password to continue.'}</p>
@@ -592,7 +632,7 @@ function Login({ createAccount = false }) {
         </div>
         {errorMessage && <p className="auth-error">{errorMessage}</p>}
         <button className="auth-submit" type="submit" disabled={busy} aria-busy={busy}>
-          {register ? (busy ? 'Creating account…' : 'Create account') : (busy ? 'Signing in…' : 'Sign in')}
+          {busy && <Spinner/>}{register ? (busy ? 'Creating account…' : 'Create account') : (busy ? 'Signing in…' : 'Sign in')}
           <ArrowRight size={18} aria-hidden="true"/>
         </button>
         <button className="switch" type="button" disabled={busy} onClick={() => {
@@ -626,11 +666,11 @@ function Confirmation() {
   const { name: storeName } = useStoreSite();
   const { id } = useParams();
   const location = useLocation();
-  const { user } = useStore();
+  const { user, sessionReady, sessionError, retryStore } = useStore();
   const [animate] = useState(() => {
     try {
-      if (sessionStorage.getItem('ss:order-anim') === id) {
-        sessionStorage.removeItem('ss:order-anim');
+      if (globalThis.sessionStorage.getItem('ss:order-anim') === id) {
+        globalThis.sessionStorage.removeItem('ss:order-anim');
         return true;
       }
     } catch { /* storage can be blocked */ }
@@ -641,7 +681,7 @@ function Confirmation() {
   const [savedOrder] = useState(() => {
     if (location.state?.orderNumber) return location.state;
     try {
-      const saved = JSON.parse(sessionStorage.getItem('ss:last-order') || 'null');
+      const saved = JSON.parse(globalThis.sessionStorage.getItem('ss:last-order') || 'null');
       if (saved?._id === id) return saved;
     } catch { /* storage can be blocked */ }
     return null;
@@ -651,13 +691,13 @@ function Confirmation() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
     if (!animate) return undefined;
-    const timer = setTimeout(() => setPhase('page'), 1900);
-    return () => clearTimeout(timer);
+    const timer = globalThis.setTimeout(() => setPhase('page'), 1900);
+    return () => globalThis.clearTimeout(timer);
   }, [animate]);
   useEffect(() => {
     if (!celebrate) return undefined;
-    const timer = setTimeout(() => setCelebrate(false), 2900);
-    return () => clearTimeout(timer);
+    const timer = globalThis.setTimeout(() => setCelebrate(false), 2900);
+    return () => globalThis.clearTimeout(timer);
   }, [celebrate]);
 
   if (phase === 'placing') return <main className="section confirmation confirmation-stage">
@@ -674,7 +714,8 @@ function Confirmation() {
     <div className="confirmation-topbar">
       <Link className="confirmation-home" to="/"><House size={16} aria-hidden="true"/> Back to home</Link>
     </div>
-    {query.isLoading ? <p role="status">Loading your order…</p> : <>
+    {!sessionReady || query.isLoading ? <Skeleton label="Loading your order"/> : sessionError || query.isError ?
+      <Retry onRetry={sessionError ? retryStore : query.refetch}>Retry loading order</Retry> : <>
       <p className="eyebrow">ORDER PLACED</p>
       <h1>Thank you for bringing flavour home.</h1>
       <p>Your COD order is in. To see it again, track it with your order number and checkout email.</p>
@@ -807,7 +848,7 @@ function printInvoice(order, storeName) {
   win.document.write(html);
   win.document.close();
   win.focus();
-  setTimeout(() => win.print(), 300);
+  globalThis.setTimeout(() => win.print(), 300);
 }
 
 function OrderStatus({ status }) {
@@ -916,7 +957,7 @@ function OrderHistory({ user }) {
   const [selected, setSelected] = useState(null);
   return <section className="order-history">
     <h1>Your orders</h1>
-    {isLoading && <p role="status">Loading orders…</p>}
+    {isLoading && <Skeleton label="Loading orders"/>}
     {isError && <button className="order-link" onClick={() => refetch()}>Retry loading orders</button>}
     {data?.items.map(order => <OrderCard key={order._id} order={order} expanded={selected === order._id}
       toggle={() => setSelected(selected === order._id ? null : order._id)}/>)}
@@ -930,6 +971,7 @@ function OrderHistory({ user }) {
 }
 
 function GuestTracking({ signedIn }) {
+  const once = useSingleFlight();
   const [searchParams] = useSearchParams();
   const resultRef = useRef(null);
   const [order, setOrder] = useState(null);
@@ -944,6 +986,7 @@ function GuestTracking({ signedIn }) {
   }, [order]);
   const track = async event => {
     event.preventDefault();
+    if (lookingUp) return;
     const body = Object.fromEntries(new window.FormData(event.currentTarget));
     setLookingUp(true);
     setError('');
@@ -964,13 +1007,13 @@ function GuestTracking({ signedIn }) {
         {heading}
         <p>Enter your order number and the email you used at checkout to see delivery updates.</p>
       </div>
-      <form onSubmit={track}>
+      <form onSubmit={once(track)}>
         <label>Order number<input name="orderNumber" required minLength={4} maxLength={40}
           defaultValue={searchParams.get('order') || ''} placeholder="SS-2026-ABC123" autoCapitalize="characters" spellCheck={false}/></label>
         <label>Email used at checkout<input name="email" required type="email" maxLength={254} autoComplete="email" placeholder="you@example.com"/></label>
         {error && <p role="alert">{error}</p>}
-        <button className="button saffron" disabled={lookingUp}>
-          {lookingUp ? 'Finding order…' : 'Track order'} <ArrowRight size={17} aria-hidden="true"/>
+        <button className="button saffron" disabled={lookingUp} aria-busy={lookingUp}>
+          {lookingUp ? 'Finding order…' : 'Track order'} {lookingUp ? <Spinner/> : <ArrowRight size={17} aria-hidden="true"/>}
         </button>
         {!signedIn && <p className="tracking-login"><Link className="order-link" to="/login" state={{ returnTo: '/orders' }}>Sign in</Link> to see all your orders</p>}
       </form>
@@ -982,20 +1025,20 @@ function GuestTracking({ signedIn }) {
 }
 
 function Orders() {
-  const { user, storeReady } = useStore();
+  const { user, sessionReady, sessionError, retryStore } = useStore();
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, []);
   return <main className="orders-page">
     <div className="detail-links">
       <Link className="detail-home" to="/"><House size={17} aria-hidden="true"/>Home</Link>
     </div>
-    {!storeReady ? <p role="status">Loading orders…</p> :
+    {!sessionReady ? <Skeleton label="Loading orders"/> : sessionError ? <Retry onRetry={retryStore}>Retry account</Retry> :
       <div key={user?.id || 'guest'} className={user ? 'orders-layout' : 'orders-guest'}>
         {user && <OrderHistory user={user}/>}
         <GuestTracking signedIn={Boolean(user)}/>
       </div>}
   </main>;
 }
-function Quality() { const [tab, setTab] = useState(new URLSearchParams(location.search).get('tab') || 'reports'); const { data, isError, refetch } = useQuery({ queryKey: ['quality', tab], queryFn: () => request(`/quality/${tab}`).catch(error => { if (error.code === 'NOT_AVAILABLE') return { items: [] }; throw error; }) }); return <main className="section"><p className="eyebrow">QUALITY DOCUMENTS</p><h1>Proof, when available.</h1><div className="tabs"><button className={tab==='reports'?'active':''} onClick={()=>setTab('reports')}>Lab reports</button><button className={tab==='certificates'?'active':''} onClick={()=>setTab('certificates')}>Certificates</button></div>{isError ? <button onClick={() => refetch()}>Retry loading documents</button> : data && !data.items.length ? <p className="empty">This section is not currently published.</p> : <div className="docs">{data?.items.map(x => <article key={x._id}><ShieldCheck/><h3>{x.title}</h3><p>{x.laboratoryName || x.issuingAuthority}</p>{x.documentUrl && <a target="_blank" rel="noreferrer" href={x.documentUrl}>Preview document</a>}</article>)}</div>}</main> }
+function Quality() { const [tab, setTab] = useState(new URLSearchParams(location.search).get('tab') || 'reports'); const { data, isPending, isError, refetch } = useQuery({ queryKey: ['quality', tab], queryFn: () => request(`/quality/${tab}`).catch(error => { if (error.code === 'NOT_AVAILABLE') return { items: [] }; throw error; }) }); return <main className="section"><p className="eyebrow">QUALITY DOCUMENTS</p><h1>Proof, when available.</h1><div className="tabs"><button className={tab==='reports'?'active':''} onClick={()=>setTab('reports')}>Lab reports</button><button className={tab==='certificates'?'active':''} onClick={()=>setTab('certificates')}>Certificates</button></div>{isPending ? <Skeleton label="Loading documents"/> : isError ? <button onClick={() => refetch()}>Retry loading documents</button> : data && !data.items.length ? <p className="empty">This section is not currently published.</p> : <div className="docs">{data?.items.map(x => <article key={x._id}><ShieldCheck/><h3>{x.title}</h3><p>{x.laboratoryName || x.issuingAuthority}</p>{x.documentUrl && <a target="_blank" rel="noreferrer" href={x.documentUrl}>Preview document</a>}</article>)}</div>}</main> }
 function StoreFooter() {
   const { name } = useStoreSite();
   return <footer className="store-footer">

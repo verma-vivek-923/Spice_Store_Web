@@ -11,6 +11,7 @@ import '@fontsource-variable/dm-sans';
 import '@fontsource-variable/plus-jakarta-sans';
 import '@fontsource-variable/plus-jakarta-sans/wght-italic.css';
 import './app.css';
+import { RefreshProgress } from './Loading.jsx';
 
 const Agentation = import.meta.env.DEV
   ? React.lazy(() => import('agentation').then(({ Agentation }) => ({ default: Agentation })))
@@ -23,7 +24,7 @@ const queryClient = new QueryClient({
     },
   }),
   defaultOptions: {
-    queries: { retry: (failureCount, error) => !(error.status >= 400 && error.status < 500) && failureCount < 1 },
+    queries: { networkMode: 'always', retry: (failureCount, error) => error.code !== 'TIMEOUT' && globalThis.navigator?.onLine !== false && !(error.status >= 400 && error.status < 500) && failureCount < 1 },
   },
 });
 function Application() {
@@ -33,6 +34,7 @@ function Application() {
     {isAdmin
       ? <div className="admin-app min-h-dvh min-w-0 bg-[color:var(--paper)] text-[color:var(--pine)]"><Admin /></div>
       : <div className="customer-app flex min-h-dvh min-w-0 flex-col bg-[color:var(--cream)] text-[color:var(--ink)]"><Customer /></div>}
+    <RefreshProgress/>
     {Agentation && <React.Suspense fallback={null}><Agentation /></React.Suspense>}
   </StoreIdentityProvider>;
 }

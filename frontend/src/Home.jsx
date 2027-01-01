@@ -11,6 +11,8 @@ const preview = false;
 const wholeSpiceImage = 'https://images.unsplash.com/photo-1599909533730-0e0266c3d7b6?auto=format&fit=crop&w=960&q=80';
 const card = 'min-w-0 rounded-xl border border-[color:var(--store-line)] bg-white/65 p-5';
 
+import { LoadingImage, Skeleton, Spinner } from './Loading.jsx';
+
 function SectionHeading({ label, title, children }) {
   return <div className="section-head">
     <div className="min-w-0"><p className="eyebrow">{label}</p><h2>{title}</h2>{children}</div>
@@ -26,6 +28,7 @@ function HeroImage({ slide, priority }) {
   const [backdrop, setBackdrop] = useState(null);
   // Keep the last photo visible until the next one has loaded and faded in.
   return <div className="hero-image">
+    {!backdrop && loaded !== slide.image && priority && <span className="wait-hero-photo"><Spinner label="Loading image"/></span>}
     {backdrop && backdrop !== slide.image && <img key={backdrop} src={backdrop} alt="" />}
     <img key={slide.image} src={slide.image} alt={slide.alt} fetchpriority={priority ? 'high' : 'auto'}
       className={backdrop === slide.image ? undefined : loaded === slide.image ? 'hero-image-ready' : 'hero-image-loading'}
@@ -119,7 +122,7 @@ function ProcessVideos({ processVideo, content }) {
   </section>;
 }
 
-function Catalogue({ categories, products, ProductCard, content }) {
+function Catalogue({ categories, products, ProductCard, content, loading, failed, retry }) {
   const [category, setCategory] = useState('');
   const rail = useRef(null);
   const visible = category ? products.filter(product => (product.category?._id ?? product.category) === category) : products;
@@ -147,7 +150,10 @@ function Catalogue({ categories, products, ProductCard, content }) {
         className="min-h-11 rounded-full border border-[color:var(--chili)] px-4 text-sm font-semibold text-[color:var(--chili-strong)] transition-colors hover:bg-[color:var(--chili-wash)] aria-pressed:bg-[color:var(--chili)] aria-pressed:text-white hover:aria-pressed:bg-[color:var(--chili-strong)]"
       >{item.name}</button>)}
     </div>}
-    {visible.length > 0 ? <>
+    {loading && !products.length ? <Skeleton label="Loading products" kind="products" layout="products product-rail" count={displayLimits.productIds}/>
+      : failed && !products.length ? <button className="wait-retry" onClick={() => retry()}>Retry loading products</button>
+      : visible.length > 0 ? <>
+      {loading && <Spinner label="Loading full collection"/>}
       {sliderControls}
       <div className="products product-rail" ref={rail}>
         {visible.slice(0, displayLimits.productIds).map(item => <ProductCard key={item._id} item={item}/>)}
@@ -249,7 +255,7 @@ export default function Home({ ProductCard }) {
   const sections = homepageVisibility(data, preview);
   const content = resolveSiteContent(data?.homeContent?.siteContent);
   const path = productRequest();
-  const { data: catalog, isError: catalogError, refetch: retryCatalogue } = useQuery({
+  const { data: catalog, isLoading: catalogLoading, isError: catalogError, refetch: retryCatalogue } = useQuery({
     queryKey: ['home-catalogue', path], queryFn: () => request(path), enabled: Boolean(data && path),
   });
   const products = catalog?.items ?? data?.featured ?? [];
@@ -278,7 +284,11 @@ export default function Home({ ProductCard }) {
     return () => observer.disconnect();
   }, [data]);
 
-  if (!data && !preview) return <main className="loading">{isPending ? 'Loading the pantry…' : <button onClick={() => refetch()}>Retry loading storefront</button>}</main>;
+  if (!data && isPending) return <main className="home-page">
+    <Skeleton kind="hero" count={1} label="Loading storefront"/>
+    <div className="section"><Skeleton kind="products" layout="products product-rail" count={4} label="Loading spices"/></div>
+  </main>;
+  if (!data && !preview) return <main className="loading"><button onClick={() => refetch()}>Retry loading storefront</button></main>;
   return <main className="home-page">
     <Hero content={content} />
     <div className="home-benefits border-y border-[color:var(--store-line)] bg-[color:var(--parchment)] px-[5%] py-4">
@@ -286,12 +296,12 @@ export default function Home({ ProductCard }) {
         {content.benefits.map((item, index) => { const Icon = [Leaf, PackageCheck, Truck][index % 3]; return <li key={index} className="flex items-center gap-2"><Icon size={19} aria-hidden="true" /> {item}</li>; })}
       </ul>
     </div>
-    {!catalog && !products.length && (catalogError || !data)
-      ? <section id="collections" className="section">{catalogError ? <button onClick={() => retryCatalogue()}>Retry loading products</button> : <p role="status">Loading products…</p>}</section>
-      : <Catalogue key={path} categories={categories} products={products} ProductCard={ProductCard} content={content} />}
+    <Catalogue key={path} categories={categories} products={products} ProductCard={ProductCard} content={content}
+      loading={catalogLoading} failed={catalogError} retry={retryCatalogue} />
+    {catalogError && products.length > 0 && <button className="wait-retry" onClick={() => retryCatalogue()}>Retry loading full collection</button>}
     <ProcessVideos processVideo={processVideo} content={content} />
     <section id="story" className="section feature scroll-mt-24">
-      <div className="feature-art overflow-hidden rounded-[1.5rem]"><img src={content.story.image || wholeSpiceImage} alt={content.story.alt} loading="lazy" /></div>
+      <div className="feature-art overflow-hidden rounded-[1.5rem]"><LoadingImage src={content.story.image || wholeSpiceImage} alt={content.story.alt} loading="lazy" /></div>
       <div className="feature-copy">
         <p className="eyebrow">{content.story.label}</p>
         <h2>{content.story.title}</h2>

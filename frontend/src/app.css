@@ -1888,12 +1888,12 @@
     .product-filters .catalogue-filters { display: none; }
     .product-filters .product-status-select { display: flex; padding-left: .4rem; }
     .catalogue-row { grid-template-columns: 3.25rem minmax(0,1fr) 6rem; gap: .25rem .5rem; padding: .75rem; }
-    .catalogue-row-thumb { grid-area: 1 / 1 / 4; align-self: start; }
+    .catalogue-row-thumb { grid-area: 1 / 1 / 3; align-self: start; }
     .catalogue-row-title, .catalogue-row .product-publication { display: contents; }
     .catalogue-row-title strong { grid-area: 1 / 2; }
     .catalogue-row-title small { grid-area: 2 / 2; align-self: start; text-wrap: pretty; }
     .catalogue-row .catalogue-status { grid-area: 1 / 3; place-self: start end; }
-    .catalogue-row .catalogue-date { grid-area: 3 / 2; align-self: start; justify-self: start; text-align: left; }
+    .catalogue-row .catalogue-date { grid-area: 3 / 1 / auto / -1; align-self: start; justify-self: start; text-align: left; }
     .catalogue-row .catalogue-row-title small { font-size: .78rem; }
     .catalogue-row .catalogue-date { font-size: .66rem; }
     .catalogue-row .product-amount { grid-area: 4 / 1 / auto / 3; }

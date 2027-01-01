@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { ArrowLeft, ArrowUp, ImagePlus, IndianRupee, Info, Layers, Package, Plus, Trash2, Upload } from 'lucide-react';
-import { apiUrl, mediaUrl, request } from './api.js';
+import { LoadingImage, useSingleFlight, Spinner } from './Loading.jsx';
+import { uploadFile, mediaUrl, request } from './api.js';
 
 const rupees = n => (Number(n || 0) / 100).toString();
 const paise = n => Math.round(Number(n || 0) * 100);
 const newVariant = () => ({ weightGrams: '', stock: '0', mrp: '', sellingPrice: '', priceOverride: false });
 
 export default function ProductEditor({ product, categories, onBack, onSaved }) {
+  const once = useSingleFlight();
   const [savedId, setSavedId] = useState(product?._id || null);
   const [form, setForm] = useState(() => ({
     name: product?.name || '', category: product?.category?._id || product?.category || '',
@@ -17,7 +19,8 @@ export default function ProductEditor({ product, categories, onBack, onSaved }) 
     variants: product?.variants?.filter(v => v.active).map(v => ({ ...v, stock: String(v.onHand), mrp: rupees(v.mrp), sellingPrice: rupees(v.sellingPrice) })) || [],
   }));
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [operation, setOperation] = useState('');
+  const busy = Boolean(operation);
   const [progress, setProgress] = useState(null);
   const update = (key, value) => setForm(current => ({ ...current, [key]: value }));
   const changeVariant = (index, changes) => update('variants', form.variants.map((item, i) => i === index ? { ...item, ...changes } : item));
@@ -25,34 +28,33 @@ export default function ProductEditor({ product, categories, onBack, onSaved }) 
   const calculated = (rate, weight) => Math.round(paise(rate) * Number(weight || 0) / 1000);
   const prices = variant => auto(variant) ? { mrp: calculated(form.mrpPerKg, variant.weightGrams), sellingPrice: calculated(form.sellingPerKg, variant.weightGrams) } : { mrp: paise(variant.mrp), sellingPrice: paise(variant.sellingPrice) };
   const adjustStock = async (variant, index) => {
+    if (busy || progress !== null) return;
     const entry = window.prompt('Enter the packet stock adjustment (for example, 5 or -2):');
     if (entry === null) return;
     const delta = Number(entry);
     if (!Number.isInteger(delta) || !delta) return setError('Enter a nonzero whole-number stock adjustment.');
-    try { const response = await request(`/admin/products/${savedId}/inventory`, { method: 'POST', body: { variantId: variant._id, delta, reason: 'Stock adjustment from product editor' } }); const updated = response.item.variants.find(item => item._id === variant._id); changeVariant(index, { stock: String(updated.onHand), reserved: updated.reserved, allocated: updated.allocated }); setError(''); } catch (err) { setError(err.message); }
+    setOperation(variant._id);
+    try { const response = await request(`/admin/products/${savedId}/inventory`, { method: 'POST', body: { variantId: variant._id, delta, reason: 'Stock adjustment from product editor' } }); const updated = response.item.variants.find(item => item._id === variant._id); changeVariant(index, { stock: String(updated.onHand), reserved: updated.reserved, allocated: updated.allocated }); setError(''); } catch (err) { setError(err.message); } finally { setOperation(''); }
   };
   const packets = form.variants.reduce((sum, item) => sum + Number(item.stock || 0), 0);
   const grams = form.variants.reduce((sum, item) => sum + Number(item.stock || 0) * Number(item.weightGrams || 0), 0);
   const upload = async files => {
+    if (progress !== null || busy) return;
     const chosen = [...files]; if (!chosen.length) return;
     setError(''); setProgress(0);
     try {
       for (let i = 0; i < chosen.length; i++) {
         const file = chosen[i];
         if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) throw new Error(`${file.name}: choose a JPEG, PNG or WebP under 5 MB.`);
-        const image = await new Promise((resolve, reject) => {
-          const xhr = new window.XMLHttpRequest();
-          xhr.open('POST', apiUrl('/admin/product-images')); xhr.withCredentials = true; xhr.setRequestHeader('Content-Type', file.type);
-          xhr.upload.onprogress = event => { if (event.lengthComputable) setProgress(Math.round((i + event.loaded / event.total) / chosen.length * 100)); };
-          xhr.onerror = () => reject(new Error('Image upload could not connect to the store.'));
-          xhr.onload = () => { try { const payload = JSON.parse(xhr.responseText); if (xhr.status < 200 || xhr.status >= 300) return reject(new Error(payload.error?.message || 'Image upload failed.')); resolve(payload.data); } catch { reject(new Error('Image upload returned an invalid response.')); } };
-          xhr.send(file);
+        const image = await uploadFile('/admin/product-images', file, fraction => {
+          setProgress(Math.floor((i + fraction) / chosen.length * 100));
         });
         setForm(current => ({ ...current, images: [...current.images, { url: mediaUrl(image.url), alt: current.name || 'Product image' }] }));
       }
     } catch (err) { setError(err.message); } finally { setProgress(null); }
   };
   const save = async publish => {
+    if (busy) return;
     setError('');
     if (progress !== null) return setError('Wait for image uploads to finish.');
     if (!form.name.trim() || !form.category || !form.shortDescription.trim()) return setError('Enter a product name, category and description.');
@@ -60,7 +62,7 @@ export default function ProductEditor({ product, categories, onBack, onSaved }) 
     const weights = form.variants.map(v => Number(v.weightGrams));
     if (weights.some(w => !Number.isInteger(w) || w <= 0) || new Set(weights).size !== weights.length) return setError('Packet weights must be unique positive whole numbers.');
     if (form.variants.some(v => !Number.isInteger(Number(v.stock)) || Number(v.stock) < 0 || prices(v).sellingPrice > prices(v).mrp)) return setError('Check packet stock and prices. Selling price cannot exceed MRP.');
-    setBusy(true);
+    setOperation(publish ? 'publish' : 'save');
     try {
       const body = { name: form.name, category: form.category, shortDescription: form.shortDescription, images: form.images, ingredients: form.ingredients.split(',').map(x => x.trim()).filter(Boolean), origin: form.origin, storage: form.storage, shelfLife: form.shelfLife, packaging: form.packaging, disclosures: form.disclosures, featured: form.featured, bestseller: form.bestseller, newArrival: form.newArrival, pricingMode: form.pricingMode, basePricing: { mrpPerKgMinor: paise(form.mrpPerKg), sellingPricePerKgMinor: paise(form.sellingPerKg) }, variants: form.variants.map(v => ({ _id: v._id, weightGrams: Number(v.weightGrams), label: `${v.weightGrams} g`, onHand: Number(v.stock), active: true, priceOverride: !!v.priceOverride, ...prices(v) })) };
       const response = await request(savedId ? `/admin/products/${savedId}/editor` : '/admin/products/editor', { method: savedId ? 'PATCH' : 'POST', body });
@@ -68,18 +70,18 @@ export default function ProductEditor({ product, categories, onBack, onSaved }) 
       setForm(current => ({ ...current, variants: response.item.variants.filter(v => v.active).map(v => ({ ...v, stock: String(v.onHand), mrp: rupees(v.mrp), sellingPrice: rupees(v.sellingPrice) })) }));
       if (publish) await request(`/admin/products/${response.item._id}/publication`, { method: 'PATCH', body: { status: 'PUBLISHED' } });
       onSaved(publish ? 'Product published.' : 'Product saved.');
-    } catch (err) { setError(err.message); } finally { setBusy(false); }
+    } catch (err) { setError(err.message); } finally { setOperation(''); }
   };
   return <div className="product-editor">
     <header className="editor-header">
       <div className="editor-header-main">
-        <button type="button" className="editor-back" onClick={onBack}><ArrowLeft size={16} aria-hidden="true"/> Back to products</button>
+        <button type="button" className="editor-back" disabled={busy || progress !== null} onClick={onBack}><ArrowLeft size={16} aria-hidden="true"/> Back to products</button>
         <p className="editor-eyebrow"><Package size={13} aria-hidden="true"/>PRODUCTS / {product ? 'EDIT PRODUCT' : 'ADD PRODUCT'}</p>
         <h1>{product ? 'Edit product' : 'Add product'}</h1>
       </div>
       <div className="editor-actions">
-        <button type="button" className="secondary" disabled={busy} onClick={() => save(false)}>{product?.status === 'PUBLISHED' ? 'Save changes' : 'Save draft'}</button>
-        <button type="button" className="primary" disabled={busy} onClick={() => save(true)}><Upload size={16} aria-hidden="true"/>Publish product</button>
+        <button type="button" className="secondary" disabled={busy || progress !== null} aria-busy={operation === 'save'} onClick={once(() => save(false))}>{operation === 'save' ? <><Spinner/>Saving…</> : product?.status === 'PUBLISHED' ? 'Save changes' : 'Save draft'}</button>
+        <button type="button" className="primary" disabled={busy || progress !== null} aria-busy={operation === 'publish'} onClick={once(() => save(true))}>{operation === 'publish' ? <><Spinner/>Publishing…</> : <><Upload size={16} aria-hidden="true"/>Publish product</>}</button>
       </div>
     </header>
     {error && <p className="editor-error" role="alert">{error}</p>}
@@ -99,9 +101,9 @@ export default function ProductEditor({ product, categories, onBack, onSaved }) 
           <div><h2>Product media</h2><p>The first image is the main product photo.</p></div>
         </header>
         {form.images.length ? <>
-          <img className="editor-main-image" src={form.images[0].url} alt={form.images[0].alt || form.name}/>
+          <LoadingImage className="editor-main-image" src={form.images[0].url} alt={form.images[0].alt || form.name}/>
           <div className="editor-images">{form.images.map((img, i) => <div className="editor-image-item" key={`${img.url}-${i}`}>
-            <img src={img.url} alt={img.alt || `Product image ${i + 1}`}/>
+            <LoadingImage src={img.url} alt={img.alt || `Product image ${i + 1}`}/>
             <div className="editor-image-info">
               <b>Image {i + 1}</b>
               {i === 0 ? <span className="editor-image-primary">Primary image</span> : <span className="editor-image-secondary">Gallery image</span>}
@@ -115,9 +117,9 @@ export default function ProductEditor({ product, categories, onBack, onSaved }) 
         <label className="editor-upload">
           <Upload size={18} aria-hidden="true"/>
           <span>Upload images</span>
-          <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={progress !== null} onChange={e => { upload(e.target.files); e.target.value = ''; }}/>
+          <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy || progress !== null} onChange={e => { once(upload)(e.target.files); e.target.value = ''; }}/>
         </label>
-        {progress !== null && <p className="editor-upload-progress" role="status">Uploading {progress}%</p>}
+        {progress !== null && <p className="editor-upload-progress" role="status"><Spinner/> {progress === 100 ? 'Processing images…' : `Uploading ${progress}%`} <progress aria-label="Product images" max={100} value={progress}/></p>}
         <p className="editor-media-note">JPEG, PNG or WebP · up to 5 MB each</p>
       </section>
     </div>
@@ -132,7 +134,7 @@ export default function ProductEditor({ product, categories, onBack, onSaved }) 
       {form.pricingMode !== 'MANUAL' && <div className="editor-rates"><label>MRP per kg (₹)<input type="number" min="0" step="0.01" value={form.mrpPerKg} onChange={e => update('mrpPerKg', e.target.value)}/></label><label>Selling price per kg (₹)<input type="number" min="0" step="0.01" value={form.sellingPerKg} onChange={e => update('sellingPerKg', e.target.value)}/></label></div>}
       <div className="editor-variants">{form.variants.map((v, i) => <div className="editor-variant" key={v._id || i}>
         <label>Weight (g)<input type="number" min="1" step="1" list="packet-sizes" value={v.weightGrams} onChange={e => changeVariant(i, { weightGrams: e.target.value })}/></label>
-        <label>Stock packets<input type="number" min="0" step="1" value={v.stock} disabled={!!v._id} onChange={e => changeVariant(i, { stock: e.target.value })}/>{v._id && <button type="button" className="editor-adjust-stock" onClick={() => adjustStock(v, i)}>Adjust stock</button>}</label>
+        <label>Stock packets<input type="number" min="0" step="1" value={v.stock} disabled={!!v._id} onChange={e => changeVariant(i, { stock: e.target.value })}/>{v._id && <button type="button" className="editor-adjust-stock" disabled={busy || progress !== null} aria-busy={operation === v._id} onClick={once(() => adjustStock(v, i))}>{operation === v._id ? <><Spinner/>Updating…</> : 'Adjust stock'}</button>}</label>
         <label>MRP (₹)<input type="number" min="0" step="0.01" readOnly={auto(v)} value={auto(v) ? rupees(prices(v).mrp) : v.mrp} onChange={e => changeVariant(i, { mrp: e.target.value })}/></label>
         <label>Selling price (₹)<input type="number" min="0" step="0.01" readOnly={auto(v)} value={auto(v) ? rupees(prices(v).sellingPrice) : v.sellingPrice} onChange={e => changeVariant(i, { sellingPrice: e.target.value })}/></label>
         <label className="editor-override"><input type="checkbox" disabled={form.pricingMode !== 'HYBRID'} checked={!!v.priceOverride} onChange={e => changeVariant(i, { priceOverride: e.target.checked, ...(e.target.checked ? { mrp: rupees(prices(v).mrp), sellingPrice: rupees(prices(v).sellingPrice) } : {}) })}/> Override</label>

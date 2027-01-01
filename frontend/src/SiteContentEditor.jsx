@@ -247,7 +247,7 @@ export default function SiteContentEditor() {
           <span aria-hidden="true" />{publishing ? 'Publishing' : saving ? 'Saving' : uploading ? 'Uploading' : dirty ? 'Unsaved changes' : 'All changes published'}
         </span>
         <a className="secondary content-preview" href="/" target="_blank" rel="noreferrer">
-          <ExternalLink size={17} aria-hidden="true" />Preview website
+          <ExternalLink size={17} aria-hidden="true" /><span>Preview<span className="preview-suffix"> website</span></span>
         </a>
         {publishButton}
       </div>

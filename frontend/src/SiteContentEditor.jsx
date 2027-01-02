@@ -29,6 +29,7 @@ const sectionGroups = [
   ['Homepage', ['hero', 'benefits', 'catalogue', 'process', 'story', 'quality', 'contact', 'reviews']],
   ['Page footer', ['footerBenefits', 'faq']],
 ];
+const categoryEnds = sectionGroups.slice(0, -1).map(([, keys]) => keys.at(-1));
 const compactEditorQuery = '(max-width: 900px)';
 
 function SectionTabs({ active, onSelect, disabled }) {
@@ -76,6 +77,7 @@ function SectionTabs({ active, onSelect, disabled }) {
     </div>
     <div className="content-tabs" ref={strip} role="tablist" aria-label="Page sections" onKeyDown={navigate}>
       {sections.map(([key, , label]) => <button key={key} type="button" role="tab" id={`section-tab-${key}`}
+        className={categoryEnds.includes(key) ? 'category-end' : undefined}
         aria-controls="section-panel" aria-selected={active === key} tabIndex={active === key ? 0 : -1}
         disabled={disabled} onClick={() => onSelect(key)}>{label}</button>)}
     </div>

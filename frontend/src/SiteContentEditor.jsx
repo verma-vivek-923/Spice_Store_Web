@@ -24,6 +24,64 @@ const sections = [
   ['faq', CircleHelp, 'FAQs', 'Add, edit, or remove frequently asked questions.'],
 ];
 
+const sectionGroups = [
+  ['Store identity', ['branding', 'announcement']],
+  ['Homepage', ['hero', 'benefits', 'catalogue', 'process', 'story', 'quality', 'contact', 'reviews']],
+  ['Page footer', ['footerBenefits', 'faq']],
+];
+const compactEditorQuery = '(max-width: 900px)';
+
+function SectionTabs({ active, onSelect, disabled }) {
+  const strip = useRef(null);
+  const selected = sections.findIndex(([key]) => key === active);
+
+  useEffect(() => {
+    const row = strip.current;
+    const tab = row.children[selected];
+    const reveal = () => {
+      if (tab.offsetLeft < row.scrollLeft || tab.offsetLeft + tab.offsetWidth > row.scrollLeft + row.clientWidth) {
+        row.scrollLeft = tab.offsetLeft;
+      }
+    };
+    reveal();
+    window.addEventListener('resize', reveal);
+    return () => window.removeEventListener('resize', reveal);
+  }, [selected]);
+
+  function jumpToCategory(key) {
+    const row = strip.current;
+    const index = sections.findIndex(([section]) => section === key);
+    row.scrollLeft = row.children[index].offsetLeft;
+    onSelect(key);
+  }
+
+  function navigate(event) {
+    const next = {
+      ArrowRight: (selected + 1) % sections.length,
+      ArrowLeft: (selected + sections.length - 1) % sections.length,
+      Home: 0,
+      End: sections.length - 1,
+    }[event.key];
+    if (next === undefined || disabled) return;
+    event.preventDefault();
+    strip.current.children[next].focus({ preventScroll: true });
+    onSelect(sections[next][0]);
+  }
+
+  return <>
+    <div className="content-categories">
+      {sectionGroups.map(([label, keys]) => <button key={label} type="button" disabled={disabled}
+        aria-current={keys.includes(active) ? 'true' : undefined}
+        onClick={() => jumpToCategory(keys[0])}>{label}</button>)}
+    </div>
+    <div className="content-tabs" ref={strip} role="tablist" aria-label="Page sections" onKeyDown={navigate}>
+      {sections.map(([key, , label]) => <button key={key} type="button" role="tab" id={`section-tab-${key}`}
+        aria-controls="section-panel" aria-selected={active === key} tabIndex={active === key ? 0 : -1}
+        disabled={disabled} onClick={() => onSelect(key)}>{label}</button>)}
+    </div>
+  </>;
+}
+
 const fieldSets = {
   announcement: [['text', 'Message'], ['actionLabel', 'Button label'], ['actionUrl', 'Button link']],
   catalogue: [['label', 'Eyebrow'], ['title', 'Title'], ['copy', 'Description', 'textarea'], ['action', 'Button label']],
@@ -199,6 +257,13 @@ export default function SiteContentEditor() {
   const [content, setContent] = useState(defaultSiteContent);
   const [settings, setSettings] = useState({});
   const [active, setActive] = useState('branding');
+  const [compact, setCompact] = useState(() => window.matchMedia(compactEditorQuery).matches);
+  useEffect(() => {
+    const media = window.matchMedia(compactEditorQuery);
+    const resize = () => setCompact(media.matches);
+    media.addEventListener('change', resize);
+    return () => media.removeEventListener('change', resize);
+  }, []);
   const [operation, setOperation] = useState('');
   const saving = Boolean(operation);
   const publishing = operation === 'publish';
@@ -252,11 +317,20 @@ export default function SiteContentEditor() {
         {publishButton}
       </div>
     </div>
-    <div className="content-editor-layout"><nav className="content-section-nav" aria-label="Website sections"><div className="content-nav-heading"><p>PAGE SECTIONS</p><span>{sections.length}</span></div>{[
-      ['Store identity', ['branding', 'announcement']],
-      ['Homepage', ['hero', 'benefits', 'catalogue', 'process', 'story', 'quality', 'contact', 'reviews']],
-      ['Page footer', ['footerBenefits', 'faq']],
-    ].map(([groupLabel, keys]) => <div className="content-nav-group" key={groupLabel}><p>{groupLabel}</p>{sections.filter(([key]) => keys.includes(key)).map(([key, Icon, label]) => <button type="button" key={key} className={key === active ? 'active' : ''} aria-current={key === active ? 'page' : undefined} disabled={uploading || saving} onClick={() => setActive(key)}><Icon size={18} /><span>{label}</span><ChevronRight size={16} /></button>)}</div>)}</nav>
+    <div className="content-editor-layout">
+      <nav className="content-section-nav" aria-label="Website sections">
+        <div className="content-nav-heading"><p>PAGE SECTIONS</p><span>{sections.length}</span></div>
+        {compact ? <SectionTabs active={active} onSelect={setActive} disabled={uploading || saving} />
+          : sectionGroups.map(([groupLabel, keys]) => <div className="content-nav-group" key={groupLabel}>
+            <p>{groupLabel}</p>
+            {sections.filter(([key]) => keys.includes(key)).map(([key, Icon, label]) =>
+              <button type="button" key={key} className={key === active ? 'active' : ''}
+                aria-current={key === active ? 'page' : undefined} disabled={uploading || saving} onClick={() => setActive(key)}>
+                <Icon size={18} /><span>{label}</span><ChevronRight size={16} />
+              </button>)}
+          </div>)}
+      </nav>
+      <div id="section-panel" role={compact ? 'tabpanel' : undefined} aria-labelledby={compact ? `section-tab-${active}` : undefined}>
       <form id="site-content-form" className="content-form" onSubmit={once(save)}><header className="content-section-header"><div className="content-section-title"><span className="content-icon"><ActiveIcon size={20} /></span><div><p>EDIT SECTION</p><h2>{activeTitle}</h2><small>{activeDescription}</small></div></div>{headingFields.length > 0 && <div className="content-section-headings">{headingFields.map(([key, label]) => <InlineField key={`${active}-${key}`} label={label} value={content[active][key]} saving={saving} onSave={async value => { if (await saveSectionField(active, key, value)) { updateField(active, key, value); return true; } return false; }} />)}</div>}</header>
         {active === 'branding' && <div className="content-fields content-branding-fields">
           <MediaField label="Store logo" value={content.branding.logoUrl} onBusyChange={setUploading} onChange={value => updateField('branding', 'logoUrl', value)} />
@@ -287,6 +361,7 @@ export default function SiteContentEditor() {
         {active === 'faq' && <Repeater uploading={uploading} setUploading={setUploading} key="faq" kind="faq" onSave={value => saveSectionField('faq', 'items', value)} saving={saving} items={content.faq.items} onChange={value => updateField('faq', 'items', value)} />}
         <footer><span>{dirty ? 'You have unpublished changes.' : 'Your storefront is up to date.'}</span>{publishButton}</footer>
       </form>
+      </div>
     </div>
   </div>;
 }

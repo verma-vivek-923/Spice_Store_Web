@@ -3738,14 +3738,31 @@
   .admin-app .content-fields:not(.content-contact-fields) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .admin-app .content-fields > .content-media { grid-column: 1 / -1; }
   @media (max-width: 900px) {
-    .admin-app .content-section-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
-    .admin-app .content-nav-heading { grid-column: 1 / -1; }
-    .admin-app .content-nav-group + .content-nav-group { margin-top: 0; padding-top: 0; border-top: 0; border-left: 1px solid #eee5dc; padding-left: .35rem; }
+    .admin-app .content-editor-layout { grid-template-columns: minmax(0, 1fr); gap: .875rem; }
+    .admin-app .content-section-nav {
+      position: static; grid-template-columns: minmax(0, 1fr); gap: 0; padding: .75rem .875rem;
+    }
+    .admin-app .content-nav-heading { justify-content: flex-start; gap: .4rem; padding: 0; }
+    .admin-app .content-nav-heading > p { font-size: .6875rem; font-weight: 800; letter-spacing: .1em; }
+    .admin-app .content-nav-heading > span { min-width: 1.25rem; height: 1.125rem; font-size: .6875rem; }
+    .admin-app .content-categories { display: flex; justify-content: space-between; gap: .5rem; max-width: 23rem; }
+    .admin-app .content-categories button {
+      display: block; padding: 0; background: transparent; color: #766b63; font-size: .75rem; font-weight: 500;
+    }
+    .admin-app .content-categories button[aria-current] { color: #3f332d; font-weight: 800; }
+    .admin-app .content-categories button:hover { background: transparent; }
+    .admin-app .content-tabs {
+      position: relative; display: flex; gap: .5rem; overflow-x: auto; overscroll-behavior-x: contain;
+      scrollbar-width: thin; scrollbar-color: #d6c7ba transparent;
+    }
+    .admin-app .content-tabs button {
+      display: block; flex: none; min-width: 2.75rem; padding: .5rem .5625rem; border-radius: .6rem; background: #f6f2ee;
+      color: #59483f; font-size: .75rem; white-space: nowrap;
+    }
+    .admin-app .content-tabs button[aria-selected="true"] { background: #775041; color: white; font-weight: 800; }
+    .admin-app .content-section-nav button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
   }
   @media (max-width: 560px) {
-    .admin-app .content-section-nav { grid-template-columns: 1fr; }
-    .admin-app .content-nav-heading { grid-column: auto; }
-    .admin-app .content-nav-group + .content-nav-group { border-left: 0; border-top: 1px solid #eee5dc; padding-top: .55rem; padding-left: 0; }
     .admin-app .content-editor-intro {
       display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .5rem;
       padding: .75rem .875rem; background: linear-gradient(120deg, #1f3a2c, #2e5a40 55%, #714227);
@@ -3815,6 +3832,5 @@
   }
   .customer-app .process-rail--published .process-caption h3 { font-size: clamp(1.25rem, 2vw, 1.6rem); }
   .customer-app .process-rail--published .process-caption-copy { font-size: .8rem; }
-  @media (max-width: 900px) { .admin-app .content-editor-layout { grid-template-columns: 1fr; } .admin-app .content-section-nav { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); } .admin-app .content-section-nav > p { grid-column: 1 / -1; } }
-  @media (max-width: 560px) { .admin-app .content-section-nav { grid-template-columns: 1fr; } .admin-app .content-section-nav > p { grid-column: auto; } .admin-app .content-form header { padding: 1rem; } .admin-app .content-fields, .admin-app .content-repeater { padding-inline: 1rem; } .admin-app .content-repeat-head { flex-wrap: wrap; } .admin-app .content-summary { flex: 1 1 8rem; } .admin-app .content-form footer { padding: 1rem; } }
+  @media (max-width: 560px) { .admin-app .content-form header { padding: 1rem; } .admin-app .content-fields, .admin-app .content-repeater { padding-inline: 1rem; } .admin-app .content-repeat-head { flex-wrap: wrap; } .admin-app .content-summary { flex: 1 1 8rem; } .admin-app .content-form footer { padding: 1rem; } }
 }
